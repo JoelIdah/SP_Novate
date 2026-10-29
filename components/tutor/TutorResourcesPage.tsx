@@ -7,13 +7,11 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { createPortal } from "react-dom";
 import {
   Archive,
   BookOpen,
   Boxes,
   Check,
-  EllipsisVertical,
   Info,
   Lightbulb,
   Upload,
@@ -25,117 +23,33 @@ import { requestJson } from "../auth/request";
 import { DashboardShell } from "../layout/DashboardShell";
 import { DataToolbar } from "../ui/DataToolbar";
 import { DataTableShell } from "../ui/DataTableShell";
+import { InfiniteScrollTrigger } from "../ui/InfiniteScrollTrigger";
 import { SelectMenu } from "../ui/SelectMenu";
 import { TableFilters } from "../ui/TableFilters";
-import { StatusIndicator, type StatusTone } from "../ui/StatusIndicator";
+import { StatusIndicator } from "../ui/StatusIndicator";
 import { TutorNavbar } from "./TutorNavbar";
-
-type ResourceTab = "manage" | "archive";
-type ResourceType = "Videos" | "Links" | "Docs.";
-type ResourceStatus = "Published" | "Draft";
-type CreateResourceType = "video" | "link" | "docs";
-type CreateResourceStatus = "draft" | "published";
-type ResourceDeliveryMethod = "upload" | "link";
-
-type CreateResourceForm = {
-  title: string;
-  deliveryMethod: ResourceDeliveryMethod;
-  department: string;
-  subject: string;
-  description: string;
-  linkUrl: string;
-};
-
-const initialCreateResourceForm: CreateResourceForm = {
-  title: "",
-  deliveryMethod: "upload",
-  department: "",
-  subject: "",
-  description: "",
-  linkUrl: "",
-};
-
-type ResourceRow = {
-  publicId: string;
-  title: string;
-  type: ResourceType;
-  department: string;
-  subject: string;
-  date: string;
-  status: ResourceStatus;
-  isArchived: boolean;
-  archivedBy: string;
-  description: string;
-  linkUrl: string;
-};
-
-type ResourceRecord = {
-  public_id?: string;
-  created_at?: string;
-  date?: string;
-  updated_at?: string;
-  department: string;
-  duration?: string;
-  description?: string;
-  is_archived?: boolean;
-  link_url?: string;
-  status?: CreateResourceStatus;
-  archived_by?: string;
-  subject: string;
-  title: string;
-  type: CreateResourceType;
-};
-
-type ResourcesResponse = {
-  code?: number;
-  data?: {
-    data?: ResourceRecord[];
-    page?: number;
-    page_size?: number;
-    total?: number;
-    total_pages?: number;
-  };
-  message?: string;
-  status?: string;
-};
-
-type ResourceCategory = {
-  public_id: string;
-  department: string;
-  subjects: Array<{ category_id: number; subject: string }>;
-};
-
-type CategoriesResponse = {
-  data?: ResourceCategory[];
-  message?: string;
-};
-
-const displayType: Record<CreateResourceType, ResourceType> = {
-  video: "Videos",
-  link: "Links",
-  docs: "Docs.",
-};
-
-const displayStatus: Record<CreateResourceStatus, ResourceStatus> = {
-  published: "Published",
-  draft: "Draft",
-};
-
-function formatResourceDate(value: string) {
-  const date = new Date(value);
-  return Number.isNaN(date.valueOf())
-    ? value
-    : new Intl.DateTimeFormat("en-GB", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      }).format(date);
-}
-
-const statusTone: Record<ResourceStatus, StatusTone> = {
-  Published: "success",
-  Draft: "info",
-};
+import {
+  ResourceFeatureCard as FeatureCard,
+  ResourceMoreMenu,
+  ResourceTabButton as TabButton,
+} from "./TutorResourceListUi";
+import {
+  displayStatus,
+  displayType,
+  formatResourceDate,
+  initialCreateResourceForm,
+  statusTone,
+  type CategoriesResponse,
+  type CreateResourceForm,
+  type CreateResourceStatus,
+  type CreateResourceType,
+  type ResourceCategory,
+  type ResourceRow,
+  type ResourcesResponse,
+  type ResourceStatus,
+  type ResourceTab,
+  type ResourceType,
+} from "./tutorResources";
 
 export default function TutorResourcesPage() {
   const [activeTab, setActiveTab] = useState<ResourceTab>("manage");
@@ -691,195 +605,6 @@ export default function TutorResourcesPage() {
         }}
         status={successStatus}
       />
-    </>
-  );
-}
-
-function TabButton({
-  active,
-  icon,
-  label,
-  onClick,
-}: {
-  active: boolean;
-  icon: ReactNode;
-  label: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      className={`inline-flex h-9 items-center gap-2 rounded-full px-3 text-[0.76em] font-semibold ${
-        active ? "bg-[#eef0ff] text-[#262563]" : "bg-[#f4f5f8] text-[#6d7488]"
-      }`}
-      onClick={onClick}
-      type="button"
-    >
-      {icon}
-      {label}
-    </button>
-  );
-}
-
-function InfiniteScrollTrigger({
-  enabled,
-  onVisible,
-}: {
-  enabled: boolean;
-  onVisible: () => void;
-}) {
-  const triggerRef = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    const trigger = triggerRef.current;
-    if (!enabled || !trigger) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) onVisible();
-      },
-      { rootMargin: "160px" },
-    );
-    observer.observe(trigger);
-    return () => observer.disconnect();
-  }, [enabled, onVisible]);
-  return <div aria-hidden className="h-px" ref={triggerRef} />;
-}
-
-function FeatureCard({
-  icon,
-  iconClassName,
-  title,
-  text,
-}: {
-  icon: ReactNode;
-  iconClassName: string;
-  title: string;
-  text: string;
-}) {
-  return (
-    <article className="rounded-lg border border-[#dfe5f0] bg-white p-4">
-      <div className="flex items-start gap-3">
-        <span
-          className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md ${iconClassName}`}
-        >
-          {icon}
-        </span>
-        <div>
-          <h3 className="text-[0.86em] font-semibold text-[#2f3547]">
-            {title}
-          </h3>
-          <p className="mt-1 text-[0.66em] leading-relaxed text-[#7a8299]">
-            {text}
-          </p>
-        </div>
-      </div>
-    </article>
-  );
-}
-
-function ResourceMoreMenu({
-  onArchive,
-  onEdit,
-  resource,
-}: {
-  onArchive: () => void;
-  onEdit: () => void;
-  resource: ResourceRow;
-}) {
-  const [open, setOpen] = useState(false);
-  const [position, setPosition] = useState({ right: 16, top: 0 });
-  const buttonRef = useRef<HTMLButtonElement | null>(null);
-  const menuRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const close = (event: PointerEvent) => {
-      const target = event.target as Node;
-      if (
-        !buttonRef.current?.contains(target) &&
-        !menuRef.current?.contains(target)
-      )
-        setOpen(false);
-    };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("pointerdown", close);
-    document.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.removeEventListener("pointerdown", close);
-      document.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [open]);
-
-  const toggle = () => {
-    if (!open && buttonRef.current) {
-      const rect = buttonRef.current.getBoundingClientRect();
-      const estimatedHeight =
-        resource.type === "Links" && resource.linkUrl ? 132 : 92;
-      setPosition({
-        right: Math.max(8, window.innerWidth - rect.right),
-        top:
-          rect.bottom + estimatedHeight > window.innerHeight
-            ? Math.max(8, rect.top - estimatedHeight)
-            : rect.bottom + 5,
-      });
-    }
-    setOpen((current) => !current);
-  };
-
-  return (
-    <>
-      <button
-        aria-expanded={open}
-        aria-label={`More options for ${resource.title}`}
-        className="ml-auto flex h-8 w-8 shrink-0 items-center justify-center rounded-full hover:bg-[#eef0f6]"
-        onClick={toggle}
-        ref={buttonRef}
-        type="button"
-      >
-        <EllipsisVertical className="h-3.5 w-3.5 text-[#6f768c]" />
-      </button>
-      {open
-        ? createPortal(
-            <div
-              className="fixed z-[90] min-w-40 overflow-hidden rounded-lg border border-[#dfe4ee] bg-white p-1.5 shadow-[0_12px_30px_rgba(31,40,74,0.16)]"
-              ref={menuRef}
-              style={{ right: position.right, top: position.top }}
-            >
-              <button
-                className="flex h-10 w-full items-center rounded-md px-3 text-left text-sm font-semibold text-[#3f4759] hover:bg-[#f5f7fb]"
-                onClick={() => {
-                  setOpen(false);
-                  onEdit();
-                }}
-                type="button"
-              >
-                Edit
-              </button>
-              {resource.type === "Links" && resource.linkUrl ? (
-                <a
-                  className="flex h-10 items-center rounded-md px-3 text-sm font-semibold text-[#3f4759] hover:bg-[#f5f7fb]"
-                  href={resource.linkUrl}
-                  onClick={() => setOpen(false)}
-                  rel="noreferrer"
-                  target="_blank"
-                >
-                  Open link
-                </a>
-              ) : null}
-              <button
-                className="flex h-10 w-full items-center rounded-md px-3 text-left text-sm font-semibold text-brand-danger hover:bg-[#fff4f4]"
-                onClick={() => {
-                  setOpen(false);
-                  onArchive();
-                }}
-                type="button"
-              >
-                Archive
-              </button>
-            </div>,
-            document.body,
-          )
-        : null}
     </>
   );
 }

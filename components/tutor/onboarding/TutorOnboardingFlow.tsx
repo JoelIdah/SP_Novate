@@ -4,15 +4,11 @@ import {
   BadgeCheck,
   Clock3,
   CircleDollarSign,
-  FileCheck2,
   Globe2,
   LoaderCircle,
-  MapPin,
   UploadCloud,
-  UserRound,
 } from "lucide-react";
 import {
-  getCountries,
   getCountryCallingCode,
   parsePhoneNumberFromString,
   type CountryCode,
@@ -31,6 +27,31 @@ import { TutorDocumentLink, TutorLocalDocumentLink } from "./TutorDocumentLink";
 import { TutorReviewStep } from "./TutorReviewStep";
 import { useTutorLocationSetup } from "./useTutorLocationSetup";
 import {
+  acceptedIdentityFileName,
+  clearStripeCallbackParameter,
+  fieldClassName,
+  FieldLabel,
+  formatDateForBackend,
+  formatDateForInput,
+  formatRightToWorkShareCode,
+  getMaximumTutorDob,
+  getOperatingCountry,
+  getSavedCompensationCountry,
+  identificationTypeValues,
+  InlineFieldError,
+  normalizeRightToWorkShareCode,
+  phoneCountries,
+  stages,
+  TutorSelectField as SelectField,
+  TutorSetupStepList as StepList,
+  type CompensationForm,
+  type OperatingCountry,
+  type PersonalForm,
+  type SetupStage,
+  type Stage,
+  type StripeReturnOutcome,
+} from "./TutorOnboardingFlowSupport";
+import {
   getNigerianBanks,
   getTutorOnboardingReview,
   resolveNigerianBankAccount,
@@ -43,237 +64,6 @@ import {
   type TutorOnboardingReview,
   type TutorPersonalDetailsInput,
 } from "./tutorOnboarding";
-
-type Stage =
-  "overview" | "personal" | "identity" | "compensation" | "location" | "review";
-type SetupStage = Exclude<Stage, "overview" | "review">;
-type OperatingCountry = "NG" | "GB" | "";
-type StripeReturnOutcome = "" | "ready" | "received";
-type PersonalForm = {
-  firstName: string | null;
-  lastName: string | null;
-  otherName: string;
-  dateOfBirth: string;
-  email: string | null;
-  phoneNumber: string;
-  country: OperatingCountry;
-  occupation: string;
-  qualification: string;
-  experience: string;
-};
-type CompensationForm = {
-  bankCode: string;
-  bankName: string;
-  accountName: string;
-  accountNumber: string;
-};
-
-const stages = [
-  { id: "personal", label: "Personal information", icon: UserRound },
-  { id: "location", label: "Location access", icon: MapPin },
-  { id: "identity", label: "Identification verification", icon: FileCheck2 },
-  { id: "compensation", label: "Compensation details", icon: CircleDollarSign },
-] as const;
-const fieldClassName =
-  "mt-1.5 h-11 w-full rounded-lg border border-[#d8dde8] bg-white px-3.5 text-sm font-medium text-[#46506a] outline-none focus:border-[#6d63ee] focus:ring-2 focus:ring-[#6d63ee]/15 aria-[invalid=true]:border-brand-danger";
-const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
-const phoneCountries = getCountries()
-  .map((iso) => ({
-    callingCode: `+${getCountryCallingCode(iso)}`,
-    country: regionNames.of(iso) ?? iso,
-    iso,
-  }))
-  .sort((a, b) => a.country.localeCompare(b.country));
-const identificationTypeValues: Record<string, string> = {
-  NIN: "national_id",
-  Passport: "passport",
-  "Voter's card": "voters_card",
-  "Driver's licence": "drivers_license",
-};
-const acceptedIdentityFileName = /\.(?:jpe?g|png|webp|pdf)$/i;
-
-function normalizeRightToWorkShareCode(value: string) {
-  return value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 9);
-}
-
-function formatRightToWorkShareCode(value: string) {
-  return normalizeRightToWorkShareCode(value).match(/.{1,3}/g)?.join("-") ?? "";
-}
-
-function formatDateForBackend(value: string) {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  return match ? `${match[3]}-${match[2]}-${match[1]}` : value;
-}
-
-function formatDateForInput(value?: string) {
-  if (!value) return "";
-  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
-  const match = /^(\d{2})-(\d{2})-(\d{4})$/.exec(value);
-  return match ? `${match[3]}-${match[2]}-${match[1]}` : "";
-}
-
-function getMaximumTutorDob() {
-  const cutoff = new Date();
-  cutoff.setFullYear(cutoff.getFullYear() - 18);
-  const year = cutoff.getFullYear();
-  const month = String(cutoff.getMonth() + 1).padStart(2, "0");
-  const day = String(cutoff.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-function getOperatingCountry(review: TutorOnboardingReview): OperatingCountry {
-  const locationCountry = review.location?.country_code?.trim().toUpperCase();
-  if (locationCountry === "NG" || locationCountry === "GB") return locationCountry;
-  return "";
-}
-
-function getSavedCompensationCountry(
-  compensation: TutorOnboardingReview["compensation"],
-): OperatingCountry {
-  if (!compensation) return "";
-
-  const countryCode = compensation.country_code?.trim().toUpperCase();
-  const namedCountry = compensation.country?.trim().toLowerCase();
-  const countryFromCode = countryCode === "NG"
-    ? "NG"
-    : countryCode === "GB"
-      ? "GB"
-      : "";
-  const countryFromName = namedCountry === "nigeria"
-    ? "NG"
-    : namedCountry === "uk"
-      ? "GB"
-      : "";
-
-  if (countryFromCode && countryFromName && countryFromCode !== countryFromName) {
-    return "";
-  }
-  return countryFromCode || countryFromName;
-}
-
-function clearStripeCallbackParameter() {
-  const cleanUrl = new URL(window.location.href);
-  cleanUrl.searchParams.delete("stripe");
-  window.history.replaceState(
-    window.history.state,
-    "",
-    `${cleanUrl.pathname}${cleanUrl.search}${cleanUrl.hash}`,
-  );
-}
-
-function FieldLabel({
-  children,
-  optional = false,
-}: {
-  children: React.ReactNode;
-  optional?: boolean;
-}) {
-  return (
-    <span className="text-xs font-semibold text-[#596277]">
-      {children}
-      {optional ? (
-        <span className="font-medium text-[#9299a9]"> (optional)</span>
-      ) : (
-        <span className="text-brand-danger"> *</span>
-      )}
-    </span>
-  );
-}
-
-function InlineFieldError({
-  children,
-  show,
-}: {
-  children: React.ReactNode;
-  show: boolean;
-}) {
-  return show ? (
-    <span
-      className="mt-1 block text-xs font-medium text-brand-danger"
-      role="alert"
-    >
-      {children}
-    </span>
-  ) : null;
-}
-
-function SelectField({
-  ariaInvalid,
-  onChange,
-  options,
-  placeholder,
-  searchable = false,
-  searchPlaceholder,
-  value,
-}: {
-  ariaInvalid?: boolean;
-  onChange: (value: string) => void;
-  options: readonly { label: string; value: string }[];
-  placeholder: string;
-  searchable?: boolean;
-  searchPlaceholder?: string;
-  value: string;
-}) {
-  return (
-    <SelectMenu
-      className="mt-1.5"
-      invalid={ariaInvalid}
-      onChange={onChange}
-      options={options}
-      placeholder={placeholder}
-      searchable={searchable}
-      searchPlaceholder={searchPlaceholder}
-      value={value}
-    />
-  );
-}
-
-function StepList({
-  active,
-  completed,
-  onSelect,
-}: {
-  active: SetupStage;
-  completed: SetupStage[];
-  onSelect: (stage: SetupStage) => void;
-}) {
-  const activeIndex = stages.findIndex((step) => step.id === active);
-  return (
-    <aside className="hidden w-[18rem] shrink-0 lg:block">
-      <div className="space-y-2">
-        {stages.map((step, index) => {
-          const Icon = step.icon;
-          const done = completed.includes(step.id);
-          const current = index === activeIndex;
-          const selectable = done || current || index < activeIndex;
-          return (
-            <button
-              className={`flex min-h-12 w-full items-center justify-between rounded-xl border px-3.5 text-left ${current ? "border-[#cfd3fa] bg-[#f1f3ff]" : "border-[#e0e5ee] bg-[#f7f9fc]"} ${selectable ? "cursor-pointer" : "cursor-default"}`}
-              disabled={!selectable}
-              key={step.id}
-              onClick={() => onSelect(step.id)}
-              type="button"
-            >
-              <span className="flex items-center gap-2.5 text-xs font-semibold text-[#39435b]">
-                <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#4039bd] text-white">
-                  <Icon size={13} />
-                </span>
-                {step.label}
-              </span>
-              {done ? (
-                <BadgeCheck className="h-4 w-4 text-[#20bca8]" />
-              ) : (
-                <span
-                  className={`h-4 w-4 rounded-full ${current ? "bg-[#7d8495]" : "border border-[#b8c0d0]"}`}
-                />
-              )}
-            </button>
-          );
-        })}
-      </div>
-    </aside>
-  );
-}
 
 export default function TutorOnboardingFlow() {
   const router = useRouter();

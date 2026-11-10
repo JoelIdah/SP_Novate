@@ -3,6 +3,7 @@
 import { isRecord, RequestError, requestJson } from "../auth/request";
 
 export type TutorAccount = {
+  currency?: string;
   email: string;
   first_name: string;
   last_name: string;
@@ -15,6 +16,8 @@ export type TutorAccount = {
 
 export type TutorSubject = {
   availability: Array<{ day: string }>;
+  currency?: string;
+  currency_code?: string;
   department: string;
   level: string;
   period: number;
@@ -36,10 +39,12 @@ export type TutorSubjectInput = {
 
 export type TutorKyc = {
   country: string;
+  dbs_certificate_number?: string;
   document_urls: string[];
-  id_number: string;
+  employer_share_code?: string;
+  id_number?: string;
   id_type: string;
-  status: string;
+  status?: string;
 };
 
 function dataFrom(payload: unknown, errorMessage: string) {

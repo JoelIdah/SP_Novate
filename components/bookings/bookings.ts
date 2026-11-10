@@ -110,7 +110,11 @@ function jsonPost(body: unknown): RequestInit {
 }
 
 export async function estimateBooking(tutorId: string, input: BookingInput) {
-  return dataFrom(await requestJson(`/api/student/tutors/${encodeURIComponent(tutorId)}/booking/estimate`, jsonPost(input)), 200, "We couldn’t calculate this booking. Please try again.") as BookingEstimate;
+  const data = dataFrom(await requestJson(`/api/student/tutors/${encodeURIComponent(tutorId)}/booking/estimate`, jsonPost(input)), 200, "We couldn’t calculate this booking. Please try again.");
+  if (!isRecord(data) || !isRecord(data.estimate) || typeof data.estimate.currency !== "string" || !data.estimate.currency.trim()) {
+    throw new Error("The booking estimate did not include a currency. Please try again.");
+  }
+  return data as BookingEstimate;
 }
 
 export async function createBooking(tutorId: string, input: BookingInput) {

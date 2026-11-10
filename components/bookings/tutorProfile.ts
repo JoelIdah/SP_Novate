@@ -4,6 +4,8 @@ import { isRecord, requestJson } from "../auth/request";
 
 export type TutorSubject = {
   availability: Array<{ day: string }>;
+  currency?: string;
+  currency_code?: string;
   department: string;
   level: string;
   period: number;
@@ -106,13 +108,22 @@ function isResource(value: unknown): value is TutorResource {
 
 function parseResources(payload: unknown): TutorResources {
   const data = readSuccessData(payload, "We couldn’t load tutor resources. Please try again.");
-  if (!isRecord(data) ||
-    !Array.isArray(data.docs) || !data.docs.every(isResource) ||
-    !Array.isArray(data.link) || !data.link.every(isResource) ||
-    !Array.isArray(data.video) || !data.video.every(isResource)) {
+  if (!isRecord(data)) {
     throw new Error("We couldn’t load tutor resources. Please try again.");
   }
-  return data as TutorResources;
+  const normalizeGroup = (value: unknown) => {
+    if (value === null) return [];
+    if (!Array.isArray(value) || !value.every(isResource)) {
+      throw new Error("The tutor resources response was not valid.");
+    }
+    return value;
+  };
+
+  return {
+    docs: normalizeGroup(data.docs),
+    link: normalizeGroup(data.link),
+    video: normalizeGroup(data.video),
+  };
 }
 
 export async function getTutorProfile(tutorId: string, signal?: AbortSignal) {

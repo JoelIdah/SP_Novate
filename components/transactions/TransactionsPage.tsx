@@ -7,6 +7,7 @@ import { StudentDashboardNavbar } from "../dashboard/StudentDashboardNavbar";
 import { TutorNavbar } from "../tutor/TutorNavbar";
 import { DashboardShell } from "../layout/DashboardShell";
 import { DataTableShell } from "../ui/DataTableShell";
+import { ErrorState } from "../ui/ErrorState";
 import { MetricCard } from "../ui/MetricCard";
 import { InfiniteScrollTrigger } from "../ui/InfiniteScrollTrigger";
 import ResponsiveSheet from "../ui/ResponsiveSheet";
@@ -52,6 +53,7 @@ export default function TransactionsPage({ role }: { role: TransactionRole }) {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [refreshKey, setRefreshKey] = useState(0);
   const [selected, setSelected] = useState<Transaction | null>(null);
   const [details, setDetails] = useState<TransactionDetails | null>(null);
   const [detailsError, setDetailsError] = useState("");
@@ -68,7 +70,7 @@ export default function TransactionsPage({ role }: { role: TransactionRole }) {
         }
       });
     return () => controller.abort();
-  }, [role]);
+  }, [refreshKey, role]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -87,7 +89,7 @@ export default function TransactionsPage({ role }: { role: TransactionRole }) {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [date, page, role, status]);
+  }, [date, page, refreshKey, role, status]);
 
   const openDetails = (transaction: Transaction) => {
     setSelected(transaction);
@@ -118,7 +120,7 @@ export default function TransactionsPage({ role }: { role: TransactionRole }) {
 
           <TableFilters className="mt-5" date={date} filters={[{ label: "Status", value: status ? "Successful" : "All", options: ["All", "Successful"], onChange: (value) => { setLoading(true); setError(""); setStatus(value === "Successful" ? "success" : ""); setPage(1); } }]} onDateChange={(value) => { setLoading(true); setError(""); setDate(value); setPage(1); }} />
 
-          {error ? <p className="mt-3 rounded-lg border border-[#f0d2ce] bg-[#fff7f5] px-3 py-2 text-sm text-brand-danger">{error}</p> : null}
+          {error ? <ErrorState className="mt-3" message="We couldn’t show your transactions right now. Your filters have been kept." onRetry={() => { setLoading(true); setError(""); setPage(1); setRefreshKey((current) => current + 1); }} retrying={loading} title="Transactions couldn’t load" /> : null}
 
           <DataTableShell className="mt-3">
             <table className="w-full min-w-[900px] border-collapse text-left text-xs text-[#5f667b]">
@@ -160,7 +162,7 @@ export default function TransactionsPage({ role }: { role: TransactionRole }) {
               <DetailRow label="Date created" value={selected?.date ?? "—"} />
             </DetailsBlock>
             {detailsLoading ? <p className="py-8 text-center text-sm text-[#7a8297]">Loading details…</p> : null}
-            {detailsError ? <p className="rounded-lg border border-[#f0d2ce] bg-[#fff7f5] px-3 py-2 text-sm text-brand-danger">{detailsError}</p> : null}
+            {detailsError ? <ErrorState message="We couldn’t show the full details for this transaction." onRetry={() => { if (selected) openDetails(selected); }} retrying={detailsLoading} title="Transaction details couldn’t load" /> : null}
             {details ? <>
               <DetailsBlock title="Cost estimate">
                 <DetailRow label="Tutor fee" value={number(details.estimate.tutor_fee)} />
@@ -174,9 +176,9 @@ export default function TransactionsPage({ role }: { role: TransactionRole }) {
               <DetailsBlock title="Booking summary">
                 <DetailRow label="Department" value={details.summary.department} />
                 <DetailRow label="Session type" value={words(details.summary.session_type)} />
-                <DetailRow label="Period" value={words(details.summary.period)} />
+                <DetailRow label="Tutor’s maximum session" value={words(details.summary.period)} />
                 <DetailRow label="Number of weeks" value={number(details.summary.number_of_weeks)} />
-                <DetailRow label="Hours per day" value={number(details.summary.hours_per_day)} />
+                <DetailRow label="Session duration" value={`${number(details.summary.hours_per_day)} hour${details.summary.hours_per_day === 1 ? "" : "s"}`} />
                 <DetailRow label="Payment option" value={words(details.summary.payment_option)} />
                 <DetailRow label="Availability" value={details.summary.availability.map(words).join(", ")} />
                 <DetailRow label="Tutor fee" value={number(details.summary.tutor_fee)} />

@@ -12,7 +12,9 @@ import { StepTwoAddressConfirm } from "../signup/profile-setup/StepTwoAddressCon
 import { StepTwoLocationPrompt } from "../signup/profile-setup/StepTwoLocationPrompt";
 import { useTutorLocationSetup } from "../tutor/onboarding/useTutorLocationSetup";
 import { Avatar } from "../ui/Avatar";
+import { ErrorState } from "../ui/ErrorState";
 import { Notice } from "../ui/Notice";
+import { useNotifications } from "../ui/Notifications";
 import { updateStudentProfile, type StudentProfileUpdate } from "./studentSettings";
 
 type Draft = {
@@ -46,6 +48,7 @@ function draftFrom(profile: AuthenticatedProfile): Draft {
 }
 
 export default function StudentSettingsPage() {
+  const { notify } = useNotifications();
   const [profile, setProfile] = useState<AuthenticatedProfile | null>(null);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [loading, setLoading] = useState(true);
@@ -53,7 +56,6 @@ export default function StudentSettingsPage() {
   const [saving, setSaving] = useState(false);
   const [locationOpen, setLocationOpen] = useState(false);
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
 
   const loadProfile = useCallback(async () => {
     const nextProfile = await fetchAuthenticatedProfile();
@@ -83,14 +85,20 @@ export default function StudentSettingsPage() {
     if (!profile) return;
     setDraft(draftFrom(profile));
     setError("");
-    setMessage("");
     setEditing(true);
+  };
+
+  const retryProfile = async () => {
+    setLoading(true);
+    setError("");
+    try { await loadProfile(); }
+    catch (caught) { setError(caught instanceof Error ? caught.message : "Account settings could not be loaded."); }
+    finally { setLoading(false); }
   };
 
   const saveProfile = async () => {
     if (!profile || saving) return;
     setError("");
-    setMessage("");
 
     if (!draft.firstName.trim() || !draft.lastName.trim()) {
       setError("First name and last name are required.");
@@ -122,7 +130,7 @@ export default function StudentSettingsPage() {
 
     if (!Object.keys(update).length) {
       setEditing(false);
-      setMessage("No profile changes to save.");
+      notify({ message: "Your profile already contains these details.", title: "No changes to save", tone: "info" });
       return;
     }
 
@@ -131,7 +139,7 @@ export default function StudentSettingsPage() {
       await updateStudentProfile(update);
       await loadProfile();
       setEditing(false);
-      setMessage("Profile updated successfully.");
+      notify({ message: "Your personal information has been updated.", title: "Profile updated", tone: "success" });
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Your profile could not be updated.");
     } finally {
@@ -151,9 +159,9 @@ export default function StudentSettingsPage() {
           </div>
         </div>
         <div className="px-[var(--dashboard-gutter)] py-6">
-          {message ? <Notice className="mx-auto mb-4 max-w-[68rem] text-sm" tone="success">{message}</Notice> : null}
-          {error ? <Notice className="mx-auto mb-4 max-w-[68rem] text-sm" role="alert" tone="error">{error}</Notice> : null}
+          {error && profile ? <Notice className="mx-auto mb-4 max-w-[68rem] text-sm" role="alert" tone="error">{error}</Notice> : null}
           {loading ? <div className="mx-auto flex min-h-48 max-w-[44rem] items-center justify-center rounded-2xl border border-[#e5e8ef] bg-white text-sm text-ui-body">Loading account settings...</div> : null}
+          {!loading && !profile && error ? <ErrorState className="mx-auto max-w-[44rem]" message="We couldn’t show your account settings right now." onRetry={() => void retryProfile()} title="Account settings couldn’t load" variant="page" /> : null}
           {!loading && profile ? (
             <div className={`mx-auto grid max-w-[68rem] items-start gap-5 ${editing ? "lg:grid-cols-[minmax(0,1fr)_minmax(22rem,0.85fr)]" : "max-w-[44rem]"}`}>
               <div className="space-y-5">
@@ -168,7 +176,7 @@ export default function StudentSettingsPage() {
                     <div className="sm:col-span-2"><Detail label="Bio" value={profile.bio} /></div>
                   </dl>
                 </Card>
-                <Card action={<button className="min-h-9 rounded-full bg-brand-primary px-3.5 text-xs font-semibold text-white" onClick={() => { setError(""); setMessage(""); setLocationOpen(true); }} type="button">Update location</button>} title="Location">
+                <Card action={<button className="min-h-9 rounded-full bg-brand-primary px-3.5 text-xs font-semibold text-white" onClick={() => { setError(""); setLocationOpen(true); }} type="button">Update location</button>} title="Location">
                   {profile.location ? <div className="flex items-start gap-3"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand-accent" /><div><p className="text-sm font-semibold text-ui-title">{profile.location.address}</p><p className="mt-1 text-xs text-ui-body">{profile.location.latitude}, {profile.location.longitude}</p></div></div> : <p className="text-sm text-ui-body">No saved location.</p>}
                 </Card>
               </div>
@@ -185,7 +193,7 @@ export default function StudentSettingsPage() {
             </div>
           ) : null}
         </div>
-        {locationOpen ? <LocationModal onClose={() => setLocationOpen(false)} onSaved={() => { setLocationOpen(false); setMessage("Location updated successfully."); void loadProfile().catch((caught: unknown) => setError(caught instanceof Error ? caught.message : "Could not refresh your location.")); }} /> : null}
+        {locationOpen ? <LocationModal onClose={() => setLocationOpen(false)} onSaved={() => { setLocationOpen(false); notify({ message: "Your saved location has been updated.", title: "Location updated", tone: "success" }); void loadProfile().catch((caught: unknown) => setError(caught instanceof Error ? caught.message : "Could not refresh your location.")); }} /> : null}
       </div>
     </DashboardShell>
   );

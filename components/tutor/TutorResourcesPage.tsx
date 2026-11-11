@@ -23,7 +23,9 @@ import { requestJson } from "../auth/request";
 import { DashboardShell } from "../layout/DashboardShell";
 import { DataToolbar } from "../ui/DataToolbar";
 import { DataTableShell } from "../ui/DataTableShell";
+import { ErrorState } from "../ui/ErrorState";
 import { InfiniteScrollTrigger } from "../ui/InfiniteScrollTrigger";
+import { useNotifications } from "../ui/Notifications";
 import { SelectMenu } from "../ui/SelectMenu";
 import { TableFilters } from "../ui/TableFilters";
 import { StatusIndicator } from "../ui/StatusIndicator";
@@ -52,6 +54,7 @@ import {
 } from "./tutorResources";
 
 export default function TutorResourcesPage() {
+  const { notify } = useNotifications();
   const [activeTab, setActiveTab] = useState<ResourceTab>("manage");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [successStatus, setSuccessStatus] =
@@ -374,21 +377,7 @@ export default function TutorResourcesPage() {
             }
           />
 
-          {resourcesError ? (
-            <div
-              className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-[#f0d6b5] bg-[#fff9f1] px-3 py-2 text-xs font-medium text-[#8b5a20]"
-              role="alert"
-            >
-              <span>{resourcesError}</span>
-              <button
-                className="shrink-0 font-semibold underline"
-                onClick={() => void loadResources()}
-                type="button"
-              >
-                Try again
-              </button>
-            </div>
-          ) : null}
+          {resourcesError ? <ErrorState className="mt-3" message="We couldn’t show your resources right now. Your filters have been kept." onRetry={() => void loadResources()} retrying={resourcesLoading} title="Resources couldn’t load" /> : null}
 
           <DataTableShell className="mt-4" onReachEnd={loadNextPage}>
             <table className="w-full min-w-[840px] border-collapse text-left text-[0.74em] text-[#5f667b]">
@@ -590,6 +579,11 @@ export default function TutorResourcesPage() {
             setResourceActionMode(null);
           }}
           onChanged={() => {
+            notify({
+              message: resourceActionMode === "archive" ? "The resource has been moved to your archive." : "The resource details have been updated.",
+              title: resourceActionMode === "archive" ? "Resource archived" : "Resource updated",
+              tone: "success",
+            });
             setSelectedResource(null);
             setResourceActionMode(null);
             setRefreshKey((current) => current + 1);

@@ -1,6 +1,6 @@
 "use client";
 
-import { isRecord, requestJson } from "../auth/request";
+import { isRecord, RequestError, requestJson } from "../auth/request";
 
 export type PaymentOption = "full" | "per_session";
 export type BookingStatus = "pending" | "awaiting_approval" | "ongoing" | "completed" | "cancelled";
@@ -110,7 +110,19 @@ function jsonPost(body: unknown): RequestInit {
 }
 
 export async function estimateBooking(tutorId: string, input: BookingInput) {
-  const data = dataFrom(await requestJson(`/api/student/tutors/${encodeURIComponent(tutorId)}/booking/estimate`, jsonPost(input)), 200, "We couldn’t calculate this booking. Please try again.");
+  let payload: unknown;
+  try {
+    payload = await requestJson(`/api/student/tutors/${encodeURIComponent(tutorId)}/booking/estimate`, jsonPost(input));
+  } catch (error) {
+    if (error instanceof RequestError) {
+      const message = error.message.toLowerCase();
+      if (message.includes("hour") && message.includes("tutor")) {
+        throw new Error("Choose a session duration within this tutor’s available limit.");
+      }
+    }
+    throw error;
+  }
+  const data = dataFrom(payload, 200, "We couldn’t calculate this booking. Please try again.");
   if (!isRecord(data) || !isRecord(data.estimate) || typeof data.estimate.currency !== "string" || !data.estimate.currency.trim()) {
     throw new Error("The booking estimate did not include a currency. Please try again.");
   }

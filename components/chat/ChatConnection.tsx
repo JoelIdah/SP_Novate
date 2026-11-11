@@ -53,6 +53,7 @@ type ChatContextValue = {
   conversations: Record<string, ChatConversation>;
   error: string;
   newConversation: { id: string; recipientPublicId: string } | null;
+  sendingNewConversation: boolean;
   sidebar: ChatSidebarItem[];
   clearError: () => void;
   loadConversation: (conversationPublicId: string) => boolean;
@@ -82,7 +83,7 @@ function appendToken(url: string, token: string) {
 export function ChatConnection({ children }: { children: ReactNode }) {
   const sessionUser = useSessionUser();
   const socketRef = useRef<WebSocket | null>(null);
-  const awaitingNewConversationRef = useRef("");
+  const awaitingNewConversationRef = useRef<{ content: string; recipientPublicId: string } | null>(null);
   const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>("connecting");
   const [sidebar, setSidebar] = useState<ChatSidebarItem[]>([]);
   const [conversations, setConversations] = useState<Record<string, ChatConversation>>({});
@@ -90,6 +91,7 @@ export function ChatConnection({ children }: { children: ReactNode }) {
     id: string;
     recipientPublicId: string;
   } | null>(null);
+  const [sendingNewConversation, setSendingNewConversation] = useState(false);
   const [error, setError] = useState("");
 
   const sendEvent = useCallback((event: string, data: Record<string, unknown>) => {
@@ -124,11 +126,18 @@ export function ChatConnection({ children }: { children: ReactNode }) {
       const data: Record<string, unknown> = { content };
       if (conversationPublicId) data.conversation_public_id = conversationPublicId;
       if (!conversationPublicId && recipientPublicId) {
+        if (awaitingNewConversationRef.current) return false;
         data.recipient_public_id = recipientPublicId;
-        awaitingNewConversationRef.current = recipientPublicId;
+        awaitingNewConversationRef.current = { content, recipientPublicId };
       }
       const sent = sendEvent("chat.send_message", data);
-      if (!sent) awaitingNewConversationRef.current = "";
+      if (!sent) {
+        awaitingNewConversationRef.current = null;
+        return false;
+      }
+      if (!conversationPublicId && recipientPublicId) {
+        setSendingNewConversation(true);
+      }
       return sent;
     },
     [sendEvent],
@@ -193,12 +202,18 @@ export function ChatConnection({ children }: { children: ReactNode }) {
           };
           return [updated, ...current.filter((_, itemIndex) => itemIndex !== index)];
         });
-        if (
-          Boolean(awaitingNewConversationRef.current) &&
-          message.sender_public_id === sessionUser?.publicId
-        ) {
-          const recipientPublicId = awaitingNewConversationRef.current;
-          awaitingNewConversationRef.current = "";
+        const pendingMessage = awaitingNewConversationRef.current;
+        const isOwnEcho = Boolean(pendingMessage) && (
+          message.sender_public_id === sessionUser?.publicId ||
+          (
+            message.sender_public_id !== pendingMessage?.recipientPublicId &&
+            (message.content === pendingMessage?.content || message.has_sensitive === true)
+          )
+        );
+        if (pendingMessage && isOwnEcho) {
+          const recipientPublicId = pendingMessage.recipientPublicId;
+          awaitingNewConversationRef.current = null;
+          setSendingNewConversation(false);
           setNewConversation({ id: message.conversation_public_id, recipientPublicId });
           socketRef.current?.send(JSON.stringify({
             event: "chat.get_conversation",
@@ -258,6 +273,8 @@ export function ChatConnection({ children }: { children: ReactNode }) {
       }
 
       if (payload.event === "error") {
+        awaitingNewConversationRef.current = null;
+        setSendingNewConversation(false);
         setError(typeof payload.data === "string" ? payload.data : "We couldn’t complete that chat action. Please try again.");
       }
     };
@@ -298,7 +315,10 @@ export function ChatConnection({ children }: { children: ReactNode }) {
             setError("Chat could not update correctly. Please reconnect and try again.");
           }
         };
-        socket.onerror = () => setError("The live chat connection was interrupted.");
+        socket.onerror = () => {
+          setConnectionStatus("disconnected");
+          setError("Chat is reconnecting.");
+        };
         socket.onclose = () => {
           if (socketRef.current === socket) socketRef.current = null;
           scheduleReconnect();
@@ -325,6 +345,7 @@ export function ChatConnection({ children }: { children: ReactNode }) {
     conversations,
     error,
     newConversation,
+    sendingNewConversation,
     sidebar,
     clearError: () => setError(""),
     loadConversation,
@@ -336,6 +357,7 @@ export function ChatConnection({ children }: { children: ReactNode }) {
     error,
     loadConversation,
     newConversation,
+    sendingNewConversation,
     refreshSidebar,
     sendMessage,
     sidebar,

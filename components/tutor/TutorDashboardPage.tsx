@@ -7,6 +7,9 @@ import type { ReactNode } from "react";
 
 import { DashboardActionCard, DashboardResourceCard, DashboardSectionHeader } from "../dashboard/DashboardPatterns";
 import { DashboardShell } from "../layout/DashboardShell";
+import { ChatConnection, useChatConnection } from "../chat/ChatConnection";
+import { Avatar } from "../ui/Avatar";
+import { ErrorState } from "../ui/ErrorState";
 import { TutorNavbar } from "./TutorNavbar";
 import { getTutorDashboard, type TutorDashboardStats } from "./tutorDashboard";
 import { getTutorBookings, type TutorBooking, type TutorBookingStatus } from "./tutorBookings";
@@ -26,29 +29,62 @@ function bookingStatusClasses(status: TutorBookingStatus) {
   return "bg-[#fff7dc] text-[#8a6913]";
 }
 
+function TutorDashboardMessagesContent() {
+  const { connectionStatus, error, sidebar } = useChatConnection();
+  const recentConversations = sidebar.slice(0, 3);
+
+  return <section className="flex min-h-0 flex-col">
+    <div className="mb-3 flex items-center justify-between">
+      <h2 className="text-base font-semibold text-[#3f4860]">Messages</h2>
+      {recentConversations.length ? <Link className="inline-flex items-center gap-1 text-xs font-semibold text-[#5d5ab8] hover:text-[#4540b8]" href="/tutor/chat">View all<ArrowRight className="h-3.5 w-3.5" /></Link> : null}
+    </div>
+    <div className="flex min-h-40 flex-col overflow-hidden rounded-xl border border-[#e4e8f1] bg-white">
+      {connectionStatus !== "connected" && recentConversations.length === 0 && !error ? <EmptyState>Loading recent conversations…</EmptyState> : null}
+      {error && recentConversations.length === 0 ? <EmptyState actionHref="/tutor/chat" actionLabel="Open chat">Recent conversations could not be loaded.</EmptyState> : null}
+      {connectionStatus === "connected" && !error && recentConversations.length === 0 ? <EmptyState actionHref="/tutor/chat" actionLabel="Open chat" icon={<MessageCircleMore className="h-5 w-5" />}>You do not have any conversations yet.</EmptyState> : null}
+      {recentConversations.length ? <div className="divide-y divide-[#edf0f6]">{recentConversations.map((conversation) => {
+        const initials = conversation.name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join("");
+        return <Link className="flex items-center gap-3 px-4 py-3 transition hover:bg-[#fafaff]" href={{ pathname: "/tutor/chat", query: { conversation: conversation.conversation_public_id } }} key={conversation.conversation_public_id}>
+          <Avatar alt={conversation.name} className="h-10 w-10 shrink-0 overflow-hidden rounded-full bg-[#17635d] text-xs text-white" initials={initials} src={conversation.profile_photo || undefined} />
+          <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-[#3d455b]">{conversation.name}</p><p className="mt-0.5 truncate text-xs text-[#7a8297]">{conversation.last_message}</p></div>
+          <div className="flex shrink-0 flex-col items-end gap-1"><span className="text-[0.65rem] text-[#8a92a6]">{conversation.last_message_time}</span>{conversation.unread_count > 0 ? <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#6554d9] px-1 text-[0.6rem] font-bold text-white">{conversation.unread_count}</span> : null}</div>
+        </Link>;
+      })}</div> : null}
+    </div>
+  </section>;
+}
+
+function TutorDashboardMessagesSection() {
+  return <ChatConnection><TutorDashboardMessagesContent /></ChatConnection>;
+}
+
 export default function TutorDashboardPage() {
   const [stats, setStats] = useState<TutorDashboardStats | null>(null);
   const [error, setError] = useState("");
+  const [statsLoading, setStatsLoading] = useState(true);
+  const [statsRefreshKey, setStatsRefreshKey] = useState(0);
   const [bookings, setBookings] = useState<TutorBooking[]>([]);
   const [bookingsLoading, setBookingsLoading] = useState(true);
   const [bookingsError, setBookingsError] = useState("");
+  const [bookingsRefreshKey, setBookingsRefreshKey] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
     getTutorDashboard(controller.signal)
-      .then(setStats)
+      .then((value) => { setStats(value); setError(""); })
       .catch((reason: unknown) => {
         if (!(reason instanceof DOMException && reason.name === "AbortError")) {
           setError(reason instanceof Error ? reason.message : "Dashboard statistics could not be loaded.");
         }
-      });
+      })
+      .finally(() => { if (!controller.signal.aborted) setStatsLoading(false); });
     return () => controller.abort();
-  }, []);
+  }, [statsRefreshKey]);
 
   useEffect(() => {
     const controller = new AbortController();
     getTutorBookings({ page: 1, pageSize: 3 }, controller.signal)
-      .then((result) => setBookings(result.data))
+      .then((result) => { setBookings(result.data); setBookingsError(""); })
       .catch((reason: unknown) => {
         if (!(reason instanceof DOMException && reason.name === "AbortError")) {
           setBookingsError(reason instanceof Error ? reason.message : "Booking requests could not be loaded.");
@@ -56,7 +92,7 @@ export default function TutorDashboardPage() {
       })
       .finally(() => { if (!controller.signal.aborted) setBookingsLoading(false); });
     return () => controller.abort();
-  }, []);
+  }, [bookingsRefreshKey]);
 
   const overview = [
     ["Total booking requests", stats?.total_booking_requests],
@@ -81,15 +117,14 @@ export default function TutorDashboardPage() {
 
         <section>
           <h2 className="mb-3 text-base font-semibold text-[#3f4860]">Overview</h2>
-          {error ? <p className="mb-3 rounded-lg border border-[#f0d2ce] bg-[#fff7f5] px-3 py-2 text-sm text-brand-danger" role="alert">{error}</p> : null}
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {error ? <ErrorState message="We couldn’t show your dashboard overview right now." onRetry={() => { setStatsLoading(true); setError(""); setStatsRefreshKey((current) => current + 1); }} retrying={statsLoading} title="Overview couldn’t load" /> : <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {overview.map(([label, value]) => (
               <article key={label} className="flex min-h-24 flex-col justify-center rounded-xl border border-[#e0e5ef] bg-white px-5 py-4 shadow-[0_5px_16px_rgba(31,40,74,0.04)]">
                 <p className="text-sm text-[#68738d]">{label}</p>
                 <p className="mt-2 text-[1.9rem] font-bold leading-none text-[#303755]">{value ?? "—"}</p>
               </article>
             ))}
-          </div>
+          </div>}
         </section>
 
         <section>
@@ -101,20 +136,13 @@ export default function TutorDashboardPage() {
               </div>
               <div className="flex min-h-40 flex-col overflow-hidden rounded-xl border border-[#e4e8f1] bg-white">
                 {bookingsLoading ? <EmptyState>Loading booking requests...</EmptyState> : null}
-                {!bookingsLoading && bookingsError ? <EmptyState>{bookingsError}</EmptyState> : null}
+                {!bookingsLoading && bookingsError ? <ErrorState className="m-3" message="We couldn’t show your latest booking requests right now." onRetry={() => { setBookingsLoading(true); setBookingsError(""); setBookingsRefreshKey((current) => current + 1); }} retrying={bookingsLoading} title="Booking requests couldn’t load" /> : null}
                 {!bookingsLoading && !bookingsError && bookings.length === 0 ? <EmptyState actionHref="/tutor/settings?tab=subjects" actionLabel="Review subjects" icon={<CalendarClock className="h-5 w-5" />}>You do not have any booking requests yet.</EmptyState> : null}
                 {!bookingsLoading && !bookingsError && bookings.length > 0 ? <div className="divide-y divide-[#edf0f6]">{bookings.map((booking) => <Link className="grid gap-2 px-4 py-3 transition hover:bg-[#fafbff] sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center" href={`/tutor/bookings/manage/${encodeURIComponent(booking.public_id)}`} key={booking.public_id}><div className="min-w-0"><p className="truncate text-sm font-semibold text-[#3d455b]">{booking.subject}</p><p className="mt-0.5 truncate text-xs text-[#7a8297]">{booking.student_name} · {booking.department}</p><p className="mt-1 text-xs text-[#8a92a6]">{booking.date} · {booking.time} · {booking.duration}</p></div><span className={`w-fit rounded-full px-2.5 py-1 text-[0.68rem] font-semibold ${bookingStatusClasses(booking.status)}`}>{bookingStatusLabel(booking.status)}</span></Link>)}</div> : null}
               </div>
             </section>
 
-            <section className="flex min-h-0 flex-col">
-              <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-base font-semibold text-[#3f4860]">Messages</h2>
-              </div>
-              <div className="flex min-h-40 flex-col overflow-hidden rounded-xl border border-[#e4e8f1] bg-white">
-                <EmptyState actionHref="/tutor/chat" actionLabel="Open chat" icon={<MessageCircleMore className="h-5 w-5" />}>Your recent conversations will appear here.</EmptyState>
-              </div>
-            </section>
+            <TutorDashboardMessagesSection />
           </div>
         </section>
 

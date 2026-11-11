@@ -13,7 +13,7 @@ import {
   X,
 } from "lucide-react";
 
-import { Notice } from "../ui/Notice";
+import { ErrorState } from "../ui/ErrorState";
 import ResponsiveSheet from "../ui/ResponsiveSheet";
 import { SelectMenu, type SelectMenuOption } from "../ui/SelectMenu";
 import type { TutorSubject } from "./tutorSettings";
@@ -45,6 +45,7 @@ type TutorSubjectsPanelProps = {
   onChange: (field: Exclude<keyof SubjectDraft, "availability">, value: string) => void;
   onEdit: (subject: TutorSubject) => void;
   onNew: () => void;
+  onRetry: () => void;
   onSave: () => void;
   onToggleDay: (day: string) => void;
   saving: boolean;
@@ -105,6 +106,7 @@ export function TutorSubjectsPanel({
   onChange,
   onEdit,
   onNew,
+  onRetry,
   onSave,
   onToggleDay,
   saving,
@@ -156,7 +158,7 @@ export function TutorSubjectsPanel({
         </header>
 
         {loading ? <SubjectsSkeleton /> : null}
-        {!loading && error ? <Notice tone="error">{error}</Notice> : null}
+        {!loading && error ? <ErrorState message="We couldn’t show your teaching subjects right now." onRetry={onRetry} title="Subjects couldn’t load" /> : null}
         {!loading && !error && subjects.length ? (
           <div className="grid gap-3.5 xl:grid-cols-2">
             {subjects.map((subject, index) => (
@@ -243,7 +245,7 @@ function SubjectCard({ onEdit, subject }: { onEdit: () => void; subject: TutorSu
 
         <div className="mt-3 grid grid-cols-2 gap-3 border-b border-[#eef0f5] pb-3">
           <SubjectMetric icon={<Sparkles />} label="Teaching level" value={words(subject.level)} />
-          <SubjectMetric icon={<Clock3 />} label="Session length" value={`${subject.period} hour${subject.period === 1 ? "" : "s"}`} />
+          <SubjectMetric icon={<Clock3 />} label="Maximum session duration" value={`${subject.period} hour${subject.period === 1 ? "" : "s"}`} />
         </div>
 
         <div className="mt-3">
@@ -349,7 +351,10 @@ function SubjectEditor({
             <SubjectSelectField label="Session type" onChange={(value) => onChange("sessionType", value)} options={sessionTypes} placeholder="Select session type" value={draft.sessionType} />
             <SubjectSelectField label="Teaching level" onChange={(value) => onChange("level", value)} options={levels} placeholder="Select level" value={draft.level} />
           </div>
-          <SubjectSelectField label="Session length" onChange={(value) => onChange("period", value)} options={periods} placeholder="Select hours" value={draft.period} />
+          <div>
+            <SubjectSelectField label="Maximum session duration" onChange={(value) => onChange("period", value)} options={periods} placeholder="Select maximum duration" value={draft.period} />
+            <p className="mt-1.5 text-[0.68rem] leading-4 text-[#9299a9]">Students can request a session from 1 hour up to this limit.</p>
+          </div>
 
           <fieldset className="rounded-xl border border-[#e7e9f0] bg-[#fafbfe] p-3.5">
             <legend className="px-1 text-xs font-semibold text-[#596277]">Weekly availability</legend>

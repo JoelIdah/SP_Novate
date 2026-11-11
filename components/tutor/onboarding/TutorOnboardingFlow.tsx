@@ -22,6 +22,7 @@ import { OnboardingNavbar } from "../../signup/OnboardingNavbar";
 import { StepTwoAddressConfirm } from "../../signup/profile-setup/StepTwoAddressConfirm";
 import { StepTwoLocationPrompt } from "../../signup/profile-setup/StepTwoLocationPrompt";
 import { Notice } from "../../ui/Notice";
+import { ErrorState } from "../../ui/ErrorState";
 import { SelectMenu } from "../../ui/SelectMenu";
 import { TutorDocumentLink, TutorLocalDocumentLink } from "./TutorDocumentLink";
 import { TutorReviewStep } from "./TutorReviewStep";
@@ -429,7 +430,9 @@ export default function TutorOnboardingFlow() {
         })
         .then((result) => {
           if (result.country !== "uk") {
-            throw new Error("Stripe returned an unexpected payout response.");
+            throw new Error(
+              "We couldn’t continue to payout setup. Please try again.",
+            );
           }
           window.location.assign(result.stripe_onboarding_url);
         })
@@ -1020,7 +1023,7 @@ export default function TutorOnboardingFlow() {
               <>
                 {submissionMessage ? <p className={`mb-3 rounded-xl border px-4 py-3 text-sm font-medium ${applicationSubmitted ? "border-[#bde8d0] bg-[#effaf4] text-[#20784d]" : "border-[#f0d6b5] bg-[#fff9f1] text-[#8b5a20]"}`} role="status">{submissionMessage}</p> : null}
                 {reviewLoading ? <div className="py-16 text-center text-sm font-medium text-[#8a93a7]">Loading your saved application…</div> : null}
-                {!reviewLoading && reviewError ? <div className="flex flex-col items-center gap-3 py-16 text-center" role="alert"><p className="text-sm font-medium text-brand-danger">{reviewError}</p><button className="h-10 rounded-full bg-brand-primary px-5 text-sm font-semibold text-white" onClick={() => { setReviewLoading(true); setReviewError(""); setReviewRefreshKey((current) => current + 1); }} type="button">Try again</button></div> : null}
+                {!reviewLoading && reviewError ? <ErrorState message="We couldn’t show your saved tutor application right now." onRetry={() => { setReviewLoading(true); setReviewError(""); setReviewRefreshKey((current) => current + 1); }} retrying={reviewLoading} title="Application review couldn’t load" variant="page" /> : null}
                 {!reviewLoading && effectiveReviewData ? <TutorReviewStep canSubmit={canSubmitApplication} confirmed={reviewConfirmed} editable={applicationEditable} onConfirmedChange={(value) => { setReviewConfirmed(value); setSubmissionMessage(""); }} onEdit={editReview} outdatedSections={outdatedReviewSections} review={effectiveReviewData} /> : null}
               </>
             )}

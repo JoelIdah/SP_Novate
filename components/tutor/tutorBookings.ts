@@ -30,6 +30,7 @@ export type TutorBookingDetails = {
     distance_km: number;
     name: string;
     profile_photo: string;
+    public_id?: string;
     rating: number;
   };
   summary: {

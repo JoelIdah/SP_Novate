@@ -6,6 +6,7 @@ import { EllipsisVertical } from "lucide-react";
 
 import { DashboardShell } from "../layout/DashboardShell";
 import { DataTableShell } from "../ui/DataTableShell";
+import { ErrorState } from "../ui/ErrorState";
 import { InfiniteScrollTrigger } from "../ui/InfiniteScrollTrigger";
 import { TableFilters } from "../ui/TableFilters";
 import { StatusIndicator, type StatusTone } from "../ui/StatusIndicator";
@@ -39,6 +40,7 @@ export default function TutorBookingsPage() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [refreshKey, setRefreshKey] = useState(0);
   const [openActionId, setOpenActionId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -54,7 +56,7 @@ export default function TutorBookingsPage() {
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [date, page, status]);
+  }, [date, page, refreshKey, status]);
 
   const selectedStatusLabel = status ? statusLabels[status] : "All";
   const changeStatus = (label: string) => {
@@ -70,7 +72,7 @@ export default function TutorBookingsPage() {
       <section className="w-full py-4 md:py-5">
         <h1 className="text-xl font-semibold tracking-[-0.01em] text-ui-title sm:text-2xl">Booking requests</h1>
         <TableFilters className="mt-5 sm:mt-6" date={date} filters={[{ label: "Status", value: selectedStatusLabel, options: ["All", ...statusValues.map(([, label]) => label)], onChange: changeStatus }]} onDateChange={(value) => { setLoading(true); setError(""); setDate(value); setPage(1); }} />
-        {error ? <p className="mt-3 rounded-lg border border-[#f0d2ce] bg-[#fff7f5] px-3 py-2 text-sm text-brand-danger" role="alert">{error}</p> : null}
+        {error ? <ErrorState className="mt-3" message="We couldn’t show your booking requests right now." onRetry={() => { setLoading(true); setError(""); setPage(1); setRefreshKey((current) => current + 1); }} retrying={loading} title="Booking requests couldn’t load" /> : null}
 
         <DataTableShell className="mt-3">
           <table className="w-full min-w-[920px] border-collapse text-left text-[0.74em] text-[#5f667b]">

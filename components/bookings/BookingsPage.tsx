@@ -36,7 +36,6 @@ type TutorCard = {
   title: string;
   rating: string;
   ratingCount: number;
-  location?: string;
   distance?: string;
   subjects: string[];
   profilePhoto: string;
@@ -46,11 +45,15 @@ type TutorCard = {
 type BookingView = "explore" | "manage";
 
 function bookingStatusLabel(status: BookingStatus) {
+  if (status === "pending_payment") return "Confirming payment";
+  if (status === "awaiting_approval") return "Awaiting tutor response";
   return status.split("_").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ");
 }
 
 function bookingStatusFromLabel(label: string): BookingStatus | "" {
   if (label === "All") return "";
+  if (label === "Confirming payment") return "pending_payment";
+  if (label === "Awaiting tutor response") return "awaiting_approval";
   return label.toLowerCase().replaceAll(" ", "_") as BookingStatus;
 }
 
@@ -61,17 +64,20 @@ function bookingStatusColor(status: BookingStatus) {
   return "bg-[#e7c754]";
 }
 
+function tutorDisplayName(name: string) {
+  return name.trim().split(/\s+/).filter(Boolean)[0] || "Tutor";
+}
+
 function mapTutor(item: TutorSearchResult): TutorCard {
   const name = item.name.trim();
   const nameParts = name.split(/\s+/).filter(Boolean);
   const titleParts = [item.occupation.trim(), item.qualifications.join(", ")].filter(Boolean);
   return {
     publicId: item.public_id.trim(),
-    name,
+    name: tutorDisplayName(name),
     title: titleParts.join(" - "),
     rating: item.average_rating.toFixed(1),
     ratingCount: item.rating_count,
-    location: item.address?.trim() || undefined,
     distance: typeof item.distance_km === "number" ? `${item.distance_km.toLocaleString(undefined, { maximumFractionDigits: 1 })} km` : undefined,
     subjects: item.subjects.map((entry) => entry.subject),
     profilePhoto: item.profile_photo.trim(),
@@ -119,8 +125,8 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
   useEffect(() => {
     if (notice !== "booking_submitted") return;
     notify({
-      message: "You can follow its progress from your bookings list.",
-      title: "Booking request submitted",
+      message: "We’ll send the request to the tutor after your payment is confirmed. You can follow its progress here.",
+      title: "Payment submitted",
       tone: "success",
     });
   }, [notice, notify]);
@@ -236,6 +242,36 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
     void load();
     return () => controller.abort();
   }, [bookingDate, bookingsPage, bookingsRefreshKey, selectedStatus, view]);
+
+  useEffect(() => {
+    if (view !== "manage" || bookingsPage !== 1) return;
+    let disposed = false;
+    let refreshing = false;
+
+    const refreshBookings = async () => {
+      if (refreshing || document.visibilityState !== "visible") return;
+      refreshing = true;
+      try {
+        const result = await getBookings({ date: bookingDate || undefined, page: 1, pageSize: 20, status: selectedStatus || undefined });
+        if (disposed) return;
+        setBookings(result.data);
+        setBookingsTotalPages(result.total_pages);
+      } catch {
+        // Keep the current bookings visible if a background refresh fails.
+      } finally {
+        refreshing = false;
+      }
+    };
+
+    const timer = window.setInterval(() => void refreshBookings(), 15_000);
+    const refreshWhenVisible = () => { if (document.visibilityState === "visible") void refreshBookings(); };
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    return () => {
+      disposed = true;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  }, [bookingDate, bookingsPage, selectedStatus, view]);
 
   const categoryOptions = useMemo(() => categories.map((item) => item.department).filter(Boolean), [categories]);
   const serviceUnavailable = categoriesUnavailable || tutorsUnavailable;
@@ -459,17 +495,7 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
                           ))}
                         </div>
 
-                        {tutor.location || tutor.distance ? <div className="mt-[0.45em] flex flex-wrap items-center gap-[0.4em] text-[0.7em] text-[#7b8197]">
-                          {tutor.location ? <span className="inline-flex items-center gap-1">
-                            <MapPin className="h-[0.95em] w-[0.95em] text-[#6f6dd5]" />
-                            {tutor.location}
-                          </span> : null}
-                          {tutor.location && tutor.distance ? <span className="text-[#a0a7b8]">-</span> : null}
-                          {tutor.distance ? <span className="inline-flex items-center gap-1">
-                            <span className="font-semibold text-[#4f566b]">{tutor.distance}</span>
-                            <span>from you</span>
-                          </span> : null}
-                        </div> : null}
+                        {tutor.distance ? <div className="mt-[0.45em] inline-flex items-center gap-[0.4em] text-[0.7em] text-[#7b8197]"><MapPin className="h-[0.95em] w-[0.95em] text-[#6f6dd5]" /><span className="font-semibold text-[#4f566b]">Approx. {tutor.distance}</span><span>from you</span></div> : null}
                       </div>
 
                       <span className="inline-flex items-center gap-1 text-[0.7em] font-semibold text-[#4f46e5]">
@@ -483,7 +509,7 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
               </Link>
 
                <div className="mt-[0.7em] flex flex-wrap justify-end gap-[0.45em] px-[0.2em]">
-                <Link className="inline-flex min-h-11 min-w-[8.5em] items-center justify-center rounded-full border border-ui-border bg-white px-[0.95em] py-[0.55em] text-[0.72em] font-semibold text-ui-body hover:bg-[#f7f8fb] md:min-h-10" href={{ pathname: "/students/chat", query: { contact: tutor.publicId, name: tutor.name } }}>
+                <Link aria-label={`Send ${tutor.name} a message`} className="inline-flex min-h-11 min-w-[8.5em] items-center justify-center rounded-full border border-ui-border bg-white px-[0.95em] py-[0.55em] text-[0.72em] font-semibold text-ui-body hover:bg-[#f7f8fb] md:min-h-10" href={{ pathname: "/students/chat", query: { contact: tutor.publicId, name: tutor.name } }}>
                   Send message
                 </Link>
                 <Link className="inline-flex min-h-11 min-w-[8.5em] items-center justify-center rounded-full border border-brand-primary bg-brand-primary px-[0.95em] py-[0.55em] text-[0.72em] font-semibold text-white hover:bg-[#1c175f] md:min-h-10" href={`/students/bookings/tutor-profile?tutorId=${encodeURIComponent(tutor.publicId)}&book=1`}>
@@ -510,7 +536,9 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
               </button>
             </div>
 
-            <TableFilters className="[&>div]:flex-1 [&>div>button]:w-full sm:[&>div]:flex-none sm:[&>div>button]:w-auto" date={bookingDate} filters={[{ label: "Status", value: selectedStatus ? bookingStatusLabel(selectedStatus) : "All", options: ["All", "Pending", "Awaiting approval", "Ongoing", "Completed", "Cancelled"], onChange: (value) => { setSelectedStatus(bookingStatusFromLabel(value)); setBookingsPage(1); } }]} onDateChange={(value) => { setBookingDate(value); setBookingsPage(1); }} />
+            <TableFilters className="[&>div]:flex-1 [&>div>button]:w-full sm:[&>div]:flex-none sm:[&>div>button]:w-auto" date={bookingDate} filters={[{ label: "Status", value: selectedStatus ? bookingStatusLabel(selectedStatus) : "All", options: ["All", "Confirming payment", "Pending", "Awaiting tutor response", "Ongoing", "Completed", "Cancelled"], onChange: (value) => { setSelectedStatus(bookingStatusFromLabel(value)); setBookingsPage(1); } }]} onDateChange={(value) => { setBookingDate(value); setBookingsPage(1); }} />
+
+            {bookings.some((booking) => booking.status === "pending_payment") ? <p className="rounded-xl border border-[#e5def8] bg-[#faf8ff] px-3 py-2 text-xs leading-5 text-[#655f80]" role="status">Your payment is being confirmed. This page updates automatically, so you do not need to pay again.</p> : null}
 
             {bookingsError ? <ErrorState message="We couldn’t show your bookings right now." onRetry={() => setBookingsRefreshKey((current) => current + 1)} retrying={bookingsLoading} title="Bookings couldn’t load" /> : null}
             {bookingsLoading && bookingsPage === 1 ? <p className="py-4 text-center text-sm text-[#7a8299]" role="status">Loading bookings...</p> : null}

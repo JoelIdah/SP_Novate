@@ -12,6 +12,7 @@ export type TransactionStats = {
 
 export type Transaction = {
   amount: number;
+  currency?: string;
   date: string;
   method: string;
   reference: string;
@@ -61,7 +62,8 @@ export async function getTransactions(role: TransactionRole, query: { date?: str
   if (query.status) params.set("status", query.status);
   const data = await request(`/api/${role}/transactions?${params.toString()}`, signal);
   if (!isRecord(data) || !Array.isArray(data.data) || !hasNumbers(data, ["page", "page_size", "total", "total_pages"]) ||
-      !data.data.every((item) => isRecord(item) && typeof item.amount === "number" && typeof item.date === "string" &&
+      !data.data.every((item) => isRecord(item) && typeof item.amount === "number" &&
+        (item.currency === undefined || typeof item.currency === "string") && typeof item.date === "string" &&
         typeof item.method === "string" && typeof item.reference === "string" && typeof item.status === "string" && typeof item.tx_type === "string")) {
     throw new Error("We couldn’t load your transactions. Please try again.");
   }

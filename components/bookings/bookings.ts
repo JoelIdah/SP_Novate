@@ -3,7 +3,7 @@
 import { isRecord, RequestError, requestJson } from "../auth/request";
 
 export type PaymentOption = "full" | "per_session";
-export type BookingStatus = "pending" | "awaiting_approval" | "ongoing" | "completed" | "cancelled";
+export type BookingStatus = "pending_payment" | "pending" | "awaiting_approval" | "ongoing" | "completed" | "cancelled";
 
 export type BookingInput = {
   days: string[];
@@ -130,7 +130,12 @@ export async function estimateBooking(tutorId: string, input: BookingInput) {
 }
 
 export async function createBooking(tutorId: string, input: BookingInput) {
-  return dataFrom(await requestJson(`/api/student/tutors/${encodeURIComponent(tutorId)}/booking`, jsonPost(input)), 201, "We couldn’t complete your booking. Please try again.") as { amount_charged: number; checkout_url: string };
+  const callbackUrl = `${window.location.origin}/students/bookings?view=manage&notice=booking_submitted`;
+  return dataFrom(
+    await requestJson(`/api/student/tutors/${encodeURIComponent(tutorId)}/booking`, jsonPost({ ...input, callback_url: callbackUrl })),
+    201,
+    "We couldn’t complete your booking. Please try again.",
+  ) as { amount_charged: number; checkout_url: string; used_saved_payment_method?: boolean };
 }
 
 export async function getBookings(query: { date?: string; page: number; pageSize: number; status?: BookingStatus }, signal?: AbortSignal) {

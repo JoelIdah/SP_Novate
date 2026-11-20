@@ -28,6 +28,26 @@ function number(value: number | undefined) {
   return value === undefined ? "—" : new Intl.NumberFormat().format(value);
 }
 
+function money(value: number | undefined, currency?: string) {
+  if (value === undefined) return "—";
+  const unit = currency?.trim();
+  if (!unit) return number(value);
+  if (/^[A-Za-z]{3}$/.test(unit)) {
+    try {
+      return new Intl.NumberFormat(undefined, { currency: unit.toUpperCase(), style: "currency" }).format(value);
+    } catch {
+      return `${unit.toUpperCase()} ${number(value)}`;
+    }
+  }
+  return `${unit}${new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value)}`;
+}
+
+function transactionType(value: string) {
+  if (value.toUpperCase() === "CR") return "Payment";
+  if (value.toUpperCase() === "DB") return "Refund";
+  return words(value);
+}
+
 function words(value: string) {
   return value.replaceAll("_", " ").replace(/\b\w/g, (character) => character.toUpperCase());
 }
@@ -130,9 +150,9 @@ export default function TransactionsPage({ role }: { role: TransactionRole }) {
                   <tr className="cursor-pointer border-t border-[#edf0f6] hover:bg-[#fafbff]" key={row.reference} onClick={() => openDetails(row)}>
                     <td className="px-3 py-2.5"><StatusIndicator label={words(row.status)} tone={tone(row.status)} /></td>
                     <td className="px-3 py-2.5"><span className="inline-flex items-center gap-2">{row.reference}<button aria-label={`Copy reference ${row.reference}`} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[#4b69d2] hover:bg-[#eef1fb]" onClick={(event) => { event.stopPropagation(); void copy(row.reference).then(() => setCopied(row.reference)); }} title={copied === row.reference ? "Copied" : "Copy reference"} type="button"><Copy className="h-3.5 w-3.5" /></button></span></td>
-                    <td className="px-3 py-2.5">{number(row.amount)}</td>
+                    <td className="px-3 py-2.5">{money(row.amount, row.currency)}</td>
                     <td className="px-3 py-2.5">{words(row.method)}</td>
-                    <td className="px-3 py-2.5">{row.tx_type}</td>
+                    <td className="px-3 py-2.5">{transactionType(row.tx_type)}</td>
                     <td className="px-3 py-2.5">{row.date}</td>
                     <td className="px-3 py-2.5 text-right"><EllipsisVertical className="ml-auto h-3.5 w-3.5" /></td>
                   </tr>
@@ -156,22 +176,22 @@ export default function TransactionsPage({ role }: { role: TransactionRole }) {
             <DetailsBlock title="Transaction summary">
               <DetailRow label="Reference" value={selected?.reference ?? "—"} />
               <DetailRow label="Status" value={selected ? words(selected.status) : "—"} />
-              <DetailRow label="Amount charged" value={number(selected?.amount)} />
+              <DetailRow label="Amount charged" value={money(selected?.amount, selected?.currency)} />
               <DetailRow label="Payment method" value={selected ? words(selected.method) : "—"} />
-              <DetailRow label="Transaction type" value={selected?.tx_type ?? "—"} />
+              <DetailRow label="Transaction type" value={selected ? transactionType(selected.tx_type) : "—"} />
               <DetailRow label="Date created" value={selected?.date ?? "—"} />
             </DetailsBlock>
             {detailsLoading ? <p className="py-8 text-center text-sm text-[#7a8297]">Loading details…</p> : null}
             {detailsError ? <ErrorState message="We couldn’t show the full details for this transaction." onRetry={() => { if (selected) openDetails(selected); }} retrying={detailsLoading} title="Transaction details couldn’t load" /> : null}
             {details ? <>
               <DetailsBlock title="Cost estimate">
-                <DetailRow label="Tutor fee" value={number(details.estimate.tutor_fee)} />
-                <DetailRow label="Weekly rate" value={number(details.estimate.weekly_rate)} />
-                <DetailRow label="Finder's fee" value={number(details.estimate.finders_fee)} />
-                <DetailRow label={`VAT (${number(details.estimate.vat_percent)}%)`} value={number(details.estimate.vat)} />
-                <DetailRow label="Subtotal" value={number(details.estimate.subtotal)} />
+                <DetailRow label="Tutor fee" value={money(details.estimate.tutor_fee, selected?.currency)} />
+                <DetailRow label="Weekly rate" value={money(details.estimate.weekly_rate, selected?.currency)} />
+                <DetailRow label="Finder's fee" value={money(details.estimate.finders_fee, selected?.currency)} />
+                <DetailRow label={`VAT (${number(details.estimate.vat_percent)}%)`} value={money(details.estimate.vat, selected?.currency)} />
+                <DetailRow label="Subtotal" value={money(details.estimate.subtotal, selected?.currency)} />
                 <DetailRow label="Payment status" value={words(details.estimate.payment_status)} />
-                <div className="mt-2 flex items-center justify-between border-t border-[#e7ebf4] pt-2.5 text-sm font-semibold text-[#2f3547]"><span>Total cost</span><span>{number(details.estimate.total)}</span></div>
+                <div className="mt-2 flex items-center justify-between border-t border-[#e7ebf4] pt-2.5 text-sm font-semibold text-[#2f3547]"><span>Total cost</span><span>{money(details.estimate.total, selected?.currency)}</span></div>
               </DetailsBlock>
               <DetailsBlock title="Booking summary">
                 <DetailRow label="Department" value={details.summary.department} />
@@ -181,7 +201,7 @@ export default function TransactionsPage({ role }: { role: TransactionRole }) {
                 <DetailRow label="Session duration" value={`${number(details.summary.hours_per_day)} hour${details.summary.hours_per_day === 1 ? "" : "s"}`} />
                 <DetailRow label="Payment option" value={words(details.summary.payment_option)} />
                 <DetailRow label="Availability" value={details.summary.availability.map(words).join(", ")} />
-                <DetailRow label="Tutor fee" value={number(details.summary.tutor_fee)} />
+                <DetailRow label="Tutor fee" value={money(details.summary.tutor_fee, selected?.currency)} />
               </DetailsBlock>
             </> : null}
           </div>

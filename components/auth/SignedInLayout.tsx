@@ -8,6 +8,7 @@ import {
   isAuthenticatedProfile,
   type AuthenticatedProfile,
 } from "./profile";
+import { ChatConnection } from "../chat/ChatConnection";
 
 export function SignedInLayout({
   children,
@@ -68,7 +69,7 @@ export function SignedInLayout({
     if (redirectPath) router.replace(redirectPath);
   }, [redirectPath, router]);
 
-  if (status === "ready" && !redirectPath) return children;
+  if (status === "ready" && !redirectPath) return <ChatConnection>{children}</ChatConnection>;
   if (status === "loading") return null;
 
   return (

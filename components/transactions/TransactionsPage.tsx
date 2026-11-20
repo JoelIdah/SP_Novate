@@ -185,23 +185,22 @@ export default function TransactionsPage({ role }: { role: TransactionRole }) {
             {detailsError ? <ErrorState message="We couldn’t show the full details for this transaction." onRetry={() => { if (selected) openDetails(selected); }} retrying={detailsLoading} title="Transaction details couldn’t load" /> : null}
             {details ? <>
               <DetailsBlock title="Cost estimate">
-                <DetailRow label="Tutor fee" value={money(details.estimate.tutor_fee, selected?.currency)} />
-                <DetailRow label="Weekly rate" value={money(details.estimate.weekly_rate, selected?.currency)} />
-                <DetailRow label="Finder's fee" value={money(details.estimate.finders_fee, selected?.currency)} />
-                <DetailRow label={`VAT (${number(details.estimate.vat_percent)}%)`} value={money(details.estimate.vat, selected?.currency)} />
-                <DetailRow label="Subtotal" value={money(details.estimate.subtotal, selected?.currency)} />
+                <DetailRow label="Tutor fee" value={money(details.estimate.tutor_fee, details.estimate.currency)} />
+                <DetailRow label="Weekly rate" value={money(details.estimate.weekly_rate, details.estimate.currency)} />
+                <DetailRow label="Finder's fee" value={money(details.estimate.finders_fee, details.estimate.currency)} />
+                <DetailRow label={`VAT (${number(details.estimate.vat_percent)}%)`} value={money(details.estimate.vat, details.estimate.currency)} />
+                <DetailRow label="Subtotal" value={money(details.estimate.subtotal, details.estimate.currency)} />
                 <DetailRow label="Payment status" value={words(details.estimate.payment_status)} />
-                <div className="mt-2 flex items-center justify-between border-t border-[#e7ebf4] pt-2.5 text-sm font-semibold text-[#2f3547]"><span>Total cost</span><span>{money(details.estimate.total, selected?.currency)}</span></div>
+                <div className="mt-2 flex items-center justify-between border-t border-[#e7ebf4] pt-2.5 text-sm font-semibold text-[#2f3547]"><span>Total cost</span><span>{money(details.estimate.total, details.estimate.currency)}</span></div>
               </DetailsBlock>
               <DetailsBlock title="Booking summary">
                 <DetailRow label="Department" value={details.summary.department} />
                 <DetailRow label="Session type" value={words(details.summary.session_type)} />
-                <DetailRow label="Tutor’s maximum session" value={words(details.summary.period)} />
                 <DetailRow label="Number of weeks" value={number(details.summary.number_of_weeks)} />
                 <DetailRow label="Session duration" value={`${number(details.summary.hours_per_day)} hour${details.summary.hours_per_day === 1 ? "" : "s"}`} />
                 <DetailRow label="Payment option" value={words(details.summary.payment_option)} />
                 <DetailRow label="Availability" value={details.summary.availability.map(words).join(", ")} />
-                <DetailRow label="Tutor fee" value={money(details.summary.tutor_fee, selected?.currency)} />
+                <DetailRow label="Tutor fee" value={money(details.summary.tutor_fee, details.summary.currency)} />
               </DetailsBlock>
             </> : null}
           </div>

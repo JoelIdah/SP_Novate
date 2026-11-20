@@ -2,7 +2,7 @@
 
 import { isRecord, requestJson } from "../auth/request";
 
-export type TutorBookingStatus = "pending" | "awaiting_approval" | "ongoing" | "completed" | "rejected";
+export type TutorBookingStatus = string;
 
 export type TutorBooking = {
   date: string;
@@ -35,6 +35,7 @@ export type TutorBookingDetails = {
   };
   summary: {
     availability: string[];
+    currency: string;
     department: string;
     hours_per_day: number;
     number_of_weeks: number;

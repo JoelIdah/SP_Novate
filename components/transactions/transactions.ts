@@ -29,8 +29,8 @@ export type TransactionPage = {
 };
 
 export type TransactionDetails = {
-  estimate: { finders_fee: number; payment_status: string; subtotal: number; total: number; tutor_fee: number; vat: number; vat_percent: number; weekly_rate: number };
-  summary: { availability: string[]; department: string; hours_per_day: number; number_of_weeks: number; payment_option: string; period: string; session_type: string; tutor_fee: number };
+  estimate: { currency: string; finders_fee: number; payment_status: string; subtotal: number; total: number; tutor_fee: number; vat: number; vat_percent: number; weekly_rate: number };
+  summary: { availability: string[]; currency: string; department: string; hours_per_day: number; number_of_weeks: number; payment_option: string; period: string; session_type: string; tutor_fee: number };
 };
 
 function hasNumbers(value: Record<string, unknown>, keys: string[]) {
@@ -76,10 +76,10 @@ export async function getTransactionDetails(role: TransactionRole, reference: st
   const summary = isRecord(data) && isRecord(data.summary) ? data.summary : null;
   if (!estimate || !summary ||
       !hasNumbers(estimate, ["finders_fee", "subtotal", "total", "tutor_fee", "vat", "vat_percent", "weekly_rate"]) ||
-      typeof estimate.payment_status !== "string" || !Array.isArray(summary.availability) ||
+      typeof estimate.currency !== "string" || typeof estimate.payment_status !== "string" || !Array.isArray(summary.availability) ||
       !summary.availability.every((day) => typeof day === "string") ||
       !hasNumbers(summary, ["hours_per_day", "number_of_weeks", "tutor_fee"]) ||
-      !["department", "payment_option", "period", "session_type"].every((key) => typeof summary[key] === "string")) {
+      !["currency", "department", "payment_option", "period", "session_type"].every((key) => typeof summary[key] === "string")) {
     throw new Error("We couldn’t load this transaction. Please try again.");
   }
   return data as TransactionDetails;

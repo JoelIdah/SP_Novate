@@ -14,12 +14,12 @@ import { TutorNavbar } from "./TutorNavbar";
 import { getTutorDashboard, type TutorDashboardStats } from "./tutorDashboard";
 import { getTutorBookings, type TutorBooking, type TutorBookingStatus } from "./tutorBookings";
 
-function EmptyState({ actionHref, actionLabel, children, icon }: { actionHref?: string; actionLabel?: string; children: string; icon?: ReactNode }) {
-  return <div className="flex min-h-40 flex-col items-center justify-center px-5 py-6 text-center">{icon ? <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#f0f1ff] text-[#5d59cf]">{icon}</span> : null}<p className={`${icon ? "mt-3" : ""} text-sm font-medium text-[#7b859c]`}>{children}</p>{actionHref && actionLabel ? <Link className="mt-3 inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#d6daeb] bg-white px-4 text-xs font-semibold text-[#5552bd] hover:border-[#b8b8e4] hover:bg-[#f7f7ff]" href={actionHref}>{actionLabel}<ArrowRight className="h-3.5 w-3.5" /></Link> : null}</div>;
+function bookingStatusLabel(status: TutorBookingStatus) {
+  return status;
 }
 
-function bookingStatusLabel(status: TutorBookingStatus) {
-  return status.replaceAll("_", " ").replace(/\b\w/g, (character) => character.toUpperCase());
+function EmptyState({ actionHref, actionLabel, children, icon }: { actionHref?: string; actionLabel?: string; children: string; icon?: ReactNode }) {
+  return <div className="flex min-h-40 flex-col items-center justify-center px-5 py-6 text-center">{icon ? <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#f0f1ff] text-[#5d59cf]">{icon}</span> : null}<p className={`${icon ? "mt-3" : ""} text-sm font-medium text-[#7b859c]`}>{children}</p>{actionHref && actionLabel ? <Link className="mt-3 inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#d6daeb] bg-white px-4 text-xs font-semibold text-[#5552bd] hover:border-[#b8b8e4] hover:bg-[#f7f7ff]" href={actionHref}>{actionLabel}<ArrowRight className="h-3.5 w-3.5" /></Link> : null}</div>;
 }
 
 function bookingStatusClasses(status: TutorBookingStatus) {

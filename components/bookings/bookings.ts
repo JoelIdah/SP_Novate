@@ -3,7 +3,7 @@
 import { isRecord, RequestError, requestJson } from "../auth/request";
 
 export type PaymentOption = "full" | "per_session";
-export type BookingStatus = "pending_payment" | "pending" | "awaiting_approval" | "ongoing" | "completed" | "cancelled";
+export type BookingStatus = string;
 
 export type BookingInput = {
   days: string[];
@@ -57,7 +57,9 @@ export type BookingPage = {
 };
 
 export type BookingDetails = {
+  status?: string;
   estimate: {
+    currency: string;
     finders_fee: number;
     payment_status: "paid" | "pending";
     subtotal: number;
@@ -69,6 +71,7 @@ export type BookingDetails = {
   };
   summary: {
     availability: string[];
+    currency: string;
     department: string;
     hours_per_day: number;
     number_of_weeks: number;

@@ -48,6 +48,12 @@ export type ChatConversation = {
 
 type ConnectionStatus = "connecting" | "connected" | "disconnected";
 
+export type RealtimeEvent = {
+  data: Record<string, unknown> | string | null;
+  event: string;
+  sequence: number;
+};
+
 type ChatContextValue = {
   connectionStatus: ConnectionStatus;
   conversations: Record<string, ChatConversation>;
@@ -55,6 +61,7 @@ type ChatContextValue = {
   newConversation: { id: string; recipientPublicId: string } | null;
   sendingNewConversation: boolean;
   sidebar: ChatSidebarItem[];
+  lastRealtimeEvent: RealtimeEvent | null;
   clearError: () => void;
   loadConversation: (conversationPublicId: string) => boolean;
   refreshSidebar: () => boolean;
@@ -63,6 +70,7 @@ type ChatContextValue = {
     conversationPublicId?: string;
     recipientPublicId?: string;
   }) => boolean;
+  sendRealtimeEvent: (event: string, data: Record<string, unknown>) => boolean;
 };
 
 type SocketEvent = { event?: unknown; data?: unknown };
@@ -80,7 +88,7 @@ function appendToken(url: string, token: string) {
   return `${url}${separator}token=${encodeURIComponent(token)}`;
 }
 
-export function ChatConnection({ children }: { children: ReactNode }) {
+function ChatConnectionRoot({ children }: { children: ReactNode }) {
   const sessionUser = useSessionUser();
   const socketRef = useRef<WebSocket | null>(null);
   const awaitingNewConversationRef = useRef<{ content: string; recipientPublicId: string } | null>(null);
@@ -93,6 +101,8 @@ export function ChatConnection({ children }: { children: ReactNode }) {
   } | null>(null);
   const [sendingNewConversation, setSendingNewConversation] = useState(false);
   const [error, setError] = useState("");
+  const [lastRealtimeEvent, setLastRealtimeEvent] = useState<RealtimeEvent | null>(null);
+  const realtimeSequenceRef = useRef(0);
 
   const sendEvent = useCallback((event: string, data: Record<string, unknown>) => {
     const socket = socketRef.current;
@@ -158,6 +168,20 @@ export function ChatConnection({ children }: { children: ReactNode }) {
 
     const handleEvent = (payload: SocketEvent) => {
       if (typeof payload.event !== "string") return;
+
+      if (
+        payload.event.startsWith("session.") ||
+        payload.event.startsWith("payment.") ||
+        payload.event === "error"
+      ) {
+        realtimeSequenceRef.current += 1;
+        setLastRealtimeEvent({
+          data: isObject(payload.data) || typeof payload.data === "string" ? payload.data : null,
+          event: payload.event,
+          sequence: realtimeSequenceRef.current,
+        });
+        if (payload.event !== "error") return;
+      }
 
       if (payload.event === "chat.sidebar" && Array.isArray(payload.data)) {
         setSidebar(payload.data as ChatSidebarItem[]);
@@ -347,18 +371,22 @@ export function ChatConnection({ children }: { children: ReactNode }) {
     newConversation,
     sendingNewConversation,
     sidebar,
+    lastRealtimeEvent,
     clearError: () => setError(""),
     loadConversation,
     refreshSidebar,
     sendMessage,
+    sendRealtimeEvent: sendEvent,
   }), [
     connectionStatus,
     conversations,
     error,
     loadConversation,
+    lastRealtimeEvent,
     newConversation,
     sendingNewConversation,
     refreshSidebar,
+    sendEvent,
     sendMessage,
     sidebar,
   ]);
@@ -366,8 +394,25 @@ export function ChatConnection({ children }: { children: ReactNode }) {
   return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;
 }
 
+export function ChatConnection({ children }: { children: ReactNode }) {
+  const existingConnection = useContext(ChatContext);
+  return existingConnection
+    ? children
+    : <ChatConnectionRoot>{children}</ChatConnectionRoot>;
+}
+
 export function useChatConnection() {
   const context = useContext(ChatContext);
   if (!context) throw new Error("useChatConnection must be used inside ChatConnection.");
   return context;
+}
+
+export function useRealtimeConnection() {
+  const context = useContext(ChatContext);
+  if (!context) throw new Error("useRealtimeConnection must be used inside ChatConnection.");
+  return {
+    connectionStatus: context.connectionStatus,
+    lastRealtimeEvent: context.lastRealtimeEvent,
+    sendRealtimeEvent: context.sendRealtimeEvent,
+  };
 }

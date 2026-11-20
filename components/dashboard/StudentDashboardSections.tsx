@@ -56,10 +56,6 @@ export function StudentDashboardLearningOverviewSection({ stats, error, loading,
   );
 }
 
-function bookingStatusLabel(status: BookingStatus) {
-  return status.split("_").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ");
-}
-
 function bookingStatusClasses(status: BookingStatus) {
   if (status === "completed") return "bg-[#eaf8ef] text-[#20784d]";
   if (status === "ongoing") return "bg-[#f1eafe] text-[#7542b8]";
@@ -102,7 +98,7 @@ export function StudentDashboardBookingsSection({
                   <p className="mt-1 text-xs text-[#8a92a6]">{booking.date} · {booking.time} · {booking.duration}</p>
                 </div>
                 <span className={`w-fit rounded-full px-2.5 py-1 text-[0.68rem] font-semibold ${bookingStatusClasses(booking.status)}`}>
-                  {bookingStatusLabel(booking.status)}
+                  {booking.status}
                 </span>
               </Link>
             ))}

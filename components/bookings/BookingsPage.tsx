@@ -44,19 +44,6 @@ type TutorCard = {
 
 type BookingView = "explore" | "manage";
 
-function bookingStatusLabel(status: BookingStatus) {
-  if (status === "pending_payment") return "Confirming payment";
-  if (status === "awaiting_approval") return "Awaiting tutor response";
-  return status.split("_").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ");
-}
-
-function bookingStatusFromLabel(label: string): BookingStatus | "" {
-  if (label === "All") return "";
-  if (label === "Confirming payment") return "pending_payment";
-  if (label === "Awaiting tutor response") return "awaiting_approval";
-  return label.toLowerCase().replaceAll(" ", "_") as BookingStatus;
-}
-
 function bookingStatusColor(status: BookingStatus) {
   if (status === "completed") return "bg-[#36a269]";
   if (status === "ongoing") return "bg-[#9a5cff]";
@@ -295,6 +282,10 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
     [subject, category, days, rating]
   );
   const hasBookingFilters = Boolean(bookingDate || selectedStatus);
+  const bookingStatusOptions = useMemo(
+    () => ["All", ...new Set([...(selectedStatus ? [selectedStatus] : []), ...bookings.map((booking) => booking.status).filter(Boolean)])],
+    [bookings, selectedStatus],
+  );
   const clearSearch = () => {
     setTutorQuery("");
     setDebouncedTutorQuery("");
@@ -536,9 +527,7 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
               </button>
             </div>
 
-            <TableFilters className="[&>div]:flex-1 [&>div>button]:w-full sm:[&>div]:flex-none sm:[&>div>button]:w-auto" date={bookingDate} filters={[{ label: "Status", value: selectedStatus ? bookingStatusLabel(selectedStatus) : "All", options: ["All", "Confirming payment", "Pending", "Awaiting tutor response", "Ongoing", "Completed", "Cancelled"], onChange: (value) => { setSelectedStatus(bookingStatusFromLabel(value)); setBookingsPage(1); } }]} onDateChange={(value) => { setBookingDate(value); setBookingsPage(1); }} />
-
-            {bookings.some((booking) => booking.status === "pending_payment") ? <p className="rounded-xl border border-[#e5def8] bg-[#faf8ff] px-3 py-2 text-xs leading-5 text-[#655f80]" role="status">Your payment is being confirmed. This page updates automatically, so you do not need to pay again.</p> : null}
+            <TableFilters className="[&>div]:flex-1 [&>div>button]:w-full sm:[&>div]:flex-none sm:[&>div>button]:w-auto" date={bookingDate} filters={[{ label: "Status", value: selectedStatus || "All", options: bookingStatusOptions, onChange: (value) => { setSelectedStatus(value === "All" ? "" : value); setBookingsPage(1); } }]} onDateChange={(value) => { setBookingDate(value); setBookingsPage(1); }} />
 
             {bookingsError ? <ErrorState message="We couldn’t show your bookings right now." onRetry={() => setBookingsRefreshKey((current) => current + 1)} retrying={bookingsLoading} title="Bookings couldn’t load" /> : null}
             {bookingsLoading && bookingsPage === 1 ? <p className="py-4 text-center text-sm text-[#7a8299]" role="status">Loading bookings...</p> : null}
@@ -568,7 +557,7 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
                         <td className="px-3 py-2.5">
                           <span className="inline-flex items-center gap-1">
                             <span className={`h-1.5 w-1.5 rounded-full ${bookingStatusColor(row.status)}`} />
-                            {bookingStatusLabel(row.status)}
+                            {row.status}
                           </span>
                         </td>
                         <td className="px-3 py-2.5 text-right">
@@ -601,7 +590,7 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
                     <div className="flex shrink-0 items-center gap-1.5">
                       <span className="inline-flex items-center gap-1 text-[0.66em] text-[#5f667b]">
                         <span className={`h-1.5 w-1.5 rounded-full ${bookingStatusColor(row.status)}`} />
-                        {bookingStatusLabel(row.status)}
+                        {row.status}
                       </span>
                       <span className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[#6f768c]" aria-hidden>
                         <EllipsisVertical className="h-3.5 w-3.5" />

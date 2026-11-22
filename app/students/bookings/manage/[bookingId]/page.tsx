@@ -24,8 +24,8 @@ function initials(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join("");
 }
 
-function amount(value: number, currency: string) {
-  const unit = currency.trim();
+function amount(value: number, currency?: string) {
+  const unit = currency?.trim() ?? "";
   if (/^[A-Za-z]{3}$/.test(unit)) {
     try { return new Intl.NumberFormat(undefined, { currency: unit.toUpperCase(), style: "currency" }).format(value); }
     catch { return `${unit.toUpperCase()} ${value.toLocaleString()}`; }
@@ -71,9 +71,10 @@ export default function BookingDetailsPage() {
     <header className="border-b border-[#e6e9f2] bg-white"><div className="mx-auto flex h-14 w-full max-w-[var(--app-max-width)] items-center justify-between px-[var(--app-gutter)]"><Link className="inline-flex items-center gap-2 text-[0.75rem] font-medium text-[#6f7891]" href="/students/bookings?view=manage"><span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#efeffa]"><ChevronLeft className="h-3.5 w-3.5 text-[#6d6bd6]" /></span>Bookings</Link><Link className="inline-flex min-h-11 items-center gap-1 rounded-full border border-[#e2e6ef] bg-[#f7f8fb] px-3 py-1.5 text-[0.76rem] font-semibold text-[#4f566c]" href="/students/chat"><HelpCircle className="h-3.5 w-3.5" />Need help</Link></div></header>
     <section className="mx-auto w-full max-w-[var(--app-max-width)] space-y-4 px-[var(--app-gutter)] py-4 sm:py-5">
       <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-xl font-semibold text-ui-title sm:text-2xl">Booking details</h1><div className="flex gap-2">{canCancel ? <button className="min-h-10 rounded-full border border-[#d8dde8] px-4 text-sm font-semibold text-[#a34343]" onClick={() => setShowCancel(true)} type="button">Cancel booking</button> : null}{canRate ? <button className="min-h-10 rounded-full bg-[#232066] px-4 text-sm font-semibold text-white" onClick={() => setShowRating(true)} type="button">Rate session</button> : null}</div></div>
+      <BookingSessionsPanel bookingId={bookingId} nextSession={details?.next_session} role="student" sessionAction={details?.session_action} />
       {loading ? <DetailsSkeleton /> : null}
-      {!loading && error ? <ErrorState message="We couldn’t show this booking’s details right now." onRetry={() => { setLoading(true); setError(""); setRefreshKey((current) => current + 1); }} retrying={loading} title="Booking details couldn’t load" variant="page" /> : null}
-      {!loading && details ? <><BookingSessionsPanel bookingId={bookingId} role="student" /><BookingContent details={details} status={status} /></> : null}
+      {!loading && error ? <ErrorState message={error || "We couldn’t show this booking’s details right now."} onRetry={() => { setLoading(true); setError(""); setRefreshKey((current) => current + 1); }} retrying={loading} title="Booking details couldn’t load" variant="page" /> : null}
+      {!loading && details ? <BookingContent details={details} status={status} /> : null}
     </section>
     {showCancel ? <CancelModal bookingId={bookingId} onClose={() => setShowCancel(false)} onSuccess={() => { setShowCancel(false); setStatus("cancelled"); notify({ title: "Booking cancelled", message: "This booking has been cancelled successfully.", tone: "success" }); }} /> : null}
     {showRating ? <RatingModal bookingId={bookingId} onClose={() => setShowRating(false)} onSuccess={() => { setShowRating(false); notify({ title: "Review submitted", message: "Thank you for sharing your session feedback.", tone: "success" }); }} /> : null}

@@ -3,6 +3,24 @@
 import { isRecord, requestJson } from "../auth/request";
 
 export type BookingRole = "student" | "tutor";
+export type BookingNextSession = {
+  date: string;
+  kind: "regular" | "makeup";
+  number: number;
+  public_id: string;
+  starts_at: string;
+  status: BookingSessionStatus;
+  time: string;
+};
+
+export type BookingSessionAction = {
+  action: "start" | "join" | "waiting" | "rejoin" | "in_session" | "none";
+  expires_in_seconds?: number;
+  meeting_url?: string;
+  opens_at?: string;
+  reason?: string;
+};
+
 export type BookingSessionStatus =
   | "scheduled"
   | "awaiting_join"

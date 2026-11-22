@@ -1,6 +1,7 @@
 "use client";
 
 import { isRecord, RequestError, requestJson } from "../auth/request";
+import type { BookingNextSession, BookingSessionAction } from "./sessions";
 
 export type PaymentOption = "full" | "per_session";
 export type BookingStatus = string;
@@ -58,8 +59,10 @@ export type BookingPage = {
 
 export type BookingDetails = {
   status?: string;
+  next_session: BookingNextSession | null;
+  session_action: BookingSessionAction;
   estimate: {
-    currency: string;
+    currency?: string;
     finders_fee: number;
     payment_status: "paid" | "pending";
     subtotal: number;
@@ -71,7 +74,7 @@ export type BookingDetails = {
   };
   summary: {
     availability: string[];
-    currency: string;
+    currency?: string;
     department: string;
     hours_per_day: number;
     number_of_weeks: number;

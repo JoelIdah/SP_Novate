@@ -1,6 +1,7 @@
 "use client";
 
 import { isRecord, requestJson } from "../auth/request";
+import type { BookingNextSession, BookingSessionAction } from "../bookings/sessions";
 
 export type TutorBookingStatus = string;
 
@@ -24,6 +25,8 @@ export type TutorBookingPage = {
 };
 
 export type TutorBookingDetails = {
+  next_session: BookingNextSession | null;
+  session_action: BookingSessionAction;
   student: {
     address: string;
     bio: string;
@@ -35,7 +38,7 @@ export type TutorBookingDetails = {
   };
   summary: {
     availability: string[];
-    currency: string;
+    currency?: string;
     department: string;
     hours_per_day: number;
     number_of_weeks: number;

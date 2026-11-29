@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { signOut, useSessionUser } from "../auth/authSession";
 import type { TutorStatus } from "../auth/profile";
+import { useChatConnection } from "../chat/ChatConnection";
 
 type DashboardRole = "student" | "tutor";
 type NavLabel = "Home" | "Bookings" | "Transactions" | "Resources" | "Chat";
@@ -131,6 +132,8 @@ export function DashboardNavbar({ role, active = "Home" }: { role: DashboardRole
   const router = useRouter();
   const config = roleConfig[role];
   const sessionUser = useSessionUser();
+  const { totalUnreadCount } = useChatConnection();
+  const unreadLabel = totalUnreadCount > 99 ? "99+" : String(totalUnreadCount);
   const profileName = [sessionUser?.firstName, sessionUser?.lastName].filter(Boolean).join(" ") || sessionUser?.email || "Student";
   const profileInitial = profileName.charAt(0).toUpperCase();
   const tutorEntry = tutorEntryConfig[sessionUser?.tutorStatus || "unknown"];
@@ -258,7 +261,7 @@ export function DashboardNavbar({ role, active = "Home" }: { role: DashboardRole
                 }`}
                 href={item.href}
               >
-                <Icon className={`h-[1.125rem] w-[1.125rem] transition-colors ${isActive ? "text-[#6265e5]" : "text-[#748096] group-hover:text-[#4f596e]"}`} strokeWidth={1.8} />
+                <span className="relative"><Icon className={`h-[1.125rem] w-[1.125rem] transition-colors ${isActive ? "text-[#6265e5]" : "text-[#748096] group-hover:text-[#4f596e]"}`} strokeWidth={1.8} />{item.label === "Chat" && totalUnreadCount > 0 ? <span className="absolute -right-3 -top-2 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#d84f62] px-1 text-[0.55rem] font-bold leading-none text-white">{unreadLabel}</span> : null}</span>
                 <span className="relative">
                   {item.label}
                   {isActive ? <span className="absolute -bottom-[0.95rem] left-0 h-[3px] w-full rounded-full bg-brand-accent" /> : null}
@@ -346,8 +349,8 @@ export function DashboardNavbar({ role, active = "Home" }: { role: DashboardRole
                     onClick={closeMenu}
                   >
                     {isActive ? <span className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-brand-accent" /> : null}
-                    <span className={`inline-flex h-8 w-8 items-center justify-center rounded-lg ${isActive ? "bg-white text-brand-accent" : "text-[#707b90]"}`}><Icon className="h-4 w-4" /></span>
-                    {item.label}
+                    <span className={`relative inline-flex h-8 w-8 items-center justify-center rounded-lg ${isActive ? "bg-white text-brand-accent" : "text-[#707b90]"}`}><Icon className="h-4 w-4" />{item.label === "Chat" && totalUnreadCount > 0 ? <span className="absolute -right-2 -top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#d84f62] px-1 text-[0.55rem] font-bold leading-none text-white">{unreadLabel}</span> : null}</span>
+                    <span className="flex-1">{item.label}</span>
                   </Link>
                 );
               })}

@@ -1,14 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import {
   AlertCircle, CalendarDays, CheckCircle2, ChevronLeft, CircleDollarSign,
   Clock3, ExternalLink, FileText, HelpCircle, Link2, MapPin, PlayCircle, Quote, Star,
 } from "lucide-react";
 
-import { createBooking, estimateBooking, type BookingEstimate, type BookingInput, type PaymentOption } from "../../../../components/bookings/bookings";
+import { BookingSchedulerSheet } from "../../../../components/bookings/BookingSchedulerSheet";
 import { EmbeddedChatPanel } from "../../../../components/chat/EmbeddedChatPanel";
 import {
   getTutorProfile, getTutorRatings, getTutorResources,
@@ -17,8 +16,6 @@ import {
 import { Avatar } from "../../../../components/ui/Avatar";
 import { Card } from "../../../../components/ui/Card";
 import { ErrorState } from "../../../../components/ui/ErrorState";
-import ResponsiveSheet from "../../../../components/ui/ResponsiveSheet";
-import { SelectMenu } from "../../../../components/ui/SelectMenu";
 
 const guidelineItems = [
   "Communication outside the platform is at your own risk.",
@@ -222,114 +219,11 @@ export default function TutorProfilePage() {
           </>
         ) : null}
       </section>
-      {profile ? <BookingSheet initialSubjectIndex={selectedSubjectIndex} onClose={() => setBookingOpen(false)} open={bookingOpen} profile={profile} /> : null}
+      {profile ? <BookingSchedulerSheet initialSubjectIndex={selectedSubjectIndex} onClose={() => setBookingOpen(false)} open={bookingOpen} profile={profile} /> : null}
       {chatOpen && profile ? <EmbeddedChatPanel onClose={() => setChatOpen(false)} recipientName={profile.name} recipientPhoto={profile.profile_photo} recipientPublicId={profile.public_id} /> : null}
     </main>
   );
 }
-
-function BookingSheet({ initialSubjectIndex, onClose, open, profile }: { initialSubjectIndex: number; onClose: () => void; open: boolean; profile: TutorProfile }) {
-  const router = useRouter();
-  const [subjectIndex, setSubjectIndex] = useState(initialSubjectIndex);
-  const [days, setDays] = useState<string[]>([]);
-  const [hoursPerDay, setHoursPerDay] = useState("1");
-  const [numberOfWeeks, setNumberOfWeeks] = useState("1");
-  const [paymentOption, setPaymentOption] = useState<PaymentOption | "">("");
-  const [estimate, setEstimate] = useState<BookingEstimate | null>(null);
-  const [loadingEstimate, setLoadingEstimate] = useState(false);
-  const [creating, setCreating] = useState(false);
-  const [error, setError] = useState("");
-  const subject = profile.subjects[subjectIndex];
-
-  useEffect(() => {
-    if (!open) return;
-    const timer = window.setTimeout(() => {
-      setSubjectIndex(initialSubjectIndex);
-      setDays([]);
-      setHoursPerDay("1");
-      setNumberOfWeeks("1");
-      setPaymentOption("");
-      setEstimate(null);
-      setError("");
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, [initialSubjectIndex, open]);
-
-  if (!subject) return null;
-  const input: BookingInput = {
-    days,
-    department: subject.department,
-    hours_per_day: Number(hoursPerDay),
-    number_of_weeks: Number(numberOfWeeks),
-    payment_option: paymentOption || "full",
-    subject: subject.subject,
-  };
-  const complete = days.length > 0 && Number.isInteger(input.hours_per_day) && input.hours_per_day > 0 && input.hours_per_day <= subject.period && Number.isInteger(input.number_of_weeks) && input.number_of_weeks >= 1 && Boolean(paymentOption);
-  const durationOptions = Array.from({ length: subject.period }, (_, index) => {
-    const hours = index + 1;
-    return { label: `${hours} hour${hours === 1 ? "" : "s"}`, value: String(hours) };
-  });
-  const toggleDay = (day: string) => setDays((current) => current.includes(day) ? current.filter((item) => item !== day) : [...current, day]);
-  const preview = async () => {
-    if (!complete || !paymentOption) return;
-    setLoadingEstimate(true); setError("");
-    try { setEstimate(await estimateBooking(profile.public_id, { ...input, payment_option: paymentOption })); }
-    catch (caught) { setError(caught instanceof Error ? caught.message : "Could not calculate this booking."); }
-    finally { setLoadingEstimate(false); }
-  };
-  const proceed = async () => {
-    if (!complete || !paymentOption || !estimate) return;
-    setCreating(true); setError("");
-    try {
-      const result = await createBooking(profile.public_id, { ...input, payment_option: paymentOption });
-      if (!result.checkout_url.trim()) {
-        router.push("/students/bookings?view=manage&notice=booking_submitted");
-        return;
-      }
-      const checkoutUrl = new URL(result.checkout_url);
-      if (checkoutUrl.protocol !== "https:" && checkoutUrl.protocol !== "http:") throw new Error("We couldn’t open the secure payment page. Please try again.");
-      window.location.assign(checkoutUrl.toString());
-    } catch (caught) { setError(caught instanceof Error ? caught.message : "Could not initialize payment."); setCreating(false); }
-  };
-
-  return <ResponsiveSheet open={open} onClose={creating ? () => undefined : onClose}><div className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-[#d8dde8] xl:hidden" /><h2 className="text-2xl font-semibold text-[#2f3547]">{estimate ? "Review booking" : "Book a session"}</h2><p className="mt-1 text-xs text-[#8b93a8]">{estimate ? "Confirm your schedule and total before continuing to secure payment." : `Choose a schedule for ${subject.subject}.`}</p><BookingProgress currentStep={creating ? 3 : estimate ? 2 : 1} />{error ? <p className="mt-4 rounded-xl border border-[#f0d6b5] bg-[#fff9f1] px-3 py-2 text-sm font-medium text-[#8b5a20]" role="alert">{error}</p> : null}<div className="mt-4 min-h-0 flex-1 overflow-y-auto pb-3">{!estimate ? <div className="space-y-4"><TutorOfferingSummary subject={subject} /><BookingSelect label="Subject" onChange={(value) => { setSubjectIndex(Number(value)); setDays([]); setHoursPerDay("1"); setError(""); }} options={profile.subjects.map((item, index) => ({ label: `${item.department} · ${item.subject}`, value: String(index) }))} placeholder="Select subject" value={String(subjectIndex)} /><fieldset><legend className="text-sm font-semibold text-[#3f4760]">Choose your session days</legend><p className="mt-1 text-xs text-[#8b93a8]">Select one or more days from the tutor’s availability.</p><div className="mt-2 flex flex-wrap gap-2">{subject.availability.map((item) => { const selected = days.includes(item.day); return <button aria-pressed={selected} className={`min-h-10 rounded-full border px-4 text-xs font-semibold ${selected ? "border-[#403bc0] bg-[#eeefff] text-[#3934ae]" : "border-[#d8dde8] text-[#687086]"}`} key={item.day} onClick={() => toggleDay(item.day)} type="button">{titleCase(item.day)}</button>; })}</div></fieldset><div><BookingSelect label="Session duration" onChange={setHoursPerDay} options={durationOptions} placeholder="Select duration" value={hoursPerDay} /><p className="mt-1.5 text-xs text-[#8b93a8]">Choose between 1 and {subject.period} hour{subject.period === 1 ? "" : "s"} for each selected day.</p></div><NumberField label="Number of weeks" min={1} onChange={setNumberOfWeeks} value={numberOfWeeks} /><BookingSelect label="Payment option" onChange={(value) => setPaymentOption(value as PaymentOption)} options={[{ label: "Full payment", value: "full" }, { label: "Pay per session", value: "per_session" }]} placeholder="Select payment option" value={paymentOption} /></div> : <EstimateReview estimate={estimate} tutorName={profile.name} />}</div><div className="mt-auto flex gap-2 border-t border-[#eef1f6] bg-white py-3"><button className="h-11 flex-1 rounded-full bg-[#ececef] text-sm font-semibold text-[#4e576d]" disabled={creating} onClick={estimate ? () => setEstimate(null) : onClose} type="button">{estimate ? "Back" : "Cancel"}</button><button className="h-11 flex-1 rounded-full bg-[#232066] px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-[#a6a9c9]" disabled={estimate ? creating : !complete || loadingEstimate} onClick={() => void (estimate ? proceed() : preview())} type="button">{estimate ? creating ? "Opening secure payment..." : "Continue to payment" : loadingEstimate ? "Calculating..." : "Review cost"}</button></div></ResponsiveSheet>;
-}
-
-function BookingProgress({ currentStep }: { currentStep: 1 | 2 | 3 }) {
-  const steps = ["Schedule", "Review", "Payment"];
-  return <ol aria-label="Booking progress" className="mt-4 grid grid-cols-3 gap-2">{steps.map((label, index) => { const step = index + 1; const complete = step < currentStep; const active = step === currentStep; return <li aria-current={active ? "step" : undefined} className="min-w-0" key={label}><div className={`h-1 rounded-full ${step <= currentStep ? "bg-[#4d49c7]" : "bg-[#e3e6ef]"}`} /><div className={`mt-1.5 flex items-center gap-1.5 text-[0.66rem] font-semibold ${active ? "text-[#3f3bb7]" : complete ? "text-[#667087]" : "text-[#a0a6b5]"}`}>{complete ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#319368]" /> : <span className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[0.58rem] ${active ? "bg-[#4d49c7] text-white" : "bg-[#eef0f5]"}`}>{step}</span>}<span className="truncate">{label}</span></div></li>; })}</ol>;
-}
-
-function TutorOfferingSummary({ subject }: { subject: TutorProfile["subjects"][number] }) {
-  const rate = `${subject.currency ?? ""}${subject.rate_hourly.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
-  return <section className="rounded-2xl border border-[#dedff3] bg-[linear-gradient(135deg,#f7f6ff_0%,#ffffff_62%,#f3f8ff_100%)] p-4"><div className="flex items-start justify-between gap-3"><div><p className="text-[0.65rem] font-bold uppercase tracking-[0.12em] text-[#6661c5]">Tutor offering</p><h3 className="mt-1 text-base font-bold text-[#30364a]">{subject.subject}</h3><p className="mt-0.5 text-xs text-[#7b8397]">{subject.department} · {titleCase(subject.session_type)}</p></div><span className="rounded-full bg-white px-3 py-1.5 text-sm font-bold text-[#302d79] shadow-sm">{rate}<span className="ml-0.5 text-[0.65rem] font-medium text-[#858da0]">/hr</span></span></div><div className="mt-3 grid gap-2 text-xs text-[#616a80] sm:grid-cols-2"><p className="inline-flex items-center gap-2 rounded-xl bg-white/80 px-3 py-2"><Clock3 className="h-4 w-4 text-[#5d59cf]" />Up to {subject.period} hour{subject.period === 1 ? "" : "s"} per session</p><p className="inline-flex items-center gap-2 rounded-xl bg-white/80 px-3 py-2"><CalendarDays className="h-4 w-4 text-[#5d59cf]" />{subject.availability.map((item) => titleCase(item.day)).join(", ")}</p></div></section>;
-}
-
-function EstimateReview({ estimate, tutorName }: { estimate: BookingEstimate; tutorName: string }) {
-  const money = (amount: number) => formatMoney(amount, estimate.estimate.currency);
-  const firstName = tutorName.trim().split(/\s+/)[0] || "the tutor";
-  return <div className="space-y-3"><section className="rounded-2xl bg-[#29256f] px-4 py-4 text-white shadow-[0_12px_30px_rgba(41,37,111,0.2)]"><p className="text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-white/65">Amount due now</p><div className="mt-1 flex items-end justify-between gap-3"><p className="text-3xl font-bold tracking-[-0.03em]">{money(estimate.estimate.amount_due_now)}</p><span className="mb-1 rounded-full bg-white/10 px-2.5 py-1 text-[0.65rem] font-semibold">{titleCase(estimate.summary.payment_option)}</span></div>{estimate.summary.payment_option === "per_session" ? <p className="mt-2 text-xs text-white/70">Each selected session day costs {money(estimate.estimate.amount_per_session)}.</p> : null}</section><Card className="p-4"><div className="flex items-center justify-between gap-3"><h3 className="text-sm font-semibold text-[#3f4760]">Booking summary</h3><span className="rounded-full bg-[#f0efff] px-2.5 py-1 text-[0.68rem] font-bold text-[#4d49b8]">{estimate.estimate.currency}</span></div><dl className="mt-3 grid grid-cols-2 gap-x-5 gap-y-3 text-xs"><ReviewItem label="Department" value={estimate.summary.department} /><ReviewItem label="Subject" value={estimate.summary.subject} /><ReviewItem label="Days" value={estimate.summary.availability.map(titleCase).join(", ")} /><ReviewItem label="Session duration" value={`${estimate.summary.hours_per_day} hour${estimate.summary.hours_per_day === 1 ? "" : "s"} per selected day`} /><ReviewItem label="Number of weeks" value={`${estimate.summary.number_of_weeks} week${estimate.summary.number_of_weeks === 1 ? "" : "s"}`} /><ReviewItem label="Payment" value={titleCase(estimate.summary.payment_option)} /></dl></Card><Card className="p-4"><h3 className="text-sm font-semibold text-[#3f4760]">Cost breakdown</h3><div className="mt-3 space-y-2.5 text-sm text-[#687086]"><CostLine label="Tutor fee" value={money(estimate.estimate.tutor_fee)} /><CostLine label="Finder's fee" value={money(estimate.estimate.finders_fee)} /><CostLine label="VAT" value={money(estimate.estimate.vat)} /><div className="border-t border-[#e2e6ef] pt-2.5"><CostLine label="Subtotal" value={money(estimate.estimate.subtotal)} /><div className="mt-2"><CostLine strong label="Full booking total" value={money(estimate.estimate.total)} /></div></div></div></Card><div className="flex gap-2.5 rounded-xl border border-[#dfe3f4] bg-[#f7f8ff] p-3 text-xs leading-5 text-[#626b82]"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#5955c9]" /><p>After payment is confirmed, {firstName} will receive your request. Your booking is confirmed for teaching only after the tutor accepts it.</p></div></div>;
-}
-
-function formatMoney(amount: number, currency: string) {
-  const backendCurrency = currency.trim();
-  if (/^[A-Za-z]{3}$/.test(backendCurrency)) {
-    return new Intl.NumberFormat(undefined, {
-      style: "currency",
-      currency: backendCurrency.toUpperCase(),
-    }).format(amount);
-  }
-
-  return `${backendCurrency}${amount.toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
-}
-
-function BookingSelect({ label, onChange, options, placeholder, value }: { label: string; onChange: (value: string) => void; options: Array<{ label: string; value: string }>; placeholder: string; value: string }) { return <label className="block text-sm font-semibold text-[#3f4760]">{label}<SelectMenu ariaLabel={label} className="mt-1.5" onChange={onChange} options={options} placeholder={placeholder} value={value} /></label>; }
-function NumberField({ label, min, onChange, value }: { label: string; min: number; onChange: (value: string) => void; value: string }) { return <label className="block text-sm font-semibold text-[#3f4760]">{label}<input className="mt-1.5 h-11 w-full rounded-xl border border-[#d8dde8] px-3 text-sm outline-none focus:border-[#5f64d8]" min={min} onChange={(event) => onChange(event.target.value)} step={1} type="number" value={value} /></label>; }
-function ReviewItem({ label, value }: { label: string; value: string }) { return <div><dt className="text-[#8a92a6]">{label}</dt><dd className="mt-1 font-semibold text-[#3f4760]">{value}</dd></div>; }
-function CostLine({ label, strong = false, value }: { label: string; strong?: boolean; value: string }) { return <p className={`flex items-center justify-between gap-4 ${strong ? "font-semibold text-[#2f3547]" : ""}`}><span>{label}</span><span>{value}</span></p>; }
 
 function SubjectSummary({ subject }: { subject: TutorProfile["subjects"][number] }) {
   const days = subject.availability.map((entry) => titleCase(entry.day));

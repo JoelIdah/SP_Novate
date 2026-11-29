@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import {
   createContext,
   useCallback,
@@ -12,6 +13,7 @@ import {
 } from "react";
 
 import { redirectToLoginForAuthentication, useSessionUser } from "../auth/authSession";
+import { useNotifications } from "../ui/Notifications";
 
 export type ChatSidebarItem = {
   conversation_public_id: string;
@@ -61,6 +63,7 @@ type ChatContextValue = {
   newConversation: { id: string; recipientPublicId: string } | null;
   sendingNewConversation: boolean;
   sidebar: ChatSidebarItem[];
+  totalUnreadCount: number;
   lastRealtimeEvent: RealtimeEvent | null;
   clearError: () => void;
   loadConversation: (conversationPublicId: string) => boolean;
@@ -90,7 +93,11 @@ function appendToken(url: string, token: string) {
 
 function ChatConnectionRoot({ children }: { children: ReactNode }) {
   const sessionUser = useSessionUser();
+  const pathname = usePathname();
+  const { notify } = useNotifications();
   const socketRef = useRef<WebSocket | null>(null);
+  const pathnameRef = useRef(pathname);
+  const sidebarRef = useRef<ChatSidebarItem[]>([]);
   const awaitingNewConversationRef = useRef<{ content: string; recipientPublicId: string } | null>(null);
   const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>("connecting");
   const [sidebar, setSidebar] = useState<ChatSidebarItem[]>([]);
@@ -103,6 +110,14 @@ function ChatConnectionRoot({ children }: { children: ReactNode }) {
   const [error, setError] = useState("");
   const [lastRealtimeEvent, setLastRealtimeEvent] = useState<RealtimeEvent | null>(null);
   const realtimeSequenceRef = useRef(0);
+
+  useEffect(() => {
+    pathnameRef.current = pathname;
+  }, [pathname]);
+
+  useEffect(() => {
+    sidebarRef.current = sidebar;
+  }, [sidebar]);
 
   const sendEvent = useCallback((event: string, data: Record<string, unknown>) => {
     const socket = socketRef.current;
@@ -180,11 +195,33 @@ function ChatConnectionRoot({ children }: { children: ReactNode }) {
           event: payload.event,
           sequence: realtimeSequenceRef.current,
         });
+        if (isObject(payload.data)) {
+          const bookingId = typeof payload.data.booking_public_id === "string" ? payload.data.booking_public_id : "";
+          const bookingBase = pathnameRef.current.startsWith("/tutor") ? "/tutor/bookings/manage" : "/students/bookings/manage";
+          const bookingHref = bookingId ? `${bookingBase}/${encodeURIComponent(bookingId)}` : undefined;
+          const viewingBooking = bookingHref ? pathnameRef.current.startsWith(bookingHref) : false;
+          if (!viewingBooking && payload.event === "session.start.pending") {
+            const name = typeof payload.data.initiator_name === "string" ? payload.data.initiator_name : "The other participant";
+            const subject = typeof payload.data.subject === "string" ? ` for ${payload.data.subject}` : "";
+            notify({ duration: 0, href: bookingHref, message: `${name} is ready to begin${subject}.`, title: "Session ready to join" });
+          } else if (!viewingBooking && payload.event === "session.cover.proposed") {
+            notify({ href: bookingHref, message: "Review the proposed make-up date in the booked sessions.", title: "Make-up session proposed" });
+          } else if (!viewingBooking && payload.event === "session.cover.responded") {
+            notify({ href: bookingHref, message: payload.data.accepted === true ? "The proposed make-up session was accepted." : "The proposed make-up session was declined.", title: "Make-up response received" });
+          } else if (payload.event === "session.start.confirmed") {
+            const meetingUrl = typeof payload.data.meeting_url === "string" ? payload.data.meeting_url : bookingHref;
+            notify({ duration: 0, href: meetingUrl, message: meetingUrl && meetingUrl !== bookingHref ? "Open SP Meet to continue." : "The session is now active.", title: "Session started", tone: "success" });
+          } else if (!viewingBooking && payload.event === "session.ended") {
+            notify({ href: bookingHref, message: "The session has ended. Open the booking to view the updated schedule.", title: "Session ended", tone: "success" });
+          }
+        }
         if (payload.event !== "error") return;
       }
 
       if (payload.event === "chat.sidebar" && Array.isArray(payload.data)) {
-        setSidebar(payload.data as ChatSidebarItem[]);
+        const nextSidebar = payload.data as ChatSidebarItem[];
+        sidebarRef.current = nextSidebar;
+        setSidebar(nextSidebar);
         return;
       }
 
@@ -201,6 +238,17 @@ function ChatConnectionRoot({ children }: { children: ReactNode }) {
       if (payload.event === "chat.message" && isObject(payload.data)) {
         const message = payload.data as ChatMessage;
         if (!message.conversation_public_id || !message.public_id) return;
+        const sidebarItem = sidebarRef.current.find((item) => item.conversation_public_id === message.conversation_public_id);
+        if (!sidebarItem) refreshSidebar();
+        if (message.sender_public_id !== sessionUser?.publicId && !pathnameRef.current.endsWith("/chat")) {
+          const chatBase = pathnameRef.current.startsWith("/tutor") ? "/tutor/chat" : "/students/chat";
+          const query = new URLSearchParams({ conversation: message.conversation_public_id });
+          notify({
+            href: `${chatBase}?${query.toString()}`,
+            message: message.content || "Sent an attachment.",
+            title: sidebarItem?.name ? `New message from ${sidebarItem.name}` : "New message",
+          });
+        }
         setConversations((current) => {
           const conversation = current[message.conversation_public_id];
           if (!conversation || conversation.messages.some((item) => item.public_id === message.public_id)) {
@@ -362,7 +410,12 @@ function ChatConnectionRoot({ children }: { children: ReactNode }) {
       socketRef.current = null;
       socket?.close();
     };
-  }, [refreshSidebar, sessionUser?.publicId]);
+  }, [notify, refreshSidebar, sessionUser?.publicId]);
+
+  const totalUnreadCount = useMemo(
+    () => sidebar.reduce((total, conversation) => total + Math.max(0, conversation.unread_count), 0),
+    [sidebar],
+  );
 
   const value = useMemo<ChatContextValue>(() => ({
     connectionStatus,
@@ -371,6 +424,7 @@ function ChatConnectionRoot({ children }: { children: ReactNode }) {
     newConversation,
     sendingNewConversation,
     sidebar,
+    totalUnreadCount,
     lastRealtimeEvent,
     clearError: () => setError(""),
     loadConversation,
@@ -389,6 +443,7 @@ function ChatConnectionRoot({ children }: { children: ReactNode }) {
     sendEvent,
     sendMessage,
     sidebar,
+    totalUnreadCount,
   ]);
 
   return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;

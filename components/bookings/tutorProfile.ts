@@ -8,6 +8,7 @@ export type TutorSubject = {
   department: string;
   level: string;
   period: number;
+  public_id?: string;
   rate_hourly: number;
   session_type: string;
   subject: string;
@@ -65,6 +66,7 @@ function isTutorSubject(value: unknown): value is TutorSubject {
     typeof value.period === "number" &&
     Number.isInteger(value.period) &&
     value.period > 0 &&
+    (value.public_id === undefined || typeof value.public_id === "string") &&
     typeof value.rate_hourly === "number" &&
     (value.currency === undefined || typeof value.currency === "string") &&
     typeof value.session_type === "string" &&

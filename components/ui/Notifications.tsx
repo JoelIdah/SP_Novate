@@ -1,12 +1,14 @@
 "use client";
 
 import { CheckCircle2, CircleAlert, Info, X } from "lucide-react";
+import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 export type NotificationTone = "success" | "error" | "info";
 
 type NotificationInput = {
   duration?: number;
+  href?: string;
   message: string;
   title?: string;
   tone?: NotificationTone;
@@ -14,6 +16,7 @@ type NotificationInput = {
 
 type NotificationItem = Required<Pick<NotificationInput, "message" | "tone">> & {
   duration: number;
+  href?: string;
   id: number;
   title?: string;
 };
@@ -39,7 +42,8 @@ function NotificationToast({ item, onDismiss }: { item: NotificationItem; onDism
       : { Icon: Info, border: "border-[#cfd8f4]", icon: "bg-[#eef1ff] text-[#5552c8]", fallbackTitle: "For your information" };
   const { Icon } = config;
 
-  return <article aria-atomic="true" className={`pointer-events-auto flex w-full items-start gap-3 rounded-2xl border bg-white p-4 shadow-[0_18px_48px_rgba(28,35,68,0.18)] ${config.border}`} role={item.tone === "error" ? "alert" : "status"}><span className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${config.icon}`}><Icon className="h-5 w-5" strokeWidth={2.25} /></span><div className="min-w-0 flex-1 pt-0.5"><p className="text-sm font-bold text-[#2e3549]">{item.title ?? config.fallbackTitle}</p><p className="mt-1 text-xs leading-5 text-[#737c91]">{item.message}</p></div><button aria-label="Dismiss notification" className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#7c8497] hover:bg-[#f3f5f8]" onClick={() => onDismiss(item.id)} type="button"><X className="h-4 w-4" /></button></article>;
+  const content = <><p className="text-sm font-bold text-[#2e3549]">{item.title ?? config.fallbackTitle}</p><p className="mt-1 text-xs leading-5 text-[#737c91]">{item.message}</p></>;
+  return <article aria-atomic="true" className={`pointer-events-auto flex w-full items-start gap-3 rounded-2xl border bg-white p-4 shadow-[0_18px_48px_rgba(28,35,68,0.18)] ${config.border}`} role={item.tone === "error" ? "alert" : "status"}><span className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${config.icon}`}><Icon className="h-5 w-5" strokeWidth={2.25} /></span>{item.href ? <Link className="min-w-0 flex-1 rounded-lg pt-0.5 outline-none focus-visible:ring-2 focus-visible:ring-[#6554d9]" href={item.href} onClick={() => onDismiss(item.id)}>{content}</Link> : <div className="min-w-0 flex-1 pt-0.5">{content}</div>}<button aria-label="Dismiss notification" className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#7c8497] hover:bg-[#f3f5f8]" onClick={() => onDismiss(item.id)} type="button"><X className="h-4 w-4" /></button></article>;
 }
 
 export function NotificationProvider({ children }: { children: ReactNode }) {
@@ -51,6 +55,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     const tone = input.tone ?? "info";
     const item: NotificationItem = {
       duration: input.duration ?? (tone === "error" ? 8000 : tone === "success" ? 4500 : 5500),
+      href: input.href,
       id: nextId.current,
       message: input.message,
       title: input.title,

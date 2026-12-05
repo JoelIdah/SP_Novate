@@ -25,6 +25,14 @@ export type TutorBookingPage = {
 };
 
 export type TutorBookingDetails = {
+  accept_deadline: {
+    at: string;
+    date: string;
+    seconds_remaining: number;
+    state: "waiting" | "accepted" | "expired" | "closed";
+    time: string;
+    timezone: string;
+  } | null;
   next_session: BookingNextSession | null;
   session_action: BookingSessionAction;
   student: {

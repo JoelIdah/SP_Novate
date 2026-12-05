@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Check, CheckCircle2, ChevronLeft, CircleHelp, MapPin, MessageCircle, Star } from "lucide-react";
+import { Check, CheckCircle2, ChevronLeft, CircleHelp, Clock3, MapPin, MessageCircle, Star } from "lucide-react";
 
 import { acceptTutorBooking, declineTutorBooking, getTutorBooking, type TutorBookingDetails } from "../../../../../components/tutor/tutorBookings";
 import { EmbeddedChatPanel } from "../../../../../components/chat/EmbeddedChatPanel";
@@ -12,6 +12,7 @@ import { BookingSessionsPanel } from "../../../../../components/bookings/Booking
 import { Avatar } from "../../../../../components/ui/Avatar";
 import { ErrorState } from "../../../../../components/ui/ErrorState";
 import { useNotifications } from "../../../../../components/ui/Notifications";
+import { RequestError } from "../../../../../components/auth/request";
 
 function words(value: string) {
   return value.replaceAll("_", " ").replace(/\b\w/g, (character) => character.toUpperCase());
@@ -31,13 +32,25 @@ function money(value: number, currency?: string) {
 }
 
 function decisionFromDetails(details: TutorBookingDetails) {
+  if (details.accept_deadline?.state === "accepted") return "accepted" as const;
+  if (details.accept_deadline?.state === "expired") return "expired" as const;
+
   const reached = details.timeline
     .filter((step) => step.reached)
     .map((step) => step.label.toLowerCase());
 
   if (reached.some((label) => label.includes("declin") || label.includes("reject"))) return "declined" as const;
   if (reached.some((label) => label.includes("accept") || label.includes("session started") || label.includes("complete"))) return "accepted" as const;
+  if (details.accept_deadline?.state === "closed") return "closed" as const;
   return null;
+}
+
+function formatCountdown(totalSeconds: number) {
+  const seconds = Math.max(0, Math.floor(totalSeconds));
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const remainder = seconds % 60;
+  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(remainder).padStart(2, "0")}`;
 }
 
 export default function TutorBookingDetailsPage() {
@@ -47,7 +60,8 @@ export default function TutorBookingDetailsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
-  const [decision, setDecision] = useState<"accepted" | "declined" | null>(null);
+  const [decision, setDecision] = useState<"accepted" | "closed" | "declined" | "expired" | null>(null);
+  const [deadlineSeconds, setDeadlineSeconds] = useState(0);
   const [action, setAction] = useState<"accept" | "decline" | null>(null);
   const [declineOpen, setDeclineOpen] = useState(false);
   const [declineReason, setDeclineReason] = useState("");
@@ -60,6 +74,7 @@ export default function TutorBookingDetailsPage() {
       .then((result) => {
         setDetails(result);
         setDecision(decisionFromDetails(result));
+        setDeadlineSeconds(result.accept_deadline?.seconds_remaining ?? 0);
       })
       .catch((reason: unknown) => {
         if (!(reason instanceof DOMException && reason.name === "AbortError")) setError(reason instanceof Error ? reason.message : "Booking details could not be loaded.");
@@ -67,6 +82,14 @@ export default function TutorBookingDetailsPage() {
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [bookingId, refreshKey]);
+
+  useEffect(() => {
+    if (details?.accept_deadline?.state !== "waiting" || deadlineSeconds <= 0) return;
+    const timer = window.setInterval(() => {
+      setDeadlineSeconds((current) => Math.max(0, current - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [deadlineSeconds, details?.accept_deadline?.state]);
 
   const accept = async () => {
     setAction("accept"); setError("");
@@ -82,11 +105,15 @@ export default function TutorBookingDetailsPage() {
         setDetails(updated);
         setDecision(decisionFromDetails(updated));
       } catch {
-        // The optimistic accepted state remains visible if the refresh is delayed.
       }
       notify({ title: "Booking accepted", message: "The student’s booking request has been accepted.", tone: "success" });
     }
-    catch (reason) { setError(reason instanceof Error ? reason.message : "The booking could not be accepted."); }
+    catch (reason) {
+      setError(reason instanceof Error ? reason.message : "The booking could not be accepted.");
+      if (reason instanceof RequestError && (reason.status === 400 || reason.status === 409)) {
+        setRefreshKey((current) => current + 1);
+      }
+    }
     finally { setAction(null); }
   };
 
@@ -97,19 +124,26 @@ export default function TutorBookingDetailsPage() {
     finally { setAction(null); }
   };
 
+  const canDecide = Boolean(details) && !decision && (
+    !details?.accept_deadline ||
+    (details.accept_deadline.state === "waiting" && deadlineSeconds > 0)
+  );
+
   return (
     <main className="min-h-dvh bg-white text-[#2f3547]">
-      <header className="border-b border-[#e6e9f2] bg-white"><div className="mx-auto flex min-h-14 w-full max-w-[var(--app-max-width)] items-center justify-between gap-3 px-[var(--app-gutter)] py-2"><div><Link className="inline-flex items-center gap-2 text-xs font-medium text-[#6f7891]" href="/tutor/bookings"><span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#efeffa]"><ChevronLeft className="h-3.5 w-3.5 text-[#6d6bd6]" /></span>Bookings</Link><h1 className="mt-1 text-base font-semibold text-[#1f2550]">Student profile</h1></div><Link className="inline-flex min-h-10 items-center gap-1 rounded-full border border-[#e2e6ef] bg-[#f7f8fb] px-3 py-1.5 text-xs font-semibold text-[#4f566c] hover:bg-[#f0f2f7]" href="/tutor/chat"><CircleHelp className="h-3.5 w-3.5" />Need help</Link></div></header>
+      <header className="border-b border-[#e6e9f2] bg-white"><div className="mx-auto flex min-h-14 w-full max-w-[var(--app-max-width)] items-center justify-between gap-3 px-[var(--app-gutter)] py-2"><div><Link className="inline-flex items-center gap-2 text-xs font-medium text-[#6f7891]" href="/tutor/bookings"><span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#efeffa]"><ChevronLeft className="h-3.5 w-3.5 text-[#6d6bd6]" /></span>Bookings</Link><h1 className="mt-1 text-base font-semibold text-[#1f2550]">Booking request</h1></div><Link className="inline-flex min-h-10 items-center gap-1 rounded-full border border-[#e2e6ef] bg-[#f7f8fb] px-3 py-1.5 text-xs font-semibold text-[#4f566c] hover:bg-[#f0f2f7]" href="/tutor/chat"><CircleHelp className="h-3.5 w-3.5" />Need help</Link></div></header>
 
       <section className="mx-auto w-full max-w-[var(--app-max-width)] space-y-5 px-[var(--app-gutter)] py-4 sm:py-6">
-        <BookingSessionsPanel bookingId={bookingId} nextSession={details?.next_session} role="tutor" sessionAction={details?.session_action} />
         {loading ? <TutorDetailsSkeleton /> : null}
         {!details && error ? <ErrorState message={error || "We couldn’t show this booking request right now."} onRetry={() => { setLoading(true); setError(""); setRefreshKey((current) => current + 1); }} retrying={loading} title="Booking details couldn’t load" variant="page" /> : null}
         {details && error ? <p className="rounded-lg border border-[#f0d2ce] bg-[#fff7f5] px-3 py-2 text-sm text-brand-danger" role="alert">{error}</p> : null}
         {decision ? <p className="sr-only" role="status">Booking {decision}.</p> : null}
 
         {details ? <>
-          <article className="rounded-2xl border border-[#e0e4f0] bg-[linear-gradient(135deg,#ffffff_0%,#fafaff_58%,#f4f7ff_100%)] p-4 shadow-[0_8px_24px_rgba(31,40,74,0.04)] sm:p-5"><div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-3"><div><p className="text-[0.65rem] font-bold uppercase tracking-[0.12em] text-[#7772ca]">Booking request</p><h2 className="mt-1 text-base font-bold text-[#343b50]">Session summary</h2></div>{decision ? <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[0.68rem] font-bold ${decision === "accepted" ? "bg-[#e8f8ef] text-[#20784d]" : "bg-[#fff0ee] text-[#a44343]"}`}><CheckCircle2 className="h-3.5 w-3.5" />{decision === "accepted" ? "Accepted · waiting to start" : "Declined"}</span> : null}</div><div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">{details.student.public_id ? <button className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-[#dfe4ef] bg-white px-4 text-xs font-semibold text-[#4f566c] hover:bg-[#f7f8fb]" onClick={() => setChatOpen(true)} type="button"><MessageCircle className="h-3.5 w-3.5" />Send message</button> : null}{!decision ? <><button className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#232066] px-5 text-xs font-semibold text-white disabled:opacity-50" disabled={action !== null} onClick={() => void accept()} type="button"><Check className="h-3.5 w-3.5" strokeWidth={3} />{action === "accept" ? "Accepting..." : "Accept request"}</button><button className="col-span-2 h-10 rounded-full border border-[#efd1cf] px-4 text-xs font-semibold text-brand-danger disabled:opacity-50 sm:col-auto" disabled={action !== null} onClick={() => setDeclineOpen(true)} type="button">Decline request</button></> : null}</div></div><div className="rounded-xl border border-[#e6e9f2] bg-white/80 p-4"><div className="grid gap-x-8 gap-y-4 text-xs text-[#687086] sm:grid-cols-2 xl:grid-cols-4"><SummaryItem label="Department" value={details.summary.department} /><SummaryItem label="Session type" value={words(details.summary.session_type)} /><SummaryItem label="Number of weeks" value={`${details.summary.number_of_weeks} week${details.summary.number_of_weeks === 1 ? "" : "s"}`} /><SummaryItem label="Session duration" value={`${details.summary.hours_per_day} hour${details.summary.hours_per_day === 1 ? "" : "s"} per selected day`} /><SummaryItem label="Payment option" value={words(details.summary.payment_option)} /><SummaryItem label="Selected days" value={details.summary.availability.map(words).join(", ")} /><SummaryItem label="Tutor fee" value={money(details.summary.tutor_fee, details.summary.currency)} /></div></div></article>
+          {details.accept_deadline ? <AcceptanceDeadline deadline={details.accept_deadline} secondsRemaining={deadlineSeconds} /> : null}
+          <article className="rounded-2xl border border-[#e0e4f0] bg-[linear-gradient(135deg,#ffffff_0%,#fafaff_58%,#f4f7ff_100%)] p-4 shadow-[0_8px_24px_rgba(31,40,74,0.04)] sm:p-5"><div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-3"><div><p className="text-[0.65rem] font-bold uppercase tracking-[0.12em] text-[#7772ca]">Booking request</p><h2 className="mt-1 text-base font-bold text-[#343b50]">Session summary</h2></div>{decision ? <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[0.68rem] font-bold ${decision === "accepted" ? "bg-[#e8f8ef] text-[#20784d]" : "bg-[#fff0ee] text-[#a44343]"}`}><CheckCircle2 className="h-3.5 w-3.5" />{decision === "accepted" ? "Accepted · waiting to start" : decision === "expired" ? "Expired" : decision === "closed" ? "Closed" : "Declined"}</span> : null}</div><div className="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap">{details.student.public_id ? <button className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-[#dfe4ef] bg-white px-4 text-xs font-semibold text-[#4f566c] hover:bg-[#f7f8fb]" onClick={() => setChatOpen(true)} type="button"><MessageCircle className="h-3.5 w-3.5" />Send message</button> : null}{canDecide ? <><button className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#232066] px-5 text-xs font-semibold text-white disabled:opacity-50" disabled={action !== null} onClick={() => void accept()} type="button"><Check className="h-3.5 w-3.5" strokeWidth={3} />{action === "accept" ? "Accepting..." : "Accept request"}</button><button className="h-10 rounded-full border border-[#efd1cf] px-4 text-xs font-semibold text-brand-danger disabled:opacity-50" disabled={action !== null} onClick={() => setDeclineOpen(true)} type="button">Decline request</button></> : null}</div></div><div className="rounded-xl border border-[#e6e9f2] bg-white/80 p-4"><div className="grid grid-cols-2 gap-x-5 gap-y-4 text-xs text-[#687086] xl:grid-cols-4"><SummaryItem label="Department" value={details.summary.department} /><SummaryItem label="Session type" value={words(details.summary.session_type)} /><SummaryItem label="Number of weeks" value={`${details.summary.number_of_weeks} week${details.summary.number_of_weeks === 1 ? "" : "s"}`} /><SummaryItem label="Session duration" value={typeof details.summary.hours_per_day === "number" && details.summary.hours_per_day > 0 ? `${details.summary.hours_per_day} hour${details.summary.hours_per_day === 1 ? "" : "s"} per selected day` : "Varies by selected session"} /><SummaryItem label="Payment option" value={words(details.summary.payment_option)} /><SummaryItem className="col-span-2 xl:col-span-1" label="Selected days" value={details.summary.availability?.length ? details.summary.availability.map(words).join(", ") : "See booked sessions"} /><SummaryItem label="Tutor fee" value={money(details.summary.tutor_fee, details.summary.currency)} /></div></div></article>
+
+          <BookingSessionsPanel bookingId={bookingId} nextSession={details.next_session} role="tutor" sessionAction={details.session_action} />
 
           <div className="grid gap-5 lg:grid-cols-[minmax(16rem,0.82fr)_minmax(0,1.18fr)]"><article className="h-fit rounded-xl border border-[#e3e8f2] bg-white p-4"><h3 className="border-b border-[#eef1f6] pb-3 text-sm font-semibold text-[#3c4359]">Important guidelines</h3><p className="mt-3 text-xs leading-relaxed text-[#4f576d]">Review the booking information and student details before accepting or declining the request.</p></article><div className="space-y-5"><article className="rounded-xl border border-[#e3e8f2] bg-white p-4"><h3 className="text-sm font-semibold text-[#3c4359]">Student details</h3><div className="mt-5 flex flex-col gap-4 sm:flex-row sm:items-center"><div className="relative h-20 w-20 shrink-0"><Avatar alt={details.student.name} className="h-20 w-20 overflow-hidden rounded-xl" initials={initials(details.student.name)} src={details.student.profile_photo || undefined} /><span className="absolute -bottom-2 left-3 inline-flex items-center gap-1 rounded-full bg-[#1b1848] px-2 py-0.5 text-xs font-semibold text-white"><Star className="h-3 w-3 text-[#f7c845]" fill="currentColor" />{details.student.rating.toFixed(1)}</span></div><div><p className="text-xl font-semibold text-[#30364a] sm:text-2xl">{details.student.name}</p><p className="mt-2 inline-flex items-center gap-1 text-xs text-[#6c7488]"><MapPin className="h-3.5 w-3.5 text-[#6366d7]" /><span className="font-semibold text-[#4f566b]">Approx. {details.student.distance_km.toLocaleString()} km</span> from you</p></div></div><div className="mt-5 border-t border-[#eef1f6] pt-4"><h4 className="mb-3 text-xs font-semibold text-[#60687d]">Student bio</h4><p className="text-xs leading-relaxed text-[#3f4760]">{details.student.bio || "No bio provided."}</p></div></article>
 
@@ -123,8 +157,46 @@ export default function TutorBookingDetailsPage() {
   );
 }
 
-function SummaryItem({ label, value }: { label: string; value: string }) {
-  return <p><span className="block text-[#8a92a6]">{label}</span><span className="font-semibold text-[#3f4760]">{value}</span></p>;
+function AcceptanceDeadline({
+  deadline,
+  secondsRemaining,
+}: {
+  deadline: NonNullable<TutorBookingDetails["accept_deadline"]>;
+  secondsRemaining: number;
+}) {
+  const waiting = deadline.state === "waiting" && secondsRemaining > 0;
+  const accepted = deadline.state === "accepted";
+  const title = waiting
+    ? "Respond before this request expires"
+    : accepted
+      ? "Booking accepted"
+      : deadline.state === "expired" || (deadline.state === "waiting" && secondsRemaining <= 0)
+        ? "Acceptance deadline reached"
+        : "This request is closed";
+  const message = waiting
+    ? `Accept or decline by ${deadline.date} at ${deadline.time} (${deadline.timezone}).`
+    : accepted
+      ? "The student has been notified and the sessions remain reserved."
+      : deadline.state === "expired" || (deadline.state === "waiting" && secondsRemaining <= 0)
+        ? "This booking can no longer be accepted. Its sessions will be released and the student refunded."
+        : "No further decision can be made on this booking.";
+  const tone = waiting
+    ? "border-[#ead9a8] bg-[#fffaf0] text-[#76581a]"
+    : accepted
+      ? "border-[#cde8d8] bg-[#f2fbf6] text-[#246746]"
+      : "border-[#efd1cf] bg-[#fff7f5] text-[#93443f]";
+
+  return <section className={`flex flex-col gap-3 rounded-xl border px-4 py-3 sm:flex-row sm:items-center sm:justify-between ${tone}`} role="status">
+    <div className="flex items-start gap-3">
+      <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/80"><Clock3 className="h-4 w-4" /></span>
+      <div><h2 className="text-sm font-bold">{title}</h2><p className="mt-1 text-xs leading-5 opacity-85">{message}</p></div>
+    </div>
+    {waiting ? <div className="shrink-0 rounded-lg bg-white/80 px-3 py-2 text-left sm:text-right"><p className="text-[0.62rem] font-semibold uppercase tracking-[0.08em] opacity-70">Time remaining</p><p className="mt-0.5 font-mono text-lg font-bold tabular-nums">{formatCountdown(secondsRemaining)}</p></div> : null}
+  </section>;
+}
+
+function SummaryItem({ className = "", label, value }: { className?: string; label: string; value: string }) {
+  return <p className={className}><span className="block text-[#8a92a6]">{label}</span><span className="font-semibold text-[#3f4760]">{value}</span></p>;
 }
 
 function TutorDetailsSkeleton() {

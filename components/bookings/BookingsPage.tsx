@@ -11,7 +11,9 @@ import { Avatar } from "../ui/Avatar";
 import { Card } from "../ui/Card";
 import ResponsiveSheet from "../ui/ResponsiveSheet";
 import { DataTableShell } from "../ui/DataTableShell";
+import { ErrorState } from "../ui/ErrorState";
 import { Notice } from "../ui/Notice";
+import { useNotifications } from "../ui/Notifications";
 import { SelectMenu } from "../ui/SelectMenu";
 import { TableFilters } from "../ui/TableFilters";
 import { InfiniteScrollTrigger } from "../ui/InfiniteScrollTrigger";
@@ -34,7 +36,6 @@ type TutorCard = {
   title: string;
   rating: string;
   ratingCount: number;
-  location?: string;
   distance?: string;
   subjects: string[];
   profilePhoto: string;
@@ -43,20 +44,15 @@ type TutorCard = {
 
 type BookingView = "explore" | "manage";
 
-function bookingStatusLabel(status: BookingStatus) {
-  return status.split("_").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ");
-}
-
-function bookingStatusFromLabel(label: string): BookingStatus | "" {
-  if (label === "All") return "";
-  return label.toLowerCase().replaceAll(" ", "_") as BookingStatus;
-}
-
 function bookingStatusColor(status: BookingStatus) {
   if (status === "completed") return "bg-[#36a269]";
   if (status === "ongoing") return "bg-[#9a5cff]";
   if (status === "cancelled") return "bg-[#d35b5b]";
   return "bg-[#e7c754]";
+}
+
+function tutorDisplayName(name: string) {
+  return name.trim().split(/\s+/).filter(Boolean)[0] || "Tutor";
 }
 
 function mapTutor(item: TutorSearchResult): TutorCard {
@@ -65,11 +61,10 @@ function mapTutor(item: TutorSearchResult): TutorCard {
   const titleParts = [item.occupation.trim(), item.qualifications.join(", ")].filter(Boolean);
   return {
     publicId: item.public_id.trim(),
-    name,
+    name: tutorDisplayName(name),
     title: titleParts.join(" - "),
     rating: item.average_rating.toFixed(1),
     ratingCount: item.rating_count,
-    location: item.address?.trim() || undefined,
     distance: typeof item.distance_km === "number" ? `${item.distance_km.toLocaleString(undefined, { maximumFractionDigits: 1 })} km` : undefined,
     subjects: item.subjects.map((entry) => entry.subject),
     profilePhoto: item.profile_photo.trim(),
@@ -79,6 +74,7 @@ function mapTutor(item: TutorSearchResult): TutorCard {
 
 export default function BookingsPage({ initialView = "explore", notice }: { initialView?: BookingView; notice?: string }) {
   const router = useRouter();
+  const { notify } = useNotifications();
   const [view, setView] = useState<BookingView>(initialView);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [tutorQuery, setTutorQuery] = useState("");
@@ -112,6 +108,15 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
   const [draftRating, setDraftRating] = useState("");
   const [bookingDate, setBookingDate] = useState("");
   const [selectedStatus, setSelectedStatus] = useState<BookingStatus | "">("");
+
+  useEffect(() => {
+    if (notice !== "booking_submitted") return;
+    notify({
+      message: "We’ll send the request to the tutor after your payment is confirmed. You can follow its progress here.",
+      title: "Payment submitted",
+      tone: "success",
+    });
+  }, [notice, notify]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -225,6 +230,35 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
     return () => controller.abort();
   }, [bookingDate, bookingsPage, bookingsRefreshKey, selectedStatus, view]);
 
+  useEffect(() => {
+    if (view !== "manage" || bookingsPage !== 1) return;
+    let disposed = false;
+    let refreshing = false;
+
+    const refreshBookings = async () => {
+      if (refreshing || document.visibilityState !== "visible") return;
+      refreshing = true;
+      try {
+        const result = await getBookings({ date: bookingDate || undefined, page: 1, pageSize: 20, status: selectedStatus || undefined });
+        if (disposed) return;
+        setBookings(result.data);
+        setBookingsTotalPages(result.total_pages);
+      } catch {
+      } finally {
+        refreshing = false;
+      }
+    };
+
+    const timer = window.setInterval(() => void refreshBookings(), 15_000);
+    const refreshWhenVisible = () => { if (document.visibilityState === "visible") void refreshBookings(); };
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    return () => {
+      disposed = true;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  }, [bookingDate, bookingsPage, selectedStatus, view]);
+
   const categoryOptions = useMemo(() => categories.map((item) => item.department).filter(Boolean), [categories]);
   const serviceUnavailable = categoriesUnavailable || tutorsUnavailable;
   const selectedCategory = useMemo(() => categories.find((item) => item.department === category), [categories, category]);
@@ -247,6 +281,10 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
     [subject, category, days, rating]
   );
   const hasBookingFilters = Boolean(bookingDate || selectedStatus);
+  const bookingStatusOptions = useMemo(
+    () => ["All", ...new Set([...(selectedStatus ? [selectedStatus] : []), ...bookings.map((booking) => booking.status).filter(Boolean)])],
+    [bookings, selectedStatus],
+  );
   const clearSearch = () => {
     setTutorQuery("");
     setDebouncedTutorQuery("");
@@ -405,9 +443,9 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
 
         {view === "explore" ? (
             <div className="grid gap-[1.1em] xl:grid-cols-2 2xl:grid-cols-3">
-          {serviceUnavailable ? <div className="col-span-full flex flex-col items-start justify-between gap-3 rounded-2xl border border-[#e2e6ef] bg-[#f8f9fc] px-5 py-5 sm:flex-row sm:items-center" role="alert"><p className="text-sm font-medium text-[#626b80]">We couldn&apos;t load this right now.</p><button className="min-h-10 rounded-full bg-[#232066] px-5 text-sm font-semibold text-white" onClick={() => { setCategoriesUnavailable(false); setTutorsUnavailable(false); setTutorsRefreshKey((current) => current + 1); }} type="button">Try again</button></div> : null}
+          {serviceUnavailable ? <ErrorState className="col-span-full" message="Tutor discovery is temporarily unavailable. Your filters have been kept." onRetry={() => { setCategoriesUnavailable(false); setTutorsUnavailable(false); setTutorsRefreshKey((current) => current + 1); }} retrying={tutorsLoading || categoriesLoading} title="Tutors couldn’t load" /> : null}
           {locationRequired ? <div className="col-span-full flex flex-col items-start gap-4 rounded-2xl border border-[#dfe3f5] bg-[linear-gradient(135deg,#f8f9ff_0%,#f1f3ff_100%)] px-5 py-6 sm:flex-row sm:items-center sm:justify-between" role="status"><div className="flex items-start gap-3"><span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-[#514bc8] shadow-sm"><LocateFixed className="h-5 w-5" /></span><div><h3 className="text-sm font-semibold text-[#30375a]">Set your location to find tutors near you</h3><p className="mt-1 max-w-xl text-xs leading-relaxed text-[#757e96]">Use your current location or search for an address to see accurate tutor distances.</p></div></div><button className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-[#232066] px-5 text-sm font-semibold text-white hover:bg-[#1c175f] sm:w-auto" onClick={() => setLocationModalOpen(true)} type="button"><MapPin className="h-4 w-4" />Set location</button></div> : null}
-          {tutorsError ? <div className="col-span-full flex items-center justify-between gap-3 rounded-xl border border-[#f0d6b5] bg-[#fff9f1] px-4 py-3 text-sm font-medium text-[#8b5a20]" role="alert"><span>{tutorsError}</span><button className="shrink-0 font-semibold underline" onClick={() => setTutorsRefreshKey((current) => current + 1)} type="button">Try again</button></div> : null}
+          {tutorsError ? <ErrorState className="col-span-full" message="We couldn’t show tutors matching your current search." onRetry={() => setTutorsRefreshKey((current) => current + 1)} retrying={tutorsLoading} title="Tutors couldn’t load" /> : null}
       {tutorsLoading && !locationRequired && !serviceUnavailable && tutorCards.length === 0 ? Array.from({ length: 4 }, (_, index) => <TutorCardSkeleton key={`tutor-skeleton-${index}`} />) : null}
           {tutorCards.map((tutor) => (
             <article
@@ -447,17 +485,7 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
                           ))}
                         </div>
 
-                        {tutor.location || tutor.distance ? <div className="mt-[0.45em] flex flex-wrap items-center gap-[0.4em] text-[0.7em] text-[#7b8197]">
-                          {tutor.location ? <span className="inline-flex items-center gap-1">
-                            <MapPin className="h-[0.95em] w-[0.95em] text-[#6f6dd5]" />
-                            {tutor.location}
-                          </span> : null}
-                          {tutor.location && tutor.distance ? <span className="text-[#a0a7b8]">-</span> : null}
-                          {tutor.distance ? <span className="inline-flex items-center gap-1">
-                            <span className="font-semibold text-[#4f566b]">{tutor.distance}</span>
-                            <span>from you</span>
-                          </span> : null}
-                        </div> : null}
+                        {tutor.distance ? <div className="mt-[0.45em] inline-flex items-center gap-[0.4em] text-[0.7em] text-[#7b8197]"><MapPin className="h-[0.95em] w-[0.95em] text-[#6f6dd5]" /><span className="font-semibold text-[#4f566b]">Approx. {tutor.distance}</span><span>from you</span></div> : null}
                       </div>
 
                       <span className="inline-flex items-center gap-1 text-[0.7em] font-semibold text-[#4f46e5]">
@@ -471,7 +499,7 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
               </Link>
 
                <div className="mt-[0.7em] flex flex-wrap justify-end gap-[0.45em] px-[0.2em]">
-                <Link className="inline-flex min-h-11 min-w-[8.5em] items-center justify-center rounded-full border border-ui-border bg-white px-[0.95em] py-[0.55em] text-[0.72em] font-semibold text-ui-body hover:bg-[#f7f8fb] md:min-h-10" href={`/students/chat?contact=${encodeURIComponent(tutor.publicId)}`}>
+                <Link aria-label={`Send ${tutor.name} a message`} className="inline-flex min-h-11 min-w-[8.5em] items-center justify-center rounded-full border border-ui-border bg-white px-[0.95em] py-[0.55em] text-[0.72em] font-semibold text-ui-body hover:bg-[#f7f8fb] md:min-h-10" href={{ pathname: "/students/chat", query: { contact: tutor.publicId, name: tutor.name } }}>
                   Send message
                 </Link>
                 <Link className="inline-flex min-h-11 min-w-[8.5em] items-center justify-center rounded-full border border-brand-primary bg-brand-primary px-[0.95em] py-[0.55em] text-[0.72em] font-semibold text-white hover:bg-[#1c175f] md:min-h-10" href={`/students/bookings/tutor-profile?tutorId=${encodeURIComponent(tutor.publicId)}&book=1`}>
@@ -498,13 +526,9 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
               </button>
             </div>
 
-            {notice === "booking_submitted" ? (
-              <p className="rounded-xl border border-[#bde8d0] bg-[#effaf4] px-4 py-3 text-sm font-medium text-[#20784d]" role="status">Your booking request was submitted. You can track it here.</p>
-            ) : null}
+            <TableFilters className="[&>div]:flex-1 [&>div>button]:w-full sm:[&>div]:flex-none sm:[&>div>button]:w-auto" date={bookingDate} filters={[{ label: "Status", value: selectedStatus || "All", options: bookingStatusOptions, onChange: (value) => { setSelectedStatus(value === "All" ? "" : value); setBookingsPage(1); } }]} onDateChange={(value) => { setBookingDate(value); setBookingsPage(1); }} />
 
-            <TableFilters className="[&>div]:flex-1 [&>div>button]:w-full sm:[&>div]:flex-none sm:[&>div>button]:w-auto" date={bookingDate} filters={[{ label: "Status", value: selectedStatus ? bookingStatusLabel(selectedStatus) : "All", options: ["All", "Pending", "Awaiting approval", "Ongoing", "Completed", "Cancelled"], onChange: (value) => { setSelectedStatus(bookingStatusFromLabel(value)); setBookingsPage(1); } }]} onDateChange={(value) => { setBookingDate(value); setBookingsPage(1); }} />
-
-            {bookingsError ? <div className="flex items-center justify-between gap-3 rounded-xl border border-[#f0d6b5] bg-[#fff9f1] px-4 py-3 text-sm font-medium text-[#8b5a20]" role="alert"><span>{bookingsError}</span><button className="shrink-0 underline" onClick={() => setBookingsRefreshKey((current) => current + 1)} type="button">Try again</button></div> : null}
+            {bookingsError ? <ErrorState message="We couldn’t show your bookings right now." onRetry={() => setBookingsRefreshKey((current) => current + 1)} retrying={bookingsLoading} title="Bookings couldn’t load" /> : null}
             {bookingsLoading && bookingsPage === 1 ? <p className="py-4 text-center text-sm text-[#7a8299]" role="status">Loading bookings...</p> : null}
 
             {!bookingsLoading && bookings.length ? <DataTableShell>
@@ -532,7 +556,7 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
                         <td className="px-3 py-2.5">
                           <span className="inline-flex items-center gap-1">
                             <span className={`h-1.5 w-1.5 rounded-full ${bookingStatusColor(row.status)}`} />
-                            {bookingStatusLabel(row.status)}
+                            {row.status}
                           </span>
                         </td>
                         <td className="px-3 py-2.5 text-right">
@@ -565,7 +589,7 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
                     <div className="flex shrink-0 items-center gap-1.5">
                       <span className="inline-flex items-center gap-1 text-[0.66em] text-[#5f667b]">
                         <span className={`h-1.5 w-1.5 rounded-full ${bookingStatusColor(row.status)}`} />
-                        {bookingStatusLabel(row.status)}
+                        {row.status}
                       </span>
                       <span className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[#6f768c]" aria-hidden>
                         <EllipsisVertical className="h-3.5 w-3.5" />

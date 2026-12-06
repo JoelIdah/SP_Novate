@@ -119,7 +119,7 @@ export function AccountStep({
       setSuccessMessage("");
       setEmailError("");
       setSocialError(
-        `Missing ${provider} token. Authenticate with the ${provider} SDK first.`,
+        `We couldn’t start ${provider === "google" ? "Google" : "Facebook"} sign-in. Please try again.`,
       );
       return;
     }

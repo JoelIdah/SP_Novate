@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import {
   createContext,
   useCallback,
@@ -12,6 +13,7 @@ import {
 } from "react";
 
 import { redirectToLoginForAuthentication, useSessionUser } from "../auth/authSession";
+import { useNotifications } from "../ui/Notifications";
 
 export type ChatSidebarItem = {
   conversation_public_id: string;
@@ -48,12 +50,21 @@ export type ChatConversation = {
 
 type ConnectionStatus = "connecting" | "connected" | "disconnected";
 
+export type RealtimeEvent = {
+  data: Record<string, unknown> | string | null;
+  event: string;
+  sequence: number;
+};
+
 type ChatContextValue = {
   connectionStatus: ConnectionStatus;
   conversations: Record<string, ChatConversation>;
   error: string;
   newConversation: { id: string; recipientPublicId: string } | null;
+  sendingNewConversation: boolean;
   sidebar: ChatSidebarItem[];
+  totalUnreadCount: number;
+  lastRealtimeEvent: RealtimeEvent | null;
   clearError: () => void;
   loadConversation: (conversationPublicId: string) => boolean;
   refreshSidebar: () => boolean;
@@ -62,6 +73,7 @@ type ChatContextValue = {
     conversationPublicId?: string;
     recipientPublicId?: string;
   }) => boolean;
+  sendRealtimeEvent: (event: string, data: Record<string, unknown>) => boolean;
 };
 
 type SocketEvent = { event?: unknown; data?: unknown };
@@ -79,10 +91,14 @@ function appendToken(url: string, token: string) {
   return `${url}${separator}token=${encodeURIComponent(token)}`;
 }
 
-export function ChatConnection({ children }: { children: ReactNode }) {
+function ChatConnectionRoot({ children }: { children: ReactNode }) {
   const sessionUser = useSessionUser();
+  const pathname = usePathname();
+  const { notify } = useNotifications();
   const socketRef = useRef<WebSocket | null>(null);
-  const awaitingNewConversationRef = useRef("");
+  const pathnameRef = useRef(pathname);
+  const sidebarRef = useRef<ChatSidebarItem[]>([]);
+  const awaitingNewConversationRef = useRef<{ content: string; recipientPublicId: string } | null>(null);
   const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>("connecting");
   const [sidebar, setSidebar] = useState<ChatSidebarItem[]>([]);
   const [conversations, setConversations] = useState<Record<string, ChatConversation>>({});
@@ -90,7 +106,18 @@ export function ChatConnection({ children }: { children: ReactNode }) {
     id: string;
     recipientPublicId: string;
   } | null>(null);
+  const [sendingNewConversation, setSendingNewConversation] = useState(false);
   const [error, setError] = useState("");
+  const [lastRealtimeEvent, setLastRealtimeEvent] = useState<RealtimeEvent | null>(null);
+  const realtimeSequenceRef = useRef(0);
+
+  useEffect(() => {
+    pathnameRef.current = pathname;
+  }, [pathname]);
+
+  useEffect(() => {
+    sidebarRef.current = sidebar;
+  }, [sidebar]);
 
   const sendEvent = useCallback((event: string, data: Record<string, unknown>) => {
     const socket = socketRef.current;
@@ -124,11 +151,18 @@ export function ChatConnection({ children }: { children: ReactNode }) {
       const data: Record<string, unknown> = { content };
       if (conversationPublicId) data.conversation_public_id = conversationPublicId;
       if (!conversationPublicId && recipientPublicId) {
+        if (awaitingNewConversationRef.current) return false;
         data.recipient_public_id = recipientPublicId;
-        awaitingNewConversationRef.current = recipientPublicId;
+        awaitingNewConversationRef.current = { content, recipientPublicId };
       }
       const sent = sendEvent("chat.send_message", data);
-      if (!sent) awaitingNewConversationRef.current = "";
+      if (!sent) {
+        awaitingNewConversationRef.current = null;
+        return false;
+      }
+      if (!conversationPublicId && recipientPublicId) {
+        setSendingNewConversation(true);
+      }
       return sent;
     },
     [sendEvent],
@@ -150,8 +184,44 @@ export function ChatConnection({ children }: { children: ReactNode }) {
     const handleEvent = (payload: SocketEvent) => {
       if (typeof payload.event !== "string") return;
 
+      if (
+        payload.event.startsWith("session.") ||
+        payload.event.startsWith("payment.") ||
+        payload.event === "error"
+      ) {
+        realtimeSequenceRef.current += 1;
+        setLastRealtimeEvent({
+          data: isObject(payload.data) || typeof payload.data === "string" ? payload.data : null,
+          event: payload.event,
+          sequence: realtimeSequenceRef.current,
+        });
+        if (isObject(payload.data)) {
+          const bookingId = typeof payload.data.booking_public_id === "string" ? payload.data.booking_public_id : "";
+          const bookingBase = pathnameRef.current.startsWith("/tutor") ? "/tutor/bookings/manage" : "/students/bookings/manage";
+          const bookingHref = bookingId ? `${bookingBase}/${encodeURIComponent(bookingId)}` : undefined;
+          const viewingBooking = bookingHref ? pathnameRef.current.startsWith(bookingHref) : false;
+          if (!viewingBooking && payload.event === "session.start.pending") {
+            const name = typeof payload.data.initiator_name === "string" ? payload.data.initiator_name : "The other participant";
+            const subject = typeof payload.data.subject === "string" ? ` for ${payload.data.subject}` : "";
+            notify({ duration: 0, href: bookingHref, message: `${name} is ready to begin${subject}.`, title: "Session ready to join" });
+          } else if (!viewingBooking && payload.event === "session.cover.proposed") {
+            notify({ href: bookingHref, message: "Review the proposed make-up date in the booked sessions.", title: "Make-up session proposed" });
+          } else if (!viewingBooking && payload.event === "session.cover.responded") {
+            notify({ href: bookingHref, message: payload.data.accepted === true ? "The proposed make-up session was accepted." : "The proposed make-up session was declined.", title: "Make-up response received" });
+          } else if (payload.event === "session.start.confirmed") {
+            const meetingUrl = typeof payload.data.meeting_url === "string" ? payload.data.meeting_url : bookingHref;
+            notify({ duration: 0, href: meetingUrl, message: meetingUrl && meetingUrl !== bookingHref ? "Open SP Meet to continue." : "The session is now active.", title: "Session started", tone: "success" });
+          } else if (!viewingBooking && payload.event === "session.ended") {
+            notify({ href: bookingHref, message: "The session has ended. Open the booking to view the updated schedule.", title: "Session ended", tone: "success" });
+          }
+        }
+        if (payload.event !== "error") return;
+      }
+
       if (payload.event === "chat.sidebar" && Array.isArray(payload.data)) {
-        setSidebar(payload.data as ChatSidebarItem[]);
+        const nextSidebar = payload.data as ChatSidebarItem[];
+        sidebarRef.current = nextSidebar;
+        setSidebar(nextSidebar);
         return;
       }
 
@@ -168,6 +238,17 @@ export function ChatConnection({ children }: { children: ReactNode }) {
       if (payload.event === "chat.message" && isObject(payload.data)) {
         const message = payload.data as ChatMessage;
         if (!message.conversation_public_id || !message.public_id) return;
+        const sidebarItem = sidebarRef.current.find((item) => item.conversation_public_id === message.conversation_public_id);
+        if (!sidebarItem) refreshSidebar();
+        if (message.sender_public_id !== sessionUser?.publicId && !pathnameRef.current.endsWith("/chat")) {
+          const chatBase = pathnameRef.current.startsWith("/tutor") ? "/tutor/chat" : "/students/chat";
+          const query = new URLSearchParams({ conversation: message.conversation_public_id });
+          notify({
+            href: `${chatBase}?${query.toString()}`,
+            message: message.content || "Sent an attachment.",
+            title: sidebarItem?.name ? `New message from ${sidebarItem.name}` : "New message",
+          });
+        }
         setConversations((current) => {
           const conversation = current[message.conversation_public_id];
           if (!conversation || conversation.messages.some((item) => item.public_id === message.public_id)) {
@@ -193,12 +274,18 @@ export function ChatConnection({ children }: { children: ReactNode }) {
           };
           return [updated, ...current.filter((_, itemIndex) => itemIndex !== index)];
         });
-        if (
-          Boolean(awaitingNewConversationRef.current) &&
-          message.sender_public_id === sessionUser?.publicId
-        ) {
-          const recipientPublicId = awaitingNewConversationRef.current;
-          awaitingNewConversationRef.current = "";
+        const pendingMessage = awaitingNewConversationRef.current;
+        const isOwnEcho = Boolean(pendingMessage) && (
+          message.sender_public_id === sessionUser?.publicId ||
+          (
+            message.sender_public_id !== pendingMessage?.recipientPublicId &&
+            (message.content === pendingMessage?.content || message.has_sensitive === true)
+          )
+        );
+        if (pendingMessage && isOwnEcho) {
+          const recipientPublicId = pendingMessage.recipientPublicId;
+          awaitingNewConversationRef.current = null;
+          setSendingNewConversation(false);
           setNewConversation({ id: message.conversation_public_id, recipientPublicId });
           socketRef.current?.send(JSON.stringify({
             event: "chat.get_conversation",
@@ -258,6 +345,8 @@ export function ChatConnection({ children }: { children: ReactNode }) {
       }
 
       if (payload.event === "error") {
+        awaitingNewConversationRef.current = null;
+        setSendingNewConversation(false);
         setError(typeof payload.data === "string" ? payload.data : "We couldn’t complete that chat action. Please try again.");
       }
     };
@@ -298,7 +387,10 @@ export function ChatConnection({ children }: { children: ReactNode }) {
             setError("Chat could not update correctly. Please reconnect and try again.");
           }
         };
-        socket.onerror = () => setError("The live chat connection was interrupted.");
+        socket.onerror = () => {
+          setConnectionStatus("disconnected");
+          setError("Chat is reconnecting.");
+        };
         socket.onclose = () => {
           if (socketRef.current === socket) socketRef.current = null;
           scheduleReconnect();
@@ -318,34 +410,64 @@ export function ChatConnection({ children }: { children: ReactNode }) {
       socketRef.current = null;
       socket?.close();
     };
-  }, [refreshSidebar, sessionUser?.publicId]);
+  }, [notify, refreshSidebar, sessionUser?.publicId]);
+
+  const totalUnreadCount = useMemo(
+    () => sidebar.reduce((total, conversation) => total + Math.max(0, conversation.unread_count), 0),
+    [sidebar],
+  );
 
   const value = useMemo<ChatContextValue>(() => ({
     connectionStatus,
     conversations,
     error,
     newConversation,
+    sendingNewConversation,
     sidebar,
+    totalUnreadCount,
+    lastRealtimeEvent,
     clearError: () => setError(""),
     loadConversation,
     refreshSidebar,
     sendMessage,
+    sendRealtimeEvent: sendEvent,
   }), [
     connectionStatus,
     conversations,
     error,
     loadConversation,
+    lastRealtimeEvent,
     newConversation,
+    sendingNewConversation,
     refreshSidebar,
+    sendEvent,
     sendMessage,
     sidebar,
+    totalUnreadCount,
   ]);
 
   return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;
+}
+
+export function ChatConnection({ children }: { children: ReactNode }) {
+  const existingConnection = useContext(ChatContext);
+  return existingConnection
+    ? children
+    : <ChatConnectionRoot>{children}</ChatConnectionRoot>;
 }
 
 export function useChatConnection() {
   const context = useContext(ChatContext);
   if (!context) throw new Error("useChatConnection must be used inside ChatConnection.");
   return context;
+}
+
+export function useRealtimeConnection() {
+  const context = useContext(ChatContext);
+  if (!context) throw new Error("useRealtimeConnection must be used inside ChatConnection.");
+  return {
+    connectionStatus: context.connectionStatus,
+    lastRealtimeEvent: context.lastRealtimeEvent,
+    sendRealtimeEvent: context.sendRealtimeEvent,
+  };
 }

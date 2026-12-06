@@ -1,3 +1,5 @@
+"use client";
+
 import { ArrowRight, BookOpenCheck, CalendarPlus, MessageCircleMore, ReceiptText } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -5,6 +7,9 @@ import type { ReactNode } from "react";
 import { DashboardActionCard, DashboardResourceCard, DashboardSectionHeader } from "./DashboardPatterns";
 import type { StudentDashboardStats } from "./studentDashboard";
 import type { BookingListItem, BookingStatus } from "../bookings/bookings";
+import { useChatConnection } from "../chat/ChatConnection";
+import { Avatar } from "../ui/Avatar";
+import { ErrorState } from "../ui/ErrorState";
 
 function DashboardEmptyState({ actionHref, actionLabel, children, icon }: { actionHref?: string; actionLabel?: string; children: string; icon?: ReactNode }) {
   return (
@@ -29,7 +34,7 @@ export function StudentDashboardActionsSection() {
   );
 }
 
-export function StudentDashboardLearningOverviewSection({ stats, error }: { stats: StudentDashboardStats | null; error?: string }) {
+export function StudentDashboardLearningOverviewSection({ stats, error, loading, onRetry }: { stats: StudentDashboardStats | null; error?: string; loading: boolean; onRetry: () => void }) {
   const metrics = [
     ["Sessions booked", stats?.total_booked_sessions],
     ["Sessions completed", stats?.sessions_completed],
@@ -38,24 +43,17 @@ export function StudentDashboardLearningOverviewSection({ stats, error }: { stat
   ] as const;
   return (
     <div>
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="text-base font-semibold text-[#3f4860]">Learning Overview</h2>
-        {error ? <p className="text-xs text-brand-danger">{error}</p> : null}
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <h2 className="mb-3 text-base font-semibold text-[#3f4860]">Learning Overview</h2>
+      {error ? <ErrorState message="We couldn’t show your learning overview right now." onRetry={onRetry} retrying={loading} title="Learning overview couldn’t load" /> : <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {metrics.map(([label, value]) => (
           <article key={label} className="flex min-h-24 flex-col justify-center rounded-xl border border-[#e0e5ef] bg-white px-5 py-4 shadow-[0_5px_16px_rgba(31,40,74,0.04)]">
             <p className="text-sm text-[#68738d]">{label}</p>
             <p aria-label={value === undefined ? "Loading" : undefined} className="mt-2 text-[1.9rem] font-bold leading-none text-[#37405b]">{value ?? "—"}</p>
           </article>
         ))}
-      </div>
+      </div>}
     </div>
   );
-}
-
-function bookingStatusLabel(status: BookingStatus) {
-  return status.split("_").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ");
 }
 
 function bookingStatusClasses(status: BookingStatus) {
@@ -84,12 +82,7 @@ export function StudentDashboardBookingsSection({
       </div>
       <div className="flex min-h-40 flex-col overflow-hidden rounded-xl border border-[#e4e8f1] bg-white">
         {loading ? <DashboardEmptyState>Loading your bookings…</DashboardEmptyState> : null}
-        {!loading && error ? (
-          <div className="flex min-h-48 flex-col items-center justify-center gap-3 px-5 py-8 text-center" role="alert">
-            <p className="text-sm font-medium text-[#a44343]">{error}</p>
-            <button className="min-h-10 rounded-full bg-[#232066] px-5 text-xs font-semibold text-white" onClick={onRetry} type="button">Try again</button>
-          </div>
-        ) : null}
+        {!loading && error ? <ErrorState className="m-3" message="We couldn’t show your recent bookings right now." onRetry={onRetry} retrying={loading} title="Bookings couldn’t load" /> : null}
         {!loading && !error && bookings.length === 0 ? <DashboardEmptyState actionHref="/students/bookings" actionLabel="Find a tutor" icon={<CalendarPlus className="h-5 w-5" />}>You do not have any bookings yet.</DashboardEmptyState> : null}
         {!loading && !error && bookings.length > 0 ? (
           <div className="divide-y divide-[#edf0f6]">
@@ -105,7 +98,7 @@ export function StudentDashboardBookingsSection({
                   <p className="mt-1 text-xs text-[#8a92a6]">{booking.date} · {booking.time} · {booking.duration}</p>
                 </div>
                 <span className={`w-fit rounded-full px-2.5 py-1 text-[0.68rem] font-semibold ${bookingStatusClasses(booking.status)}`}>
-                  {bookingStatusLabel(booking.status)}
+                  {booking.status}
                 </span>
               </Link>
             ))}
@@ -117,13 +110,27 @@ export function StudentDashboardBookingsSection({
 }
 
 export function StudentDashboardMessagesSection() {
+  const { connectionStatus, error, sidebar } = useChatConnection();
+  const recentConversations = sidebar.slice(0, 3);
+
   return (
     <section className="flex h-full min-h-0 flex-col">
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-base font-semibold text-[#3f4860]">Messages</h2>
+        {recentConversations.length ? <Link className="inline-flex items-center gap-1 text-xs font-semibold text-[#5d5ab8] hover:text-[#4540b8]" href="/students/chat">View all<ArrowRight className="h-3.5 w-3.5" /></Link> : null}
       </div>
       <div className="flex min-h-40 flex-col overflow-hidden rounded-xl border border-[#e4e8f1] bg-white">
-        <DashboardEmptyState actionHref="/students/chat" actionLabel="Open chat" icon={<MessageCircleMore className="h-5 w-5" />}>Your recent conversations will appear here.</DashboardEmptyState>
+        {connectionStatus !== "connected" && recentConversations.length === 0 && !error ? <DashboardEmptyState>Loading recent conversations…</DashboardEmptyState> : null}
+        {error && recentConversations.length === 0 ? <DashboardEmptyState actionHref="/students/chat" actionLabel="Open chat">Recent conversations could not be loaded.</DashboardEmptyState> : null}
+        {connectionStatus === "connected" && !error && recentConversations.length === 0 ? <DashboardEmptyState actionHref="/students/chat" actionLabel="Open chat" icon={<MessageCircleMore className="h-5 w-5" />}>You do not have any conversations yet.</DashboardEmptyState> : null}
+        {recentConversations.length ? <div className="divide-y divide-[#edf0f6]">{recentConversations.map((conversation) => {
+          const initials = conversation.name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join("");
+          return <Link className="flex items-center gap-3 px-4 py-3 transition hover:bg-[#fafaff]" href={{ pathname: "/students/chat", query: { conversation: conversation.conversation_public_id } }} key={conversation.conversation_public_id}>
+            <Avatar alt={conversation.name} className="h-10 w-10 shrink-0 overflow-hidden rounded-full bg-[#17635d] text-xs text-white" initials={initials} src={conversation.profile_photo || undefined} />
+            <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-[#3d455b]">{conversation.name}</p><p className="mt-0.5 truncate text-xs text-[#7a8297]">{conversation.last_message}</p></div>
+            <div className="flex shrink-0 flex-col items-end gap-1"><span className="text-[0.65rem] text-[#8a92a6]">{conversation.last_message_time}</span>{conversation.unread_count > 0 ? <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#6554d9] px-1 text-[0.6rem] font-bold text-white">{conversation.unread_count}</span> : null}</div>
+          </Link>;
+        })}</div> : null}
       </div>
     </section>
   );

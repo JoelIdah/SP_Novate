@@ -21,6 +21,11 @@ let googleButtonHost: HTMLDivElement | null = null;
 let googleInFlightTimeout: number | null = null;
 let latestHandlers: { onToken: (token: string) => void; onError: (message: string) => void } | null = null;
 
+export function isGoogleSdkReady() {
+  if (typeof window === "undefined") return false;
+  return Boolean((window as Window & { google?: GoogleGlobal }).google?.accounts?.id);
+}
+
 function clearInFlightState() {
   googlePromptInFlight = false;
   if (googleInFlightTimeout !== null) {
@@ -58,7 +63,7 @@ export function startGoogleAuth(options: { onToken: (token: string) => void; onE
   const googleAccountsId = google?.accounts?.id;
 
   if (!googleAccountsId) {
-    options.onError("Google SDK is not loaded yet. Please try again.");
+    options.onError("Google sign-in is still loading. Please try again shortly.");
     return;
   }
 
@@ -72,7 +77,7 @@ export function startGoogleAuth(options: { onToken: (token: string) => void; onE
 
         const token = response.credential ?? "";
         if (!token) {
-          handlers.onError("Google sign-in was cancelled or did not return a credential. Please try again.");
+          handlers.onError("Google sign-in wasn’t completed. Please try again.");
           return;
         }
         handlers.onToken(token);

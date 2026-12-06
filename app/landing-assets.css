@@ -1,0 +1,40 @@
+.landing-product-shot-trigger{position:relative;display:block;width:100%;padding:0;overflow:hidden;border:0;border-radius:inherit;background:transparent;color:inherit;text-align:inherit;cursor:zoom-in}.landing-product-shot{display:block;width:100%;height:auto;max-width:none;object-fit:cover;object-position:top center}.landing-product-shot-hint{position:absolute;right:14px;bottom:14px;display:inline-flex;min-height:34px;align-items:center;gap:7px;padding:0 12px;border:1px solid #ffffff66;border-radius:999px;background:#17153cdd;color:#fff;font-size:11px;font-weight:600;box-shadow:0 8px 20px #17153c33;opacity:0;transform:translateY(6px);transition:opacity .2s ease,transform .2s ease}.landing-product-shot-trigger:is(:hover,:focus-visible) .landing-product-shot-hint{opacity:1;transform:translateY(0)}.landing-product-shot-trigger:focus-visible{outline:3px solid #ffce58;outline-offset:4px}.landing-hero-preview{padding:0;border:0;border-radius:20px 20px 0 0;background:transparent;box-shadow:0 25px 65px #11104755}.landing-hero-preview .landing-product-shot{border-radius:20px 20px 0 0}.landing-feature-visual{padding:0;background:transparent;box-shadow:none;border-radius:18px 18px 0 0}.landing-feature-visual .landing-product-shot{border-radius:18px 18px 0 0}
+.landing-product-dialog{width:min(1220px,calc(100vw - 32px));max-width:none;padding:0;overflow:hidden;border:0;border-radius:20px;background:#fff;box-shadow:0 30px 90px #0d0b2d66}.landing-product-dialog::backdrop{background:#0d0b2dcc;backdrop-filter:blur(8px)}.landing-product-dialog-panel{min-width:0}.landing-product-dialog-header{height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 14px 0 22px;border-bottom:1px solid #e8e7f3;color:#242164;font-size:14px;font-weight:600}.landing-product-dialog-header button{width:40px;height:40px;display:grid;padding:0;place-items:center;border:0;border-radius:50%;background:#f0efff;color:#242164;cursor:pointer}.landing-product-dialog-header button:focus-visible{outline:3px solid #514ccb;outline-offset:2px}.landing-product-dialog-scroll{max-height:calc(100vh - 90px);overflow:auto;background:#f5f4ff}.landing-product-dialog-scroll img{display:block;width:100%;height:auto}
+@media(min-width:641px) and (max-width:900px){.landing-hero-preview{top:430px}}
+@media(max-width:640px){.landing-hero{height:650px}.landing-hero-preview{width:calc(100% - 28px);top:476px;max-width:none;border-radius:14px 14px 0 0;box-shadow:0 20px 44px #11104755}.landing-hero-preview .landing-product-shot{border-radius:14px 14px 0 0}.landing-feature{height:auto;min-height:0;padding:38px 16px 62px}.landing-feature-nav{margin-bottom:32px}.landing-feature-visual,.landing-feature-book .landing-feature-visual{left:auto;width:100%;max-width:none;height:auto;margin:30px auto 0;overflow:hidden;border:1px solid #24216424;border-radius:14px;box-shadow:0 18px 38px #1c19551a;transform:none}.landing-feature-teach .landing-feature-visual{margin-top:30px}.landing-feature-visual .landing-product-shot{border-radius:13px}.landing-feature-copy{max-width:34rem}.landing-feature-copy p{line-height:1.55}.landing-product-shot-hint{right:10px;bottom:10px;min-height:32px;padding-inline:10px;opacity:1;transform:none}.landing-product-dialog{width:calc(100vw - 20px);border-radius:16px}.landing-product-dialog-header{height:54px;padding-left:16px}.landing-product-dialog-scroll img{width:920px;max-width:none}.landing-product-dialog-scroll{max-height:calc(100vh - 74px);overscroll-behavior:contain}}
+
+/* Public brand assets used consistently across the landing experience. */
+.landing-hero::after {
+  background: url('/images/hero-pattern.png') center / cover no-repeat;
+  filter: grayscale(1) brightness(2.2) contrast(1.15);
+  mix-blend-mode: screen;
+  opacity: .24;
+}
+
+.landing-brand {
+  flex: none;
+  gap: 0;
+}
+
+.landing-brand img {
+  display: block;
+  width: 44px;
+  height: 44px;
+}
+
+.landing-footer-brand .landing-brand img {
+  width: 74px;
+  height: 74px;
+}
+
+@media(max-width:640px) {
+  .landing-brand img {
+    width: 38px;
+    height: 38px;
+  }
+
+  .landing-footer-brand .landing-brand img {
+    width: 64px;
+    height: 64px;
+  }
+}

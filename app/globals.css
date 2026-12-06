@@ -1,16 +1,12 @@
 @import "tailwindcss";
 
 :root {
-  /* Responsive layout foundations. Keep content usable on small phones and
-     prevent it from becoming excessively wide on large desktop displays. */
   --app-max-width:        112rem;
   --app-gutter:           1rem;
   --dashboard-max-width:  var(--app-max-width);
   --dashboard-gutter:     var(--app-gutter);
   --topbar-h:             3.5rem;
 
-  /* Semantic color roles. Components should consume these roles instead of
-     introducing new one-off hex values. */
   --brand-surface:        #eef0f8;
   --brand-card:           #ffffff;
   --brand-ink:            #1a1e2a;
@@ -23,7 +19,6 @@
   --brand-danger:         #d04b4b;
   --brand-success:        #168b58;
 
-  /* Shape, elevation, and motion primitives. */
   --ui-radius-sm:         0.5rem;
   --ui-radius-md:         0.75rem;
   --ui-card-radius:       0.9rem;
@@ -109,7 +104,6 @@ body {
   line-height: 1.5;
 }
 
-/* Global subtle scrollbar styling */
 * {
   scrollbar-width: thin;
   scrollbar-color: #c7cfdd transparent;

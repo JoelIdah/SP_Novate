@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { StudentDashboardNavbar } from "./StudentDashboardNavbar";
+import { ChatConnection } from "../chat/ChatConnection";
 import { DashboardShell } from "../layout/DashboardShell";
 import {
   StudentDashboardActionsSection,
@@ -17,6 +18,8 @@ import { getBookings, type BookingListItem } from "../bookings/bookings";
 export default function StudentDashboardPage() {
   const [stats, setStats] = useState<StudentDashboardStats | null>(null);
   const [statsError, setStatsError] = useState("");
+  const [statsLoading, setStatsLoading] = useState(true);
+  const [statsRefreshKey, setStatsRefreshKey] = useState(0);
   const [bookings, setBookings] = useState<BookingListItem[]>([]);
   const [bookingsError, setBookingsError] = useState("");
   const [bookingsLoading, setBookingsLoading] = useState(true);
@@ -32,9 +35,10 @@ export default function StudentDashboardPage() {
       .catch((error: unknown) => {
         if (error instanceof DOMException && error.name === "AbortError") return;
         setStatsError(error instanceof Error ? error.message : "The dashboard could not be loaded.");
-      });
+      })
+      .finally(() => { if (!controller.signal.aborted) setStatsLoading(false); });
     return () => controller.abort();
-  }, []);
+  }, [statsRefreshKey]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -65,7 +69,7 @@ export default function StudentDashboardPage() {
               </section>
 
               <section>
-                <StudentDashboardLearningOverviewSection error={statsError} stats={stats} />
+                <StudentDashboardLearningOverviewSection error={statsError} loading={statsLoading} onRetry={() => { setStatsLoading(true); setStatsError(""); setStatsRefreshKey((current) => current + 1); }} stats={stats} />
               </section>
 
               <section>
@@ -83,7 +87,9 @@ export default function StudentDashboardPage() {
                     />
                   </div>
                   <div className="h-full min-h-0">
-                    <StudentDashboardMessagesSection />
+                    <ChatConnection>
+                      <StudentDashboardMessagesSection />
+                    </ChatConnection>
                   </div>
                 </div>
 

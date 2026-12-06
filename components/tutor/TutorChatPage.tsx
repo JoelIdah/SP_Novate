@@ -4,10 +4,10 @@ import { ChatConnection } from "../chat/ChatConnection";
 import ChatWorkspace from "../chat/ChatWorkspace";
 import { TutorNavbar } from "./TutorNavbar";
 
-export default function TutorChatPage() {
+export default function TutorChatPage({ initialConversationPublicId }: { initialConversationPublicId?: string }) {
   return (
     <ChatConnection>
-      <ChatWorkspace navbar={<TutorNavbar active="Chat" />} />
+      <ChatWorkspace initialConversationPublicId={initialConversationPublicId} navbar={<TutorNavbar active="Chat" />} />
     </ChatConnection>
   );
 }

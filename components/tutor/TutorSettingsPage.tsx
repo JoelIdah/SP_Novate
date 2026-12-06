@@ -1,45 +1,46 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { BookOpenCheck, FileCheck2, MapPin, Pencil, Plus, Settings2, X } from "lucide-react";
+import { BookOpenCheck, FileCheck2, MapPin, Pencil, Settings2, X } from "lucide-react";
 
 import { setAuthSession, useSessionUser } from "../auth/authSession";
 import { DashboardShell } from "../layout/DashboardShell";
 import { StepTwoAddressConfirm } from "../signup/profile-setup/StepTwoAddressConfirm";
 import { StepTwoLocationPrompt } from "../signup/profile-setup/StepTwoLocationPrompt";
 import { Avatar } from "../ui/Avatar";
-import { Notice } from "../ui/Notice";
+import { ErrorState } from "../ui/ErrorState";
+import { useNotifications } from "../ui/Notifications";
 import { SelectMenu, type SelectMenuOption } from "../ui/SelectMenu";
 import { TutorNavbar } from "./TutorNavbar";
+import {
+  TutorSubjectsPanel,
+  type SubjectCategory,
+  type SubjectDraft,
+} from "./TutorSubjectsPanel";
 import { useTutorLocationSetup, type TutorLocationSummary } from "./onboarding/useTutorLocationSetup";
 import {
   createTutorSubject,
   getTutorAccount,
+  getTutorBookingRules,
   getTutorKyc,
   getTutorSubjects,
   updateTutorAccount,
   updateTutorKyc,
   updateTutorSubject,
   type TutorAccount,
+  type TutorBookingRules,
   type TutorKyc,
   type TutorSubject,
   type TutorSubjectInput,
 } from "./tutorSettings";
 
 type SettingsTab = "account" | "subjects" | "kyc";
-type Feedback = { text: string; tone: "error" | "success" } | null;
 type AccountDraft = { dbsNumber: string; email: string; firstName: string; lastName: string; middleName: string; occupation: string; phone: string; qualifications: string };
-type SubjectDraft = { availability: string[]; department: string; level: string; period: string; rateHourly: string; sessionType: string; subject: string };
 type KycDraft = { documents: File[]; idNumber: string; idType: string };
-type Category = { department: string; subjects: Array<{ subject: string }> };
 
 const emptyAccount: AccountDraft = { dbsNumber: "", email: "", firstName: "", lastName: "", middleName: "", occupation: "", phone: "", qualifications: "" };
-const emptySubject: SubjectDraft = { availability: [], department: "", level: "", period: "", rateHourly: "", sessionType: "", subject: "" };
+const emptySubject: SubjectDraft = { days: [], department: "", level: "", period: "", rateHourly: "", sessionType: "", subject: "" };
 const emptyKyc: KycDraft = { documents: [], idNumber: "", idType: "" };
-const weekDays = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
-const sessionTypes: SelectMenuOption[] = [{ label: "Private", value: "private" }, { label: "Online", value: "online" }];
-const levels: SelectMenuOption[] = [{ label: "Beginner", value: "beginner" }, { label: "Intermediate", value: "intermediate" }, { label: "Advanced", value: "advanced" }, { label: "Any level", value: "any_level" }];
-const periods: SelectMenuOption[] = [1, 2, 3, 4].map((hours) => ({ label: `${hours} hour${hours === 1 ? "" : "s"}`, value: String(hours) }));
 const identityTypes: SelectMenuOption[] = [{ label: "NIN", value: "national_id" }, { label: "Passport", value: "passport" }, { label: "Voter's card", value: "voters_card" }, { label: "Driver's licence", value: "drivers_license" }];
 const fieldClassName = "mt-1.5 h-11 w-full rounded-lg border border-[#d8dde8] bg-white px-3.5 text-sm font-medium text-[#46506a] outline-none focus:border-[#6d63ee] disabled:cursor-not-allowed disabled:bg-[#f5f7fa]";
 
@@ -49,11 +50,13 @@ function words(value: string) {
 
 export default function TutorSettingsPage({ initialTab = "account" }: { initialTab?: SettingsTab }) {
   const sessionUser = useSessionUser();
+  const { notify } = useNotifications();
   const [activeTab, setActiveTab] = useState<SettingsTab>(initialTab);
   const [account, setAccount] = useState<TutorAccount | null>(null);
   const [subjects, setSubjects] = useState<TutorSubject[]>([]);
   const [kyc, setKyc] = useState<TutorKyc | null>(null);
-  const [categories, setCategories] = useState<Category[]>([]);
+  const [categories, setCategories] = useState<SubjectCategory[]>([]);
+  const [bookingRules, setBookingRules] = useState<TutorBookingRules | null>(null);
   const [accountError, setAccountError] = useState("");
   const [subjectsError, setSubjectsError] = useState("");
   const [kycError, setKycError] = useState("");
@@ -69,10 +72,28 @@ export default function TutorSettingsPage({ initialTab = "account" }: { initialT
   const [kycEditing, setKycEditing] = useState(false);
   const [locationOpen, setLocationOpen] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [feedback, setFeedback] = useState<Feedback>(null);
 
   const loadSubjects = async (signal?: AbortSignal) => setSubjects(await getTutorSubjects(signal));
   const loadKyc = async (signal?: AbortSignal) => setKyc(await getTutorKyc(signal));
+
+  const retryAccount = async () => {
+    setAccountLoading(true); setAccountError("");
+    try { setAccount(await getTutorAccount()); }
+    catch (error) { setAccountError(error instanceof Error ? error.message : "Account settings could not be loaded."); }
+    finally { setAccountLoading(false); }
+  };
+  const retrySubjects = async () => {
+    setSubjectsLoading(true); setSubjectsError("");
+    try { await loadSubjects(); }
+    catch (error) { setSubjectsError(error instanceof Error ? error.message : "Subjects could not be loaded."); }
+    finally { setSubjectsLoading(false); }
+  };
+  const retryKyc = async () => {
+    setKycLoading(true); setKycError("");
+    try { await loadKyc(); }
+    catch (error) { setKycError(error instanceof Error ? error.message : "Identity verification details could not be loaded."); }
+    finally { setKycLoading(false); }
+  };
 
   useEffect(() => {
     const controller = new AbortController();
@@ -82,6 +103,7 @@ export default function TutorSettingsPage({ initialTab = "account" }: { initialT
     void getTutorSubjects(controller.signal).then(setSubjects).catch((error: unknown) => {
       if (!controller.signal.aborted) setSubjectsError(error instanceof Error ? error.message : "Subjects could not be loaded.");
     }).finally(() => { if (!controller.signal.aborted) setSubjectsLoading(false); });
+    void getTutorBookingRules(controller.signal).then(setBookingRules).catch(() => undefined);
     void getTutorKyc(controller.signal).then(setKyc).catch((error: unknown) => {
       if (!controller.signal.aborted) setKycError(error instanceof Error ? error.message : "We couldn’t load your identity verification details.");
     }).finally(() => { if (!controller.signal.aborted) setKycLoading(false); });
@@ -90,81 +112,82 @@ export default function TutorSettingsPage({ initialTab = "account" }: { initialT
   }, []);
 
   const openAccount = () => {
-    setFeedback(null);
     setAccountDraft(account ? { dbsNumber: "", email: account.email, firstName: account.first_name, lastName: account.last_name, middleName: "", occupation: account.occupation, phone: account.phone_number, qualifications: account.qualifications.join(", ") } : emptyAccount);
     setAccountEditing(true);
   };
 
   const saveAccount = async () => {
-    setSaving(true); setFeedback(null);
+    setSaving(true);
     try {
       await updateTutorAccount({ first_name: accountDraft.firstName.trim(), last_name: accountDraft.lastName.trim(), middle_name: accountDraft.middleName.trim(), email: accountDraft.email.trim(), occupation: accountDraft.occupation.trim(), qualifications: accountDraft.qualifications.split(",").map((item) => item.trim()).filter(Boolean), ...(accountDraft.dbsNumber.trim() ? { dbs_certificate_number: accountDraft.dbsNumber.trim() } : {}) });
       const updated = await getTutorAccount();
       setAccount(updated);
       setAuthSession({ email: updated.email, first_name: updated.first_name, last_name: updated.last_name, profile_photo: updated.profile_photo, public_id: sessionUser?.publicId, role: sessionUser?.role || undefined, tutor_status: sessionUser?.tutorStatus || undefined });
-      setAccountEditing(false); setFeedback({ text: "Account details updated.", tone: "success" });
-    } catch (error) { setFeedback({ text: error instanceof Error ? error.message : "Account details could not be updated.", tone: "error" }); }
+      setAccountEditing(false); notify({ title: "Account updated", message: "Your account changes have been saved.", tone: "success" });
+    } catch (error) { notify({ message: error instanceof Error ? error.message : "Account details could not be updated.", tone: "error" }); }
     finally { setSaving(false); }
   };
 
-  const openNewSubject = () => { setSubjectDraft(emptySubject); setEditingSubjectId(""); setFeedback(null); setSubjectEditorOpen(true); };
+  const openNewSubject = () => { setSubjectDraft(emptySubject); setEditingSubjectId(""); setSubjectEditorOpen(true); };
   const openSubject = (subject: TutorSubject) => {
     if (!subject.public_id) return;
-    setSubjectDraft({ availability: subject.availability.map((item) => item.day), department: subject.department, level: subject.level, period: String(subject.period), rateHourly: String(subject.rate_hourly), sessionType: subject.session_type, subject: subject.subject });
-    setEditingSubjectId(subject.public_id); setFeedback(null); setSubjectEditorOpen(true);
+    setSubjectDraft({ days: subject.days ?? [], department: subject.department, level: subject.level, period: String(subject.period), rateHourly: String(subject.rate_hourly), sessionType: subject.session_type, subject: subject.subject });
+    setEditingSubjectId(subject.public_id); setSubjectEditorOpen(true);
   };
   const saveSubject = async () => {
-    const input: TutorSubjectInput = { days: subjectDraft.availability, department: subjectDraft.department, level: subjectDraft.level, period: Number(subjectDraft.period), rate_hourly: Number(subjectDraft.rateHourly), session_type: subjectDraft.sessionType, subject: subjectDraft.subject };
-    setSaving(true); setFeedback(null);
+    const input: TutorSubjectInput = { days: subjectDraft.days, department: subjectDraft.department, level: subjectDraft.level, period: Number(subjectDraft.period), rate_hourly: Number(subjectDraft.rateHourly), session_type: subjectDraft.sessionType, subject: subjectDraft.subject };
+    setSaving(true);
     try {
       if (editingSubjectId) await updateTutorSubject(editingSubjectId, input); else await createTutorSubject(input);
-      await loadSubjects(); setSubjectEditorOpen(false); setFeedback({ text: editingSubjectId ? "Subject updated." : "Subject added.", tone: "success" });
-    } catch (error) { setFeedback({ text: error instanceof Error ? error.message : "The subject could not be saved.", tone: "error" }); }
+      await loadSubjects();
+      setSubjectEditorOpen(false);
+      notify({
+        title: editingSubjectId ? "Subject updated" : "Subject added",
+        message: editingSubjectId
+          ? `Your changes to ${subjectDraft.subject} are now visible to students.`
+          : `${subjectDraft.subject} is now available for students to book.`,
+        tone: "success",
+      });
+    } catch (error) { notify({ message: error instanceof Error ? error.message : "The subject could not be saved.", tone: "error" }); }
     finally { setSaving(false); }
   };
 
-  const openKyc = () => { setKycDraft({ documents: [], idNumber: kyc?.id_number ?? "", idType: kyc?.id_type ?? "" }); setFeedback(null); setKycEditing(true); };
+  const openKyc = () => { setKycDraft({ documents: [], idNumber: kyc?.id_number ?? "", idType: kyc?.id_type ?? "" }); setKycEditing(true); };
   const saveKyc = async () => {
-    setSaving(true); setFeedback(null);
-    try { await updateTutorKyc(kycDraft); await loadKyc(); setKycEditing(false); setFeedback({ text: "Identity verification updated and sent for review.", tone: "success" }); }
-    catch (error) { setFeedback({ text: error instanceof Error ? error.message : "Identity verification could not be updated.", tone: "error" }); }
+    setSaving(true);
+    try { await updateTutorKyc(kycDraft); await loadKyc(); setKycEditing(false); notify({ title: "Verification submitted", message: "Your updated information has been sent for review.", tone: "success" }); }
+    catch (error) { notify({ message: error instanceof Error ? error.message : "Identity verification could not be updated.", tone: "error" }); }
     finally { setSaving(false); }
   };
 
   return (
     <DashboardShell contentClassName="!max-w-none !px-0" mainClassName="!p-0" navbar={<TutorNavbar active="Settings" />}>
       <div className="w-full">
-        <div className="border-b border-[#e7eaf1] bg-[#f4f6fa] px-[var(--dashboard-gutter)] py-2.5"><nav aria-label="Tutor settings" className="navbar-scroll mx-auto flex w-full max-w-[74rem] justify-start gap-1.5 overflow-x-auto sm:justify-center"><Tab active={activeTab === "account"} icon={<Settings2 />} label="Account settings" onClick={() => { setActiveTab("account"); setFeedback(null); }} /><Tab active={activeTab === "subjects"} icon={<BookOpenCheck />} label="Subjects" onClick={() => { setActiveTab("subjects"); setFeedback(null); }} /><Tab active={activeTab === "kyc"} icon={<FileCheck2 />} label="KYC" onClick={() => { setActiveTab("kyc"); setFeedback(null); }} /></nav></div>
+        <div className="border-b border-[#e7eaf1] bg-[#f4f6fa] px-[var(--dashboard-gutter)] py-2.5"><nav aria-label="Tutor settings" className="navbar-scroll mx-auto flex w-full max-w-[74rem] justify-start gap-1.5 overflow-x-auto sm:justify-center"><Tab active={activeTab === "account"} icon={<Settings2 />} label="Account settings" onClick={() => setActiveTab("account")} /><Tab active={activeTab === "subjects"} icon={<BookOpenCheck />} label="Subjects" onClick={() => setActiveTab("subjects")} /><Tab active={activeTab === "kyc"} icon={<FileCheck2 />} label="KYC" onClick={() => setActiveTab("kyc")} /></nav></div>
         <div className="px-[var(--dashboard-gutter)] py-6"><div className="mx-auto w-full max-w-[74rem]">
-          {feedback ? <Notice className="mx-auto mb-4 max-w-[68rem] text-sm" tone={feedback.tone}>{feedback.text}</Notice> : null}
-          {activeTab === "account" ? <AccountPanel account={account} draft={accountDraft} editing={accountEditing} error={accountError} loading={accountLoading} onCancel={() => setAccountEditing(false)} onChange={(field, value) => setAccountDraft((current) => ({ ...current, [field]: value }))} onEdit={openAccount} onLocation={() => setLocationOpen(true)} onSave={() => void saveAccount()} saving={saving} /> : null}
-          {activeTab === "subjects" ? <SubjectsPanel categories={categories} draft={subjectDraft} editingId={editingSubjectId} editorOpen={subjectEditorOpen} error={subjectsError} loading={subjectsLoading} onCancel={() => setSubjectEditorOpen(false)} onChange={(field, value) => setSubjectDraft((current) => ({ ...current, [field]: value, ...(field === "department" ? { subject: "" } : {}) }))} onEdit={openSubject} onNew={openNewSubject} onSave={() => void saveSubject()} onToggleDay={(day) => setSubjectDraft((current) => ({ ...current, availability: current.availability.includes(day) ? current.availability.filter((item) => item !== day) : [...current.availability, day] }))} saving={saving} subjects={subjects} /> : null}
-          {activeTab === "kyc" ? <KycPanel draft={kycDraft} editing={kycEditing} error={kycError} kyc={kyc} loading={kycLoading} onCancel={() => setKycEditing(false)} onChange={(field, value) => setKycDraft((current) => ({ ...current, [field]: value }))} onEdit={openKyc} onFiles={(documents) => setKycDraft((current) => ({ ...current, documents }))} onSave={() => void saveKyc()} saving={saving} /> : null}
+          {activeTab === "account" ? <AccountPanel account={account} draft={accountDraft} editing={accountEditing} error={accountError} loading={accountLoading} onCancel={() => setAccountEditing(false)} onChange={(field, value) => setAccountDraft((current) => ({ ...current, [field]: value }))} onEdit={openAccount} onLocation={() => setLocationOpen(true)} onRetry={() => void retryAccount()} onSave={() => void saveAccount()} saving={saving} /> : null}
+          {activeTab === "subjects" ? <TutorSubjectsPanel bookingRules={bookingRules} categories={categories} currency={account?.currency} draft={subjectDraft} editingId={editingSubjectId} editorOpen={subjectEditorOpen} error={subjectsError} loading={subjectsLoading} onCancel={() => setSubjectEditorOpen(false)} onChange={(field, value) => setSubjectDraft((current) => ({ ...current, [field]: value, ...(field === "department" ? { subject: "" } : {}) }))} onEdit={openSubject} onNew={openNewSubject} onRetry={() => void retrySubjects()} onSave={() => void saveSubject()} onToggleDay={(day) => setSubjectDraft((current) => ({ ...current, days: current.days.includes(day) ? current.days.filter((item) => item !== day) : [...current.days, day] }))} saving={saving} subjects={subjects} /> : null}
+          {activeTab === "kyc" ? <KycPanel draft={kycDraft} editing={kycEditing} error={kycError} kyc={kyc} loading={kycLoading} onCancel={() => setKycEditing(false)} onChange={(field, value) => setKycDraft((current) => ({ ...current, [field]: value }))} onEdit={openKyc} onFiles={(documents) => setKycDraft((current) => ({ ...current, documents }))} onRetry={() => void retryKyc()} onSave={() => void saveKyc()} saving={saving} /> : null}
         </div></div>
       </div>
-      {locationOpen ? <LocationUpdateModal onClose={() => setLocationOpen(false)} onConfirmed={(summary) => { setAccount((current) => current ? { ...current, location: { address: summary.address.address, latitude: summary.coordinates?.latitude ?? current.location?.latitude ?? 0, longitude: summary.coordinates?.longitude ?? current.location?.longitude ?? 0 } } : current); setLocationOpen(false); }} /> : null}
+      {locationOpen ? <LocationUpdateModal onClose={() => setLocationOpen(false)} onConfirmed={(summary) => { setAccount((current) => current ? { ...current, location: { address: summary.address.address, latitude: summary.coordinates?.latitude ?? current.location?.latitude ?? 0, longitude: summary.coordinates?.longitude ?? current.location?.longitude ?? 0 } } : current); setLocationOpen(false); notify({ title: "Location updated", message: "Your saved teaching location has been updated.", tone: "success" }); }} /> : null}
     </DashboardShell>
   );
 }
 
-function AccountPanel({ account, draft, editing, error, loading, onCancel, onChange, onEdit, onLocation, onSave, saving }: { account: TutorAccount | null; draft: AccountDraft; editing: boolean; error: string; loading: boolean; onCancel: () => void; onChange: (field: keyof AccountDraft, value: string) => void; onEdit: () => void; onLocation: () => void; onSave: () => void; saving: boolean }) {
+function AccountPanel({ account, draft, editing, error, loading, onCancel, onChange, onEdit, onLocation, onRetry, onSave, saving }: { account: TutorAccount | null; draft: AccountDraft; editing: boolean; error: string; loading: boolean; onCancel: () => void; onChange: (field: keyof AccountDraft, value: string) => void; onEdit: () => void; onLocation: () => void; onRetry: () => void; onSave: () => void; saving: boolean }) {
   if (loading) return <Loading text="Loading account settings..." />;
-  if (error) return <Notice tone="error">{error}</Notice>;
+  if (error) return <ErrorState message="We couldn’t show your account settings right now." onRetry={onRetry} title="Account settings couldn’t load" variant="page" />;
   const name = account ? `${account.first_name} ${account.last_name}`.trim() : "";
   return <div className={`mx-auto grid max-w-[68rem] items-start gap-5 ${editing ? "lg:grid-cols-[minmax(0,1fr)_minmax(22rem,0.85fr)]" : "max-w-[44rem]"}`}><div className="space-y-5"><Card title="Account details" action={<EditButton onClick={onEdit} />}><div className="flex items-center gap-3"><Avatar alt={name} className="h-16 w-16 overflow-hidden rounded-xl bg-brand-primary text-xl text-white" initials={name.slice(0, 1)} src={account?.profile_photo || undefined} /><div><p className="font-semibold text-ui-title">{name || "Not provided"}</p><p className="text-sm text-ui-body">{account?.email}</p></div></div><dl className="mt-6 grid gap-4 sm:grid-cols-2"><Detail label="Phone number" value={account?.phone_number} /><Detail label="Occupation" value={account?.occupation} /><Detail label="Qualifications" value={account?.qualifications.join(", ")} /></dl></Card><Card title="Location" action={<button className="min-h-9 rounded-full bg-brand-primary px-3.5 text-xs font-semibold text-white" onClick={onLocation} type="button">Update location</button>}>{account?.location ? <div className="flex items-start gap-3"><MapPin className="mt-0.5 h-4 w-4 text-brand-accent" /><div><p className="text-sm font-semibold text-ui-title">{account.location.address}</p><p className="mt-1 text-xs text-ui-body">{account.location.latitude}, {account.location.longitude}</p></div></div> : <p className="text-sm text-ui-body">No saved location.</p>}</Card></div>{editing ? <Editor title="Account details" onCancel={onCancel} onSave={onSave} saving={saving}><Field label="First name" onChange={(value) => onChange("firstName", value)} value={draft.firstName} /><Field label="Middle name" onChange={(value) => onChange("middleName", value)} value={draft.middleName} /><Field label="Last name" onChange={(value) => onChange("lastName", value)} value={draft.lastName} /><Field label="Email" onChange={(value) => onChange("email", value)} type="email" value={draft.email} /><Field disabled label="Phone number" onChange={(value) => onChange("phone", value)} type="tel" value={draft.phone} /><Field label="Occupation" onChange={(value) => onChange("occupation", value)} value={draft.occupation} /><Field label="Qualifications" onChange={(value) => onChange("qualifications", value)} value={draft.qualifications} /><Field label="DBS certificate number (UK only)" onChange={(value) => onChange("dbsNumber", value)} value={draft.dbsNumber} /></Editor> : null}</div>;
 }
 
-function SubjectsPanel({ categories, draft, editingId, editorOpen, error, loading, onCancel, onChange, onEdit, onNew, onSave, onToggleDay, saving, subjects }: { categories: Category[]; draft: SubjectDraft; editingId: string; editorOpen: boolean; error: string; loading: boolean; onCancel: () => void; onChange: (field: Exclude<keyof SubjectDraft, "availability">, value: string) => void; onEdit: (subject: TutorSubject) => void; onNew: () => void; onSave: () => void; onToggleDay: (day: string) => void; saving: boolean; subjects: TutorSubject[] }) {
-  const subjectOptions = categories.find((category) => category.department === draft.department)?.subjects.map((item) => ({ label: item.subject, value: item.subject })) ?? [];
-  const complete = Boolean(draft.department && draft.subject && Number(draft.rateHourly) > 0 && draft.sessionType && draft.level && Number(draft.period) > 0 && draft.availability.length);
-  return <div className={`mx-auto grid max-w-[68rem] items-start gap-5 ${editorOpen ? "lg:grid-cols-[minmax(0,1fr)_minmax(22rem,0.85fr)]" : "max-w-[50rem]"}`}><section><div className="mb-3 flex items-center justify-between"><div><h2 className="text-lg font-semibold text-ui-title">Subjects</h2><p className="text-sm text-ui-body">Manage what you teach and when you are available.</p></div><button className="inline-flex min-h-10 items-center gap-2 rounded-full bg-brand-primary px-4 text-sm font-semibold text-white" onClick={onNew} type="button"><Plus className="h-4 w-4" />Add subject</button></div>{loading ? <Loading text="Loading subjects..." /> : error ? <Notice tone="error">{error}</Notice> : subjects.length ? <div className="grid gap-3">{subjects.map((subject, index) => <Card action={subject.public_id ? <EditButton onClick={() => onEdit(subject)} /> : undefined} key={subject.public_id ?? `${subject.department}-${subject.subject}-${index}`} title={subject.subject}><dl className="grid gap-3 sm:grid-cols-3"><Detail label="Department" value={subject.department} /><Detail label="Rate per hour" value={subject.rate_hourly.toLocaleString()} /><Detail label="Session type" value={words(subject.session_type)} /><Detail label="Level" value={words(subject.level)} /><Detail label="Session length" value={`${subject.period} hour${subject.period === 1 ? "" : "s"}`} /><Detail label="Availability" value={subject.availability.map((item) => words(item.day)).join(", ")} /></dl>{!subject.public_id ? <p className="mt-3 text-xs text-[#9a7314]">This subject cannot be edited because its public ID was not returned.</p> : null}</Card>)}</div> : <Card title="No subjects"><p className="text-sm text-ui-body">Add your first subject to begin receiving relevant booking requests.</p></Card>}</section>{editorOpen ? <Editor disabled={!complete} title={editingId ? "Edit subject" : "Add subject"} onCancel={onCancel} onSave={onSave} saving={saving}><SelectField label="Department" onChange={(value) => onChange("department", value)} options={categories.map((category) => ({ label: category.department, value: category.department }))} placeholder="Select department" value={draft.department} /><SelectField label="Subject" onChange={(value) => onChange("subject", value)} options={subjectOptions} placeholder="Select subject" value={draft.subject} /><Field label="Hourly rate" onChange={(value) => onChange("rateHourly", value.replace(/[^0-9.]/g, ""))} value={draft.rateHourly} /><SelectField label="Session type" onChange={(value) => onChange("sessionType", value)} options={sessionTypes} placeholder="Select session type" value={draft.sessionType} /><SelectField label="Teaching level" onChange={(value) => onChange("level", value)} options={levels} placeholder="Select level" value={draft.level} /><SelectField label="Session length" onChange={(value) => onChange("period", value)} options={periods} placeholder="Select hours" value={draft.period} /><fieldset><legend className="text-xs font-semibold text-[#596277]">Availability</legend><div className="mt-2 grid grid-cols-4 gap-1.5 sm:grid-cols-7 lg:grid-cols-4">{weekDays.map((day) => <button aria-pressed={draft.availability.includes(day)} className={`min-h-9 rounded-lg border px-1 text-xs font-semibold ${draft.availability.includes(day) ? "border-[#168b78] bg-[#168b78] text-white" : "border-[#dfe3eb] bg-white text-[#737c91]"}`} key={day} onClick={() => onToggleDay(day)} type="button">{day.slice(0, 3)}</button>)}</div></fieldset></Editor> : null}</div>;
-}
-
-function KycPanel({ draft, editing, error, kyc, loading, onCancel, onChange, onEdit, onFiles, onSave, saving }: { draft: KycDraft; editing: boolean; error: string; kyc: TutorKyc | null; loading: boolean; onCancel: () => void; onChange: (field: "idNumber" | "idType", value: string) => void; onEdit: () => void; onFiles: (files: File[]) => void; onSave: () => void; saving: boolean }) {
-  const complete = Boolean(draft.idType && draft.idNumber.trim() && (kyc || draft.documents.length));
+function KycPanel({ draft, editing, error, kyc, loading, onCancel, onChange, onEdit, onFiles, onRetry, onSave, saving }: { draft: KycDraft; editing: boolean; error: string; kyc: TutorKyc | null; loading: boolean; onCancel: () => void; onChange: (field: "idNumber" | "idType", value: string) => void; onEdit: () => void; onFiles: (files: File[]) => void; onRetry: () => void; onSave: () => void; saving: boolean }) {
+  const ukRecord = ["uk", "gb", "united kingdom"].includes(kyc?.country?.trim().toLowerCase() ?? "");
+  const complete = Boolean(draft.idType && (ukRecord || draft.idNumber.trim()) && (kyc || draft.documents.length));
   if (loading) return <Loading text="Loading identity verification..." />;
-  if (error) return <Notice tone="error">{error}</Notice>;
-  return <div className={`mx-auto grid max-w-[68rem] items-start gap-5 ${editing ? "lg:grid-cols-[minmax(0,1fr)_minmax(22rem,0.85fr)]" : "max-w-[44rem]"}`}><Card action={<EditButton label={kyc ? "Update information" : "Add information"} onClick={onEdit} />} title="Identity verification">{kyc ? <dl className="grid gap-4 sm:grid-cols-2"><Detail label="Country" value={words(kyc.country)} /><Detail label="Document type" value={words(kyc.id_type)} /><Detail label="Identity number" value={kyc.id_number} /><Detail label="Status" value={words(kyc.status)} /><Detail label="Documents" value={`${kyc.document_urls.length} uploaded`} /></dl> : <p className="text-sm text-ui-body">No identity verification has been submitted yet.</p>}{kyc?.document_urls.length ? <div className="mt-4 flex flex-wrap gap-2">{kyc.document_urls.map((url, index) => <a className="text-xs font-semibold text-brand-accent underline" href={url} key={url} rel="noreferrer" target="_blank">Document {index + 1}</a>)}</div> : null}</Card>{editing ? <Editor disabled={!complete} title="Identity verification" onCancel={onCancel} onSave={onSave} saving={saving}><SelectField label="Document type" onChange={(value) => onChange("idType", value)} options={identityTypes} placeholder="Select document type" value={draft.idType} /><Field label="Identity number" onChange={(value) => onChange("idNumber", value)} value={draft.idNumber} /><label className="text-xs font-semibold text-[#596277]">{kyc ? "Additional documents" : "Identity document"}<input accept=".jpg,.jpeg,.png,.webp,.pdf" className="mt-1.5 block w-full text-sm font-normal text-ui-body file:mr-3 file:rounded-full file:border-0 file:bg-brand-primary-soft file:px-4 file:py-2 file:font-semibold file:text-brand-accent" multiple onChange={(event) => onFiles(Array.from(event.target.files ?? []))} type="file" /></label>{draft.documents.length ? <p className="text-xs text-ui-body">{draft.documents.map((file) => file.name).join(", ")}</p> : !kyc ? <p className="text-xs text-[#9a7314]">Select a document to complete your first submission.</p> : null}</Editor> : null}</div>;
+  if (error) return <ErrorState message="We couldn’t show your identity verification details right now." onRetry={onRetry} title="Verification details couldn’t load" variant="page" />;
+  return <div className={`mx-auto grid max-w-[68rem] items-start gap-5 ${editing ? "lg:grid-cols-[minmax(0,1fr)_minmax(22rem,0.85fr)]" : "max-w-[44rem]"}`}><Card action={<EditButton label={kyc ? "Update information" : "Add information"} onClick={onEdit} />} title="Identity verification">{kyc ? <dl className="grid gap-4 sm:grid-cols-2"><Detail label="Country" value={words(kyc.country)} /><Detail label="Document type" value={words(kyc.id_type)} />{kyc.id_number ? <Detail label="Identity number" value={kyc.id_number} /> : null}{kyc.employer_share_code ? <Detail label="Right to work share code" value={kyc.employer_share_code} /> : null}{kyc.dbs_certificate_number ? <Detail label="DBS certificate number" value={kyc.dbs_certificate_number} /> : null}<Detail label="Status" value={kyc.status ? words(kyc.status) : "Awaiting status"} /><Detail label="Documents" value={`${kyc.document_urls.length} uploaded`} /></dl> : <p className="text-sm text-ui-body">No identity verification has been submitted yet.</p>}{kyc?.document_urls.length ? <div className="mt-4 flex flex-wrap gap-2">{kyc.document_urls.map((url, index) => <a className="text-xs font-semibold text-brand-accent underline" href={url} key={url} rel="noreferrer" target="_blank">Document {index + 1}</a>)}</div> : null}</Card>{editing ? <Editor disabled={!complete} title="Identity verification" onCancel={onCancel} onSave={onSave} saving={saving}><SelectField label="Document type" onChange={(value) => onChange("idType", value)} options={identityTypes} placeholder="Select document type" value={draft.idType} />{!ukRecord ? <Field label="Identity number" onChange={(value) => onChange("idNumber", value)} value={draft.idNumber} /> : null}<label className="text-xs font-semibold text-[#596277]">{kyc ? "Additional documents" : "Identity document"}<input accept=".jpg,.jpeg,.png,.webp,.pdf" className="mt-1.5 block w-full text-sm font-normal text-ui-body file:mr-3 file:rounded-full file:border-0 file:bg-brand-primary-soft file:px-4 file:py-2 file:font-semibold file:text-brand-accent" multiple onChange={(event) => onFiles(Array.from(event.target.files ?? []))} type="file" /></label>{draft.documents.length ? <p className="text-xs text-ui-body">{draft.documents.map((file) => file.name).join(", ")}</p> : !kyc ? <p className="text-xs text-[#9a7314]">Select a document to complete your first submission.</p> : null}</Editor> : null}</div>;
 }
 
 function Card({ action, children, title }: { action?: ReactNode; children: ReactNode; title: string }) { return <section className="rounded-2xl border border-[#e5e8ef] bg-white p-4 shadow-[0_8px_22px_rgba(31,40,74,0.04)] sm:p-5"><div className="mb-4 flex items-center justify-between gap-3"><h2 className="text-sm font-bold text-[#302d79]">{title}</h2>{action}</div>{children}</section>; }

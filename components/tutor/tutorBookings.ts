@@ -1,8 +1,9 @@
 "use client";
 
 import { isRecord, requestJson } from "../auth/request";
+import type { BookingNextSession, BookingSessionAction } from "../bookings/sessions";
 
-export type TutorBookingStatus = "pending" | "awaiting_approval" | "ongoing" | "completed" | "rejected";
+export type TutorBookingStatus = string;
 
 export type TutorBooking = {
   date: string;
@@ -24,16 +25,28 @@ export type TutorBookingPage = {
 };
 
 export type TutorBookingDetails = {
+  accept_deadline: {
+    at: string;
+    date: string;
+    seconds_remaining: number;
+    state: "waiting" | "accepted" | "expired" | "closed";
+    time: string;
+    timezone: string;
+  } | null;
+  next_session: BookingNextSession | null;
+  session_action: BookingSessionAction;
   student: {
     address: string;
     bio: string;
     distance_km: number;
     name: string;
     profile_photo: string;
+    public_id?: string;
     rating: number;
   };
   summary: {
     availability: string[];
+    currency?: string;
     department: string;
     hours_per_day: number;
     number_of_weeks: number;

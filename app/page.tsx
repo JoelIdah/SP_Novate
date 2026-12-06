@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { LandingPage } from "@/components/landing/LandingPage";
 import "./landing.css";
 import "./landing-sections.css";
+import "./landing-assets.css";
+import "./landing-motion.css";
 
 export const metadata: Metadata = {
   title: "Find the right tutor | SP Novate",

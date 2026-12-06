@@ -21,6 +21,7 @@ import {
 import { signOut, useSessionUser } from "../auth/authSession";
 import type { TutorStatus } from "../auth/profile";
 import { useChatConnection } from "../chat/ChatConnection";
+import { getTutorBookings } from "../tutor/tutorBookings";
 
 type DashboardRole = "student" | "tutor";
 type NavLabel = "Home" | "Bookings" | "Transactions" | "Resources" | "Chat";
@@ -133,7 +134,6 @@ export function DashboardNavbar({ role, active = "Home" }: { role: DashboardRole
   const config = roleConfig[role];
   const sessionUser = useSessionUser();
   const { totalUnreadCount } = useChatConnection();
-  const unreadLabel = totalUnreadCount > 99 ? "99+" : String(totalUnreadCount);
   const profileName = [sessionUser?.firstName, sessionUser?.lastName].filter(Boolean).join(" ") || sessionUser?.email || "Student";
   const profileInitial = profileName.charAt(0).toUpperCase();
   const tutorEntry = tutorEntryConfig[sessionUser?.tutorStatus || "unknown"];
@@ -150,10 +150,16 @@ export function DashboardNavbar({ role, active = "Home" }: { role: DashboardRole
   const [isSwitchModalOpen, setIsSwitchModalOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [pendingBookingCount, setPendingBookingCount] = useState(0);
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
   const menuCloseRef = useRef<HTMLButtonElement | null>(null);
   const menuPanelRef = useRef<HTMLElement | null>(null);
   const profileMenuRef = useRef<HTMLDivElement | null>(null);
+
+  const badgeDetails = (label: NavLabel) => {
+    const count = label === "Chat" ? totalUnreadCount : role === "tutor" && label === "Bookings" ? pendingBookingCount : 0;
+    return { count, label: count > 99 ? "99+" : String(count) };
+  };
 
   const logOut = async () => {
     setSigningOut(true);
@@ -173,6 +179,46 @@ export function DashboardNavbar({ role, active = "Home" }: { role: DashboardRole
     setIsMenuOpen(false);
     window.requestAnimationFrame(() => menuButtonRef.current?.focus());
   };
+
+  useEffect(() => {
+    if (role !== "tutor") return;
+
+    let disposed = false;
+    let loading = false;
+    let controller: AbortController | null = null;
+
+    const refreshPendingBookings = async () => {
+      if (disposed || loading) return;
+      loading = true;
+      controller = new AbortController();
+      try {
+        const result = await getTutorBookings({ page: 1, pageSize: 1, status: "pending" }, controller.signal);
+        if (!disposed) setPendingBookingCount(Math.max(0, result.total));
+      } catch {
+        // Keep the last known count when a background refresh fails.
+      } finally {
+        loading = false;
+      }
+    };
+
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") void refreshPendingBookings();
+    };
+    const refreshOnFocus = () => void refreshPendingBookings();
+
+    void refreshPendingBookings();
+    const interval = window.setInterval(refreshPendingBookings, 60_000);
+    window.addEventListener("focus", refreshOnFocus);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+
+    return () => {
+      disposed = true;
+      controller?.abort();
+      window.clearInterval(interval);
+      window.removeEventListener("focus", refreshOnFocus);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  }, [role]);
 
   useEffect(() => {
     if (!isMenuMounted) return;
@@ -252,6 +298,7 @@ export function DashboardNavbar({ role, active = "Home" }: { role: DashboardRole
           {config.items.map((item) => {
             const Icon = item.icon;
             const isActive = item.label === active;
+            const badge = badgeDetails(item.label);
             return (
               <Link
                 key={item.label}
@@ -261,7 +308,7 @@ export function DashboardNavbar({ role, active = "Home" }: { role: DashboardRole
                 }`}
                 href={item.href}
               >
-                <span className="relative"><Icon className={`h-[1.125rem] w-[1.125rem] transition-colors ${isActive ? "text-[#6265e5]" : "text-[#748096] group-hover:text-[#4f596e]"}`} strokeWidth={1.8} />{item.label === "Chat" && totalUnreadCount > 0 ? <span className="absolute -right-3 -top-2 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#d84f62] px-1 text-[0.55rem] font-bold leading-none text-white">{unreadLabel}</span> : null}</span>
+                <span className="relative"><Icon className={`h-[1.125rem] w-[1.125rem] transition-colors ${isActive ? "text-[#6265e5]" : "text-[#748096] group-hover:text-[#4f596e]"}`} strokeWidth={1.8} />{badge.count > 0 ? <span className="absolute -right-3 -top-2 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#d84f62] px-1 text-[0.55rem] font-bold leading-none text-white">{badge.label}</span> : null}</span>
                 <span className="relative">
                   {item.label}
                   {isActive ? <span className="absolute -bottom-[0.95rem] left-0 h-[3px] w-full rounded-full bg-brand-accent" /> : null}
@@ -338,6 +385,7 @@ export function DashboardNavbar({ role, active = "Home" }: { role: DashboardRole
               {config.items.map((item) => {
                 const Icon = item.icon;
                 const isActive = item.label === active;
+                const badge = badgeDetails(item.label);
                 return (
                   <Link
                     key={item.label}
@@ -349,7 +397,7 @@ export function DashboardNavbar({ role, active = "Home" }: { role: DashboardRole
                     onClick={closeMenu}
                   >
                     {isActive ? <span className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-brand-accent" /> : null}
-                    <span className={`relative inline-flex h-8 w-8 items-center justify-center rounded-lg ${isActive ? "bg-white text-brand-accent" : "text-[#707b90]"}`}><Icon className="h-4 w-4" />{item.label === "Chat" && totalUnreadCount > 0 ? <span className="absolute -right-2 -top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#d84f62] px-1 text-[0.55rem] font-bold leading-none text-white">{unreadLabel}</span> : null}</span>
+                    <span className={`relative inline-flex h-8 w-8 items-center justify-center rounded-lg ${isActive ? "bg-white text-brand-accent" : "text-[#707b90]"}`}><Icon className="h-4 w-4" />{badge.count > 0 ? <span className="absolute -right-2 -top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#d84f62] px-1 text-[0.55rem] font-bold leading-none text-white">{badge.label}</span> : null}</span>
                     <span className="flex-1">{item.label}</span>
                   </Link>
                 );

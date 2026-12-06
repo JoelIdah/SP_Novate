@@ -43,8 +43,6 @@ export type BookingSession = {
   refund_eligible: boolean;
   status: BookingSessionStatus;
   time: string;
-  // These fields are forward-compatible with the proposal metadata requested
-  // from the API. The UI remains read-only when they are not supplied.
   can_respond?: boolean;
   proposed_by?: BookingRole;
 };

@@ -21,12 +21,14 @@ import { useTutorLocationSetup, type TutorLocationSummary } from "./onboarding/u
 import {
   createTutorSubject,
   getTutorAccount,
+  getTutorBookingRules,
   getTutorKyc,
   getTutorSubjects,
   updateTutorAccount,
   updateTutorKyc,
   updateTutorSubject,
   type TutorAccount,
+  type TutorBookingRules,
   type TutorKyc,
   type TutorSubject,
   type TutorSubjectInput,
@@ -37,7 +39,7 @@ type AccountDraft = { dbsNumber: string; email: string; firstName: string; lastN
 type KycDraft = { documents: File[]; idNumber: string; idType: string };
 
 const emptyAccount: AccountDraft = { dbsNumber: "", email: "", firstName: "", lastName: "", middleName: "", occupation: "", phone: "", qualifications: "" };
-const emptySubject: SubjectDraft = { availability: [], department: "", level: "", period: "", rateHourly: "", sessionType: "", subject: "" };
+const emptySubject: SubjectDraft = { days: [], department: "", level: "", period: "", rateHourly: "", sessionType: "", subject: "" };
 const emptyKyc: KycDraft = { documents: [], idNumber: "", idType: "" };
 const identityTypes: SelectMenuOption[] = [{ label: "NIN", value: "national_id" }, { label: "Passport", value: "passport" }, { label: "Voter's card", value: "voters_card" }, { label: "Driver's licence", value: "drivers_license" }];
 const fieldClassName = "mt-1.5 h-11 w-full rounded-lg border border-[#d8dde8] bg-white px-3.5 text-sm font-medium text-[#46506a] outline-none focus:border-[#6d63ee] disabled:cursor-not-allowed disabled:bg-[#f5f7fa]";
@@ -54,6 +56,7 @@ export default function TutorSettingsPage({ initialTab = "account" }: { initialT
   const [subjects, setSubjects] = useState<TutorSubject[]>([]);
   const [kyc, setKyc] = useState<TutorKyc | null>(null);
   const [categories, setCategories] = useState<SubjectCategory[]>([]);
+  const [bookingRules, setBookingRules] = useState<TutorBookingRules | null>(null);
   const [accountError, setAccountError] = useState("");
   const [subjectsError, setSubjectsError] = useState("");
   const [kycError, setKycError] = useState("");
@@ -100,6 +103,7 @@ export default function TutorSettingsPage({ initialTab = "account" }: { initialT
     void getTutorSubjects(controller.signal).then(setSubjects).catch((error: unknown) => {
       if (!controller.signal.aborted) setSubjectsError(error instanceof Error ? error.message : "Subjects could not be loaded.");
     }).finally(() => { if (!controller.signal.aborted) setSubjectsLoading(false); });
+    void getTutorBookingRules(controller.signal).then(setBookingRules).catch(() => undefined);
     void getTutorKyc(controller.signal).then(setKyc).catch((error: unknown) => {
       if (!controller.signal.aborted) setKycError(error instanceof Error ? error.message : "We couldn’t load your identity verification details.");
     }).finally(() => { if (!controller.signal.aborted) setKycLoading(false); });
@@ -127,11 +131,11 @@ export default function TutorSettingsPage({ initialTab = "account" }: { initialT
   const openNewSubject = () => { setSubjectDraft(emptySubject); setEditingSubjectId(""); setSubjectEditorOpen(true); };
   const openSubject = (subject: TutorSubject) => {
     if (!subject.public_id) return;
-    setSubjectDraft({ availability: subject.availability.map((item) => item.day), department: subject.department, level: subject.level, period: String(subject.period), rateHourly: String(subject.rate_hourly), sessionType: subject.session_type, subject: subject.subject });
+    setSubjectDraft({ days: subject.days ?? [], department: subject.department, level: subject.level, period: String(subject.period), rateHourly: String(subject.rate_hourly), sessionType: subject.session_type, subject: subject.subject });
     setEditingSubjectId(subject.public_id); setSubjectEditorOpen(true);
   };
   const saveSubject = async () => {
-    const input: TutorSubjectInput = { days: subjectDraft.availability, department: subjectDraft.department, level: subjectDraft.level, period: Number(subjectDraft.period), rate_hourly: Number(subjectDraft.rateHourly), session_type: subjectDraft.sessionType, subject: subjectDraft.subject };
+    const input: TutorSubjectInput = { days: subjectDraft.days, department: subjectDraft.department, level: subjectDraft.level, period: Number(subjectDraft.period), rate_hourly: Number(subjectDraft.rateHourly), session_type: subjectDraft.sessionType, subject: subjectDraft.subject };
     setSaving(true);
     try {
       if (editingSubjectId) await updateTutorSubject(editingSubjectId, input); else await createTutorSubject(input);
@@ -162,7 +166,7 @@ export default function TutorSettingsPage({ initialTab = "account" }: { initialT
         <div className="border-b border-[#e7eaf1] bg-[#f4f6fa] px-[var(--dashboard-gutter)] py-2.5"><nav aria-label="Tutor settings" className="navbar-scroll mx-auto flex w-full max-w-[74rem] justify-start gap-1.5 overflow-x-auto sm:justify-center"><Tab active={activeTab === "account"} icon={<Settings2 />} label="Account settings" onClick={() => setActiveTab("account")} /><Tab active={activeTab === "subjects"} icon={<BookOpenCheck />} label="Subjects" onClick={() => setActiveTab("subjects")} /><Tab active={activeTab === "kyc"} icon={<FileCheck2 />} label="KYC" onClick={() => setActiveTab("kyc")} /></nav></div>
         <div className="px-[var(--dashboard-gutter)] py-6"><div className="mx-auto w-full max-w-[74rem]">
           {activeTab === "account" ? <AccountPanel account={account} draft={accountDraft} editing={accountEditing} error={accountError} loading={accountLoading} onCancel={() => setAccountEditing(false)} onChange={(field, value) => setAccountDraft((current) => ({ ...current, [field]: value }))} onEdit={openAccount} onLocation={() => setLocationOpen(true)} onRetry={() => void retryAccount()} onSave={() => void saveAccount()} saving={saving} /> : null}
-          {activeTab === "subjects" ? <TutorSubjectsPanel categories={categories} currency={account?.currency} draft={subjectDraft} editingId={editingSubjectId} editorOpen={subjectEditorOpen} error={subjectsError} loading={subjectsLoading} onCancel={() => setSubjectEditorOpen(false)} onChange={(field, value) => setSubjectDraft((current) => ({ ...current, [field]: value, ...(field === "department" ? { subject: "" } : {}) }))} onEdit={openSubject} onNew={openNewSubject} onRetry={() => void retrySubjects()} onSave={() => void saveSubject()} onToggleDay={(day) => setSubjectDraft((current) => ({ ...current, availability: current.availability.includes(day) ? current.availability.filter((item) => item !== day) : [...current.availability, day] }))} saving={saving} subjects={subjects} /> : null}
+          {activeTab === "subjects" ? <TutorSubjectsPanel bookingRules={bookingRules} categories={categories} currency={account?.currency} draft={subjectDraft} editingId={editingSubjectId} editorOpen={subjectEditorOpen} error={subjectsError} loading={subjectsLoading} onCancel={() => setSubjectEditorOpen(false)} onChange={(field, value) => setSubjectDraft((current) => ({ ...current, [field]: value, ...(field === "department" ? { subject: "" } : {}) }))} onEdit={openSubject} onNew={openNewSubject} onRetry={() => void retrySubjects()} onSave={() => void saveSubject()} onToggleDay={(day) => setSubjectDraft((current) => ({ ...current, days: current.days.includes(day) ? current.days.filter((item) => item !== day) : [...current.days, day] }))} saving={saving} subjects={subjects} /> : null}
           {activeTab === "kyc" ? <KycPanel draft={kycDraft} editing={kycEditing} error={kycError} kyc={kyc} loading={kycLoading} onCancel={() => setKycEditing(false)} onChange={(field, value) => setKycDraft((current) => ({ ...current, [field]: value }))} onEdit={openKyc} onFiles={(documents) => setKycDraft((current) => ({ ...current, documents }))} onRetry={() => void retryKyc()} onSave={() => void saveKyc()} saving={saving} /> : null}
         </div></div>
       </div>

@@ -205,6 +205,7 @@ export function BookingSessionsPanel({
   const canStart = liveState.kind === "idle" && (detailsAction === "start" || (!sessionAction && Boolean(nextSession)));
   const canJoin = liveState.kind === "idle" && detailsAction === "join";
   const canRejoin = liveState.kind === "idle" && detailsAction === "rejoin" && Boolean(sessionAction?.meeting_url);
+  const awaitingTutorAcceptance = detailsAction === "none" && /tutor has not accepted|not accepted this booking/i.test(sessionAction?.reason ?? "");
 
   return <>
     <section className="rounded-2xl border border-[#e0e4f0] bg-white p-4 shadow-[0_8px_24px_rgba(31,40,74,0.04)] sm:p-5">
@@ -214,9 +215,10 @@ export function BookingSessionsPanel({
           <p className="mt-1 text-xs text-[#7a8296]">
             {loading ? "Loading your schedule…" : error && !schedule ? "Schedule unavailable" : `${total} session${total === 1 ? "" : "s"} in this booking`}
           </p>
+          {!loading && scheduleNextSession ? <p className="mt-1.5 text-xs font-semibold text-[#4f566c]">Next: {scheduleNextSession.date} · {scheduleNextSession.time}</p> : null}
         </div>
         <div className="flex flex-wrap gap-2">
-          <button className="min-h-10 rounded-full border border-[#dfe4ee] bg-white px-4 text-xs font-semibold text-[#4f566c] hover:bg-[#f7f8fb]" onClick={() => setOpen(true)} type="button">View booked sessions</button>
+          <button className="min-h-10 rounded-full border border-[#dfe4ee] bg-white px-4 text-xs font-semibold text-[#4f566c] hover:bg-[#f7f8fb]" onClick={() => setOpen(true)} type="button">{total > 0 ? `View all ${total} sessions` : "View booked sessions"}</button>
           {canStart ? <button className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#232066] px-4 text-xs font-semibold text-white disabled:bg-[#a9abc4]" disabled={connectionStatus !== "connected"} onClick={startSession} type="button"><Video className="h-4 w-4" />Start session</button> : null}
           {canJoin ? <button className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#232066] px-4 text-xs font-semibold text-white disabled:bg-[#a9abc4]" disabled={connectionStatus !== "connected"} onClick={joinSession} type="button"><Video className="h-4 w-4" />Join session</button> : null}
           {canRejoin ? <button className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#232066] px-4 text-xs font-semibold text-white" onClick={() => window.location.assign(sessionAction?.meeting_url ?? "")} type="button"><Video className="h-4 w-4" />Rejoin session</button> : null}
@@ -229,13 +231,13 @@ export function BookingSessionsPanel({
       {liveState.kind === "requesting" || liveState.kind === "payment" ? <LiveNotice tone="info" title={liveState.kind === "payment" ? "Confirming payment" : "Starting your session"}><p>{liveState.kind === "payment" ? "Your session will continue automatically when payment is confirmed." : "Please wait while we prepare the session."}</p></LiveNotice> : null}
       {liveState.kind === "active" ? <LiveNotice tone="success" title="Session in progress"><p>Your {liveState.sessionType} session is active{liveState.endsAt ? ` until ${liveState.endsAt}` : ""}.</p></LiveNotice> : null}
       {liveState.kind === "idle" && detailsAction === "in_session" ? <LiveNotice tone="success" title="Session in progress"><p>This private session is currently active.</p></LiveNotice> : null}
-      {liveState.kind === "idle" && detailsAction === "none" && sessionAction?.reason ? <LiveNotice tone="info" title="Session unavailable"><p>{sessionAction.reason}{sessionAction.opens_at ? ` Opens at ${sessionAction.opens_at}.` : ""}</p></LiveNotice> : null}
+      {liveState.kind === "idle" && detailsAction === "none" && sessionAction?.reason ? <LiveNotice tone="info" title={awaitingTutorAcceptance && role === "tutor" ? "Accept this booking to activate the sessions" : "Session unavailable"}><p>{awaitingTutorAcceptance && role === "tutor" ? "These session times are reserved, but they cannot be started until you accept this request." : sessionAction.reason}{sessionAction.opens_at ? ` Opens at ${sessionAction.opens_at}.` : ""}</p></LiveNotice> : null}
       {error ? <div className="mt-3 rounded-xl border border-[#f0d2ce] bg-[#fff7f5] px-3 py-2 text-xs text-[#9a4545]" role="alert"><p>{error}</p>{!schedule ? <button className="mt-2 inline-flex h-8 items-center gap-1.5 rounded-full border border-[#e5c7c3] px-3 font-semibold" onClick={() => { setLoading(true); setRefreshKey((current) => current + 1); }} type="button"><RotateCcw className="h-3 w-3" />Try again</button> : null}</div> : null}
     </section>
 
     <ResponsiveSheet ariaLabel="Booked sessions" onClose={() => setOpen(false)} open={open}>
       <div className="flex items-center justify-between border-b border-[#edf0f5] py-3">
-        <div><h2 className="text-base font-bold text-[#30364a]">Booked sessions</h2><p className="mt-0.5 text-xs text-[#858da0]">{total} scheduled in this booking</p></div>
+        <div><h2 className="text-base font-bold text-[#30364a]">Booked sessions</h2><p className="mt-0.5 text-xs text-[#858da0]">{total} session{total === 1 ? "" : "s"} in this booking</p></div>
         <button aria-label="Close booked sessions" className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[#70798e] hover:bg-[#f3f4f8]" onClick={() => setOpen(false)} type="button"><X className="h-4 w-4" /></button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto py-4">

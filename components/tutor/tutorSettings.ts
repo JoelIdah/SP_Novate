@@ -15,10 +15,10 @@ export type TutorAccount = {
 };
 
 export type TutorSubject = {
-  availability: Array<{ day: string }>;
   currency?: string;
   currency_code?: string;
   department: string;
+  days: string[];
   level: string;
   period: number;
   public_id?: string;
@@ -28,13 +28,21 @@ export type TutorSubject = {
 };
 
 export type TutorSubjectInput = {
-  days: string[];
   department: string;
+  days: string[];
   level: string;
   period: number;
   rate_hourly: number;
   session_type: string;
   subject: string;
+};
+
+export type TutorBookingRules = {
+  accept_deadline_hours?: number;
+  break_minutes: number;
+  day_end_hour: number;
+  day_start_hour: number;
+  max_hours_per_day: number;
 };
 
 export type TutorKyc = {
@@ -67,7 +75,25 @@ export async function updateTutorAccount(input: Record<string, unknown>) {
 }
 
 export async function getTutorSubjects(signal?: AbortSignal) {
-  return dataFrom(await requestJson("/api/tutor/settings/subjects", { signal }), "We couldn’t load your subjects. Please try again.") as TutorSubject[];
+  const data = dataFrom(await requestJson("/api/tutor/settings/subjects", { signal }), "We couldn’t load your subjects. Please try again.");
+  if (!Array.isArray(data)) throw new Error("We couldn’t load your subjects. Please try again.");
+
+  return data.filter(isRecord).map((subject) => {
+    const suppliedDays = Array.isArray(subject.days)
+      ? subject.days.filter((day): day is string => typeof day === "string")
+      : Array.isArray(subject.availability)
+        ? subject.availability
+          .filter(isRecord)
+          .map((item) => item.day)
+          .filter((day): day is string => typeof day === "string")
+        : [];
+    const days = [...new Set(suppliedDays.map((day) => day.trim().toLowerCase()).filter(Boolean))];
+    return { ...subject, days } as TutorSubject;
+  });
+}
+
+export async function getTutorBookingRules(signal?: AbortSignal) {
+  return dataFrom(await requestJson("/api/tutor/booking-rules", { signal }), "We couldn’t load the platform booking hours.") as TutorBookingRules;
 }
 
 export async function createTutorSubject(input: TutorSubjectInput) {

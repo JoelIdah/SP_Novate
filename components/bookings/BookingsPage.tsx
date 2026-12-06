@@ -244,7 +244,6 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
         setBookings(result.data);
         setBookingsTotalPages(result.total_pages);
       } catch {
-        // Keep the current bookings visible if a background refresh fails.
       } finally {
         refreshing = false;
       }

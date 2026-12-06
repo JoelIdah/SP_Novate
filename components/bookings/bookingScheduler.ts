@@ -4,6 +4,7 @@ import { isRecord, RequestError, requestJson } from "../auth/request";
 import type { PaymentOption } from "./bookings";
 
 export type BookingRules = {
+  accept_deadline_hours?: number;
   break_minutes: number;
   day_end_hour: number;
   day_start_hour: number;
@@ -59,13 +60,24 @@ export type AvailabilitySlot = {
   start: string;
 };
 
+export type AvailabilityWindow = {
+  from: string;
+  label: string;
+  max_minutes: number;
+  to: string;
+};
+
 export type DayAvailabilitySlots = {
   date: string;
   hours: number;
+  max_session_minutes?: number;
+  min_session_minutes?: number;
   remaining_hours: number;
   slots: AvailabilitySlot[];
   status: AvailabilityStatus;
+  step_minutes?: number;
   timezone: string;
+  windows?: AvailabilityWindow[];
 };
 
 export type SelectedBookingSession = {
@@ -163,6 +175,45 @@ function post(body: unknown): RequestInit {
   };
 }
 
+function timeToMinutes(value: string) {
+  const match = /^(\d{2}):(\d{2})$/.exec(value);
+  if (!match) return null;
+  const hour = Number(match[1]);
+  const minute = Number(match[2]);
+  if (hour > 23 || minute > 59) return null;
+  return hour * 60 + minute;
+}
+
+function minutesToTime(value: number) {
+  return `${String(Math.floor(value / 60)).padStart(2, "0")}:${String(value % 60).padStart(2, "0")}`;
+}
+
+function timeLabel(value: number) {
+  const hour = Math.floor(value / 60);
+  const minute = value % 60;
+  return `${hour % 12 || 12}:${String(minute).padStart(2, "0")} ${hour >= 12 ? "PM" : "AM"}`;
+}
+
+function slotsFromWindows(windows: unknown[], durationMinutes: number, stepMinutes: number) {
+  const slots: AvailabilitySlot[] = [];
+  for (const candidate of windows) {
+    if (!isRecord(candidate) || typeof candidate.from !== "string" || typeof candidate.to !== "string") continue;
+    const from = timeToMinutes(candidate.from);
+    const to = timeToMinutes(candidate.to);
+    const windowMaximum = typeof candidate.max_minutes === "number" ? candidate.max_minutes : to !== null && from !== null ? to - from : 0;
+    if (from === null || to === null || to <= from || durationMinutes > windowMaximum) continue;
+    for (let start = from; start + durationMinutes <= to; start += stepMinutes) {
+      const end = start + durationMinutes;
+      slots.push({
+        start: minutesToTime(start),
+        end: minutesToTime(end),
+        label: `${timeLabel(start)} - ${timeLabel(end)}`,
+      });
+    }
+  }
+  return slots;
+}
+
 function parseEstimate(payload: unknown): ScheduledBookingEstimate {
   const data = successData(payload, 200, "We couldn’t calculate this booking. Please try again.");
   if (!isRecord(data) || !isRecord(data.estimate) || !isRecord(data.summary) || !Array.isArray(data.sessions)) {
@@ -225,18 +276,43 @@ export async function getAvailabilitySlots(
   signal?: AbortSignal,
 ) {
   const params = query({ date: input.date, hours: input.hours, subject_id: input.subjectId });
-  return successData(
+  const data = successData(
     await requestJson(`/api/student/tutors/${encodeURIComponent(tutorId)}/availability/slots?${params}`, { signal }),
     200,
     "We couldn’t load the available times. Please try again.",
-  ) as DayAvailabilitySlots;
+  );
+  if (!isRecord(data)) {
+    throw new Error("The available-times response was incomplete. Please try another date.");
+  }
+  if (!Array.isArray(data.windows)) {
+    throw new Error("The available-times response was incomplete. Please try another date.");
+  }
+
+  const durationMinutes = input.hours * 60;
+  const stepMinutes = typeof data.step_minutes === "number" && data.step_minutes > 0 ? data.step_minutes : 30;
+  const minimumMinutes = typeof data.min_session_minutes === "number" ? data.min_session_minutes : 0;
+  const maximumMinutes = typeof data.max_session_minutes === "number" ? data.max_session_minutes : Number.POSITIVE_INFINITY;
+  return {
+    ...(data as unknown as Omit<DayAvailabilitySlots, "hours" | "slots">),
+    hours: input.hours,
+    slots: durationMinutes >= minimumMinutes && durationMinutes <= maximumMinutes
+      ? slotsFromWindows(data.windows, durationMinutes, stepMinutes)
+      : [],
+  };
 }
 
 export async function estimateScheduledBooking(tutorId: string, input: ScheduledBookingInput) {
-  return parseEstimate(await requestJson(
-    `/api/student/tutors/${encodeURIComponent(tutorId)}/booking/estimate`,
-    post(input),
-  ));
+  try {
+    return parseEstimate(await requestJson(
+      `/api/student/tutors/${encodeURIComponent(tutorId)}/booking/estimate`,
+      post(input),
+    ));
+  } catch (error) {
+    if (error instanceof RequestError && (error.status === 404 || error.status === 405)) {
+      throw new Error("Cost review is not available from the server yet. No booking was created and you have not been charged.");
+    }
+    throw error;
+  }
 }
 
 export async function createScheduledBooking(tutorId: string, input: ScheduledBookingInput) {

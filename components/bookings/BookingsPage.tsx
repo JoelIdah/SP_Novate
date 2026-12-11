@@ -21,6 +21,7 @@ import { StepTwoAddressConfirm } from "../signup/profile-setup/StepTwoAddressCon
 import { StepTwoLocationPrompt } from "../signup/profile-setup/StepTwoLocationPrompt";
 import { useTutorLocationSetup } from "../tutor/onboarding/useTutorLocationSetup";
 import { getBookings, type BookingListItem, type BookingStatus } from "./bookings";
+import { getPaymentStatus, type PaymentStatus } from "./bookingScheduler";
 import {
   getCategories,
   getTutors,
@@ -43,6 +44,7 @@ type TutorCard = {
 };
 
 type BookingView = "explore" | "manage";
+type PaymentConfirmation = { reference: string; status: PaymentStatus | "checking" | "missing" | "error" };
 
 function bookingStatusColor(status: BookingStatus) {
   if (status === "completed") return "bg-[#36a269]";
@@ -108,14 +110,57 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
   const [draftRating, setDraftRating] = useState("");
   const [bookingDate, setBookingDate] = useState("");
   const [selectedStatus, setSelectedStatus] = useState<BookingStatus | "">("");
+  const [paymentConfirmation, setPaymentConfirmation] = useState<PaymentConfirmation | null>(null);
 
   useEffect(() => {
     if (notice !== "booking_submitted") return;
     notify({
       message: "We’ll send the request to the tutor after your payment is confirmed. You can follow its progress here.",
       title: "Payment submitted",
-      tone: "success",
+      tone: "info",
     });
+  }, [notice, notify]);
+
+  useEffect(() => {
+    if (notice !== "booking_submitted") return;
+    const params = new URLSearchParams(window.location.search);
+    const callbackReference = params.get("reference")?.trim() || params.get("trxref")?.trim();
+    const storedReference = window.sessionStorage.getItem("spnovate_pending_booking_payment_reference")?.trim();
+    const reference = callbackReference || storedReference || "";
+    if (!reference) {
+      setPaymentConfirmation({ reference: "", status: "missing" });
+      return;
+    }
+
+    const controller = new AbortController();
+    setPaymentConfirmation({ reference, status: "checking" });
+
+    const checkPayment = async () => {
+      try {
+        const payment = await getPaymentStatus(reference, controller.signal);
+        if (controller.signal.aborted) return;
+        setPaymentConfirmation({ reference, status: payment.status });
+        if (payment.status === "success") {
+          window.sessionStorage.removeItem("spnovate_pending_booking_payment_reference");
+          setBookingsRefreshKey((current) => current + 1);
+          notify({
+            message: "Your payment is confirmed and the tutor can now review the booking.",
+            title: "Payment confirmed",
+            tone: "success",
+          });
+          return;
+        }
+        if (payment.status === "failed") {
+          window.sessionStorage.removeItem("spnovate_pending_booking_payment_reference");
+        }
+      } catch {
+        if (controller.signal.aborted) return;
+        setPaymentConfirmation({ reference, status: "error" });
+      }
+    };
+
+    void checkPayment();
+    return () => controller.abort();
   }, [notice, notify]);
 
   useEffect(() => {
@@ -386,6 +431,8 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
           </button>
         </div>
 
+        {paymentConfirmation ? <PaymentConfirmationNotice confirmation={paymentConfirmation} /> : null}
+
         {view === "explore" ? (
           <div>
             <h1 className="text-[1.12em] font-semibold text-[#2f3547]">Explore qualified tutors to help you achieve your learning goals.</h1>
@@ -655,6 +702,25 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
       {locationModalOpen ? <LocationRequiredModal onClose={() => setLocationModalOpen(false)} onSaved={() => { setLocationModalOpen(false); setLocationRequired(false); setTutorsPage(1); setTutorsRefreshKey((current) => current + 1); }} /> : null}
     </>
   );
+}
+
+function PaymentConfirmationNotice({ confirmation }: { confirmation: PaymentConfirmation }) {
+  if (confirmation.status === "success") {
+    return <Notice className="text-xs" tone="success">Payment confirmed. Your booking is ready for the tutor to review.</Notice>;
+  }
+  if (confirmation.status === "failed") {
+    return <Notice className="text-xs" role="alert" tone="error">Payment failed. The booking cannot be sent to the tutor.</Notice>;
+  }
+  if (confirmation.status === "missing") {
+    return <Notice className="text-xs" role="alert">Payment status could not be checked because the checkout did not return a payment reference.</Notice>;
+  }
+  if (confirmation.status === "error") {
+    return <Notice className="text-xs" role="alert">We couldnâ€™t check this payment. Reference: {confirmation.reference}</Notice>;
+  }
+  if (confirmation.status === "pending") {
+    return <Notice className="text-xs">Payment is still awaiting webhook confirmation. Reference: {confirmation.reference}</Notice>;
+  }
+  return <Notice className="text-xs" tone="info">Confirming payment with the serverâ€¦ Reference: {confirmation.reference}</Notice>;
 }
 
 function LocationRequiredModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {

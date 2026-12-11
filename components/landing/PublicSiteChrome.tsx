@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { ChevronDown } from "lucide-react";
 import { PRIVACY_POLICY_HREF, TERMS_OF_USE_HREF } from "@/config/legalLinks";
 import { NewsletterSignup } from "@/components/landing/NewsletterSignup";
 import { PublicMobileNav } from "@/components/landing/PublicMobileNav";
@@ -9,6 +10,45 @@ const socialIcons = [
   { label: "Instagram", src: "/icons/social/instagram.svg", href: "https://www.instagram.com/spnovate?bqrl=c3ViejlxaXliYmlh&utm_source=qr" },
   { label: "X / Twitter", src: "/icons/social/x.svg", href: "https://x.com/spnovateltd?s=11&t=hMWl7xLEeF-ZK_riRtcqbA" },
   { label: "LinkedIn", src: "/icons/social/linkedin.svg", href: "https://www.linkedin.com/company/spnovate-limited/" },
+];
+
+const footerLinkGroups = [
+  {
+    title: "Quick links",
+    links: [
+      { label: "Features", href: "/features" },
+      { label: "Pricing", href: "/pricing" },
+      { label: "About us", href: "/about" },
+      { label: "FAQs", href: "/faqs" },
+      { label: "Contact", href: "/contact" },
+    ],
+  },
+  {
+    title: "For students",
+    links: [
+      { label: "Explore tutors", href: "/signup" },
+      { label: "Book a session", href: "/signup" },
+      { label: "Manage bookings", href: "/login" },
+      { label: "Resources", href: "/login" },
+    ],
+  },
+  {
+    title: "For tutors",
+    links: [
+      { label: "Set up subjects", href: "/signup" },
+      { label: "Booking requests", href: "/login" },
+      { label: "Share resources", href: "/login" },
+      { label: "Get paid", href: "/login" },
+    ],
+  },
+  {
+    title: "SP Products",
+    links: [
+      { label: "SP Hub", href: "/" },
+      { label: "SP Events", href: "/coming-soon" },
+      { label: "SP Meet", href: "/coming-soon" },
+    ],
+  },
 ];
 
 export function PublicBrand() {
@@ -37,6 +77,7 @@ export function PublicFooter() {
       <div className="landing-footer-brand" data-reveal="up">
         <PublicBrand/>
         <p>Connecting students with verified tutors for online and in-person lessons. Find, book, learn and pay in one place.</p>
+        <Link className="landing-footer-contact" href="/contact">Contact us</Link>
         <div className="landing-footer-socials" aria-label="SP Novate social channels">
           {socialIcons.map(icon => <a href={icon.href} aria-label={icon.label} target="_blank" rel="noreferrer" key={icon.label}><Image src={icon.src} width={14} height={14} alt="" loading="eager" unoptimized /></a>)}
         </div>
@@ -50,10 +91,13 @@ export function PublicFooter() {
           </div>
         </div>
         <nav className="landing-footer-links" aria-label="Footer navigation" data-reveal="up">
-          <div><b>Quick links</b><Link href="/features">Features</Link><Link href="/pricing">Pricing</Link><Link href="/about">About us</Link><Link href="/faqs">FAQs</Link><Link href="/contact">Contact</Link></div>
-          <div><b>For students</b><Link href="/signup">Explore tutors</Link><Link href="/signup">Book a session</Link><Link href="/login">Manage bookings</Link><Link href="/login">Resources</Link></div>
-          <div><b>For tutors</b><Link href="/signup">Set up subjects</Link><Link href="/login">Booking requests</Link><Link href="/login">Share resources</Link><Link href="/login">Get paid</Link></div>
-          <div><b>SP Products</b><Link href="/">SP Hub</Link><Link href="/coming-soon">SP Events</Link><Link href="/coming-soon">SP Meet</Link></div>
+          {footerLinkGroups.map((group) => <div key={group.title}><b>{group.title}</b>{group.links.map((link) => <Link href={link.href} key={link.label}>{link.label}</Link>)}</div>)}
+        </nav>
+        <nav className="landing-footer-links-mobile" aria-label="Footer navigation" data-reveal="up">
+          {footerLinkGroups.map((group) => <details key={group.title}>
+            <summary><span>{group.title}</span><ChevronDown aria-hidden="true" size={17}/></summary>
+            <div>{group.links.map((link) => <Link href={link.href} key={link.label}>{link.label}</Link>)}</div>
+          </details>)}
         </nav>
       </div>
     </div>

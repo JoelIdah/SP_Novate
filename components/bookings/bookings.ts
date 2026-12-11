@@ -76,11 +76,13 @@ export type BookingDetails = {
     availability: string[];
     currency?: string;
     department: string;
-    hours_per_day: number;
+    hours_per_day?: number;
     number_of_weeks: number;
     payment_option: PaymentOption;
     period: string;
     session_type: string;
+    total_hours?: number;
+    total_sessions?: number;
     tutor_fee: number;
   };
   timeline: Array<{ date: string; label: string; reached: boolean; time: string }>;
@@ -136,7 +138,7 @@ export async function estimateBooking(tutorId: string, input: BookingInput) {
 }
 
 export async function createBooking(tutorId: string, input: BookingInput) {
-  const callbackUrl = `${window.location.origin}/students/bookings?view=manage&notice=booking_submitted`;
+  const callbackUrl = `${window.location.origin}/students/bookings/payment-return`;
   return dataFrom(
     await requestJson(`/api/student/tutors/${encodeURIComponent(tutorId)}/booking`, jsonPost({ ...input, callback_url: callbackUrl })),
     201,

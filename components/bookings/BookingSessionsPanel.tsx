@@ -59,6 +59,26 @@ function sessionLabel(session: BookingSession) {
   return session.label || session.status;
 }
 
+function formatDateTime(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+
+  return new Intl.DateTimeFormat(undefined, {
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    month: "long",
+    year: "numeric",
+  }).format(date);
+}
+
+function sessionAvailabilityMessage(reason: string, opensAt?: string) {
+  const trimmedReason = reason.trim().replace(/[.]+$/, "");
+  const sentence = `${trimmedReason.charAt(0).toUpperCase()}${trimmedReason.slice(1)}.`;
+
+  return opensAt ? `${sentence} Available ${formatDateTime(opensAt)}.` : sentence;
+}
+
 export function BookingSessionsPanel({
   bookingId,
   nextSession: detailsNextSession,
@@ -229,9 +249,9 @@ export function BookingSessionsPanel({
       {liveState.kind === "waiting" ? <LiveNotice tone="info" title="Waiting for the other participant"><p>We’ll continue automatically when they join. The request expires in about {Math.max(1, Math.ceil(liveState.expiresIn / 60))} minutes.</p></LiveNotice> : null}
       {liveState.kind === "idle" && detailsAction === "waiting" ? <LiveNotice tone="info" title="Waiting for the other participant"><p>The request expires in about {Math.max(1, Math.ceil((sessionAction?.expires_in_seconds ?? 300) / 60))} minutes.</p></LiveNotice> : null}
       {liveState.kind === "requesting" || liveState.kind === "payment" ? <LiveNotice tone="info" title={liveState.kind === "payment" ? "Confirming payment" : "Starting your session"}><p>{liveState.kind === "payment" ? "Your session will continue automatically when payment is confirmed." : "Please wait while we prepare the session."}</p></LiveNotice> : null}
-      {liveState.kind === "active" ? <LiveNotice tone="success" title="Session in progress"><p>Your {liveState.sessionType} session is active{liveState.endsAt ? ` until ${liveState.endsAt}` : ""}.</p></LiveNotice> : null}
+      {liveState.kind === "active" ? <LiveNotice tone="success" title="Session in progress"><p>Your {liveState.sessionType} session is active{liveState.endsAt ? ` until ${formatDateTime(liveState.endsAt)}` : ""}.</p></LiveNotice> : null}
       {liveState.kind === "idle" && detailsAction === "in_session" ? <LiveNotice tone="success" title="Session in progress"><p>This private session is currently active.</p></LiveNotice> : null}
-      {liveState.kind === "idle" && detailsAction === "none" && sessionAction?.reason ? <LiveNotice tone="info" title={awaitingTutorAcceptance && role === "tutor" ? "Accept this booking to activate the sessions" : "Session unavailable"}><p>{awaitingTutorAcceptance && role === "tutor" ? "These session times are reserved, but they cannot be started until you accept this request." : sessionAction.reason}{sessionAction.opens_at ? ` Opens at ${sessionAction.opens_at}.` : ""}</p></LiveNotice> : null}
+      {liveState.kind === "idle" && detailsAction === "none" && sessionAction?.reason ? <LiveNotice tone="info" title={awaitingTutorAcceptance && role === "tutor" ? "Accept this booking to activate the sessions" : "Session unavailable"}><p>{awaitingTutorAcceptance && role === "tutor" ? "These session times are reserved, but they cannot be started until you accept this request." : sessionAvailabilityMessage(sessionAction.reason, sessionAction.opens_at)}</p></LiveNotice> : null}
       {error ? <div className="mt-3 rounded-xl border border-[#f0d2ce] bg-[#fff7f5] px-3 py-2 text-xs text-[#9a4545]" role="alert"><p>{error}</p>{!schedule ? <button className="mt-2 inline-flex h-8 items-center gap-1.5 rounded-full border border-[#e5c7c3] px-3 font-semibold" onClick={() => { setLoading(true); setRefreshKey((current) => current + 1); }} type="button"><RotateCcw className="h-3 w-3" />Try again</button> : null}</div> : null}
     </section>
 

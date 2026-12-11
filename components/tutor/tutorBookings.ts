@@ -48,15 +48,19 @@ export type TutorBookingDetails = {
     availability: string[];
     currency?: string;
     department: string;
-    hours_per_day: number;
+    hours_per_day?: number;
     number_of_weeks: number;
     payment_option: string;
     period: string;
     session_type: string;
+    total_hours?: number;
+    total_sessions?: number;
     tutor_fee: number;
   };
   timeline: Array<{ date?: string; label: string; reached: boolean; time?: string }>;
 };
+
+const inFlightBookingDetails = new Map<string, Promise<TutorBookingDetails>>();
 
 function responseData(payload: unknown, errorMessage: string) {
   if (!isRecord(payload) || payload.status !== "success" || payload.code !== 200 || !("data" in payload)) {
@@ -72,8 +76,23 @@ export async function getTutorBookings(query: { date?: string; page: number; pag
   return responseData(await requestJson(`/api/tutor/bookings?${params}`, { signal }), "We couldn’t load your booking requests. Please try again.") as TutorBookingPage;
 }
 
-export async function getTutorBooking(bookingId: string, signal?: AbortSignal) {
-  return responseData(await requestJson(`/api/tutor/bookings/${encodeURIComponent(bookingId)}`, { signal }), "We couldn’t load this booking. Please try again.") as TutorBookingDetails;
+export function getTutorBooking(bookingId: string, signal?: AbortSignal) {
+  const load = async () => responseData(
+    await requestJson(`/api/tutor/bookings/${encodeURIComponent(bookingId)}`, { signal }),
+    "We couldn’t load this booking. Please try again.",
+  ) as TutorBookingDetails;
+
+  if (signal) return load();
+
+  const existing = inFlightBookingDetails.get(bookingId);
+  if (existing) return existing;
+
+  const request = load();
+  inFlightBookingDetails.set(bookingId, request);
+  void request.finally(() => {
+    if (inFlightBookingDetails.get(bookingId) === request) inFlightBookingDetails.delete(bookingId);
+  }).catch(() => undefined);
+  return request;
 }
 
 export async function acceptTutorBooking(bookingId: string) {

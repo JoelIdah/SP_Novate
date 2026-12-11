@@ -156,6 +156,16 @@ export type CreatedScheduledBooking = {
   used_saved_payment_method?: boolean;
 };
 
+export type PaymentStatus = "pending" | "success" | "failed";
+
+export type PaymentStatusResult = {
+  paid_at: string | null;
+  provider: string;
+  reference: string;
+  status: PaymentStatus;
+  type: string;
+};
+
 function successData(payload: unknown, expectedCode: number, message: string) {
   if (!isRecord(payload) || payload.status !== "success" || payload.code !== expectedCode || !("data" in payload)) {
     throw new Error(message);
@@ -316,7 +326,7 @@ export async function estimateScheduledBooking(tutorId: string, input: Scheduled
 }
 
 export async function createScheduledBooking(tutorId: string, input: ScheduledBookingInput) {
-  const callbackUrl = `${window.location.origin}/students/bookings?view=manage&notice=booking_submitted`;
+  const callbackUrl = `${window.location.origin}/students/bookings/payment-return`;
   try {
     return successData(
       await requestJson(
@@ -342,4 +352,28 @@ export async function createScheduledBooking(tutorId: string, input: ScheduledBo
     }
     throw error;
   }
+}
+
+export async function getPaymentStatus(reference: string, signal?: AbortSignal) {
+  const payload = await requestJson(
+    `/api/payments/status/${encodeURIComponent(reference)}`,
+    { signal },
+  );
+  const successfulEnvelope = isRecord(payload) && (
+    payload.success === true ||
+    (payload.status === "success" && payload.code === 200)
+  );
+  if (!successfulEnvelope || !isRecord(payload.data)) {
+    throw new Error("We couldnâ€™t check the payment status. Please try again.");
+  }
+  const data = payload.data;
+  if (
+    typeof data.reference !== "string" ||
+    typeof data.provider !== "string" ||
+    typeof data.type !== "string" ||
+    !["pending", "success", "failed"].includes(String(data.status))
+  ) {
+    throw new Error("The payment status response was incomplete. Please try again.");
+  }
+  return data as PaymentStatusResult;
 }

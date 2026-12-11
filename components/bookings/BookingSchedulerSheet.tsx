@@ -256,6 +256,9 @@ export function BookingSchedulerSheet({ initialSubjectIndex, onClose, open, prof
         sessions,
         subject: subject.subject,
       });
+      if (result.payment_reference?.trim()) {
+        window.sessionStorage.setItem("spnovate_pending_booking_payment_reference", result.payment_reference.trim());
+      }
       if (result.checkout_url.trim()) {
         const checkout = new URL(result.checkout_url);
         if (!["https:", "http:"].includes(checkout.protocol)) throw new Error("The secure payment link is invalid. Please try again.");

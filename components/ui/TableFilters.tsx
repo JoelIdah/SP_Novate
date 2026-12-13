@@ -3,12 +3,22 @@
 import { useEffect, useRef, useState } from "react";
 import { CalendarDays, Check, ChevronDown } from "lucide-react";
 
+type ChoiceOption = string | { label: string; value: string };
+
 type ChoiceFilter = {
   label: string;
   value: string;
-  options: readonly string[];
+  options: readonly ChoiceOption[];
   onChange: (value: string) => void;
 };
+
+function optionValue(option: ChoiceOption) {
+  return typeof option === "string" ? option : option.value;
+}
+
+function optionLabel(option: ChoiceOption) {
+  return typeof option === "string" ? option : option.label;
+}
 
 type TableFiltersProps = {
   date?: string;
@@ -84,6 +94,7 @@ export function TableFilters({
 
       {filters.map((filter) => {
         const key = `choice-${filter.label}`;
+        const selectedLabel = filter.options.find((option) => optionValue(option) === filter.value);
         return (
           <div className="relative" key={filter.label}>
             <button
@@ -92,24 +103,28 @@ export function TableFilters({
               onClick={() => toggle(key)}
               type="button"
             >
-              <span>{filter.label}: <span className="text-[#303755]">{filter.value}</span></span>
+              <span>{filter.label}: <span className="text-[#303755]">{selectedLabel ? optionLabel(selectedLabel) : filter.value}</span></span>
               <ChevronDown className={`h-3.5 w-3.5 transition-transform ${openFilter === key ? "rotate-180" : ""}`} />
             </button>
 
             {openFilter === key ? (
               <div className="absolute left-0 top-[calc(100%+0.45rem)] z-30 min-w-[13rem] rounded-xl border border-ui-border bg-white p-2 shadow-[var(--ui-shadow-overlay)]">
-                {filter.options.map((option) => (
+                {filter.options.map((option) => {
+                  const value = optionValue(option);
+                  const label = optionLabel(option);
+                  return (
                   <button
-                    aria-pressed={filter.value === option}
-                    className={`flex min-h-10 w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium ${filter.value === option ? "bg-brand-primary-soft text-brand-accent" : "text-ui-body hover:bg-[#f7f8fb]"}`}
-                    key={option}
-                    onClick={() => { filter.onChange(option); setOpenFilter(null); }}
+                    aria-pressed={filter.value === value}
+                    className={`flex min-h-10 w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium ${filter.value === value ? "bg-brand-primary-soft text-brand-accent" : "text-ui-body hover:bg-[#f7f8fb]"}`}
+                    key={value}
+                    onClick={() => { filter.onChange(value); setOpenFilter(null); }}
                     type="button"
                   >
-                    {option}
-                    {filter.value === option ? <Check className="h-4 w-4" /> : null}
+                    {label}
+                    {filter.value === value ? <Check className="h-4 w-4" /> : null}
                   </button>
-                ))}
+                  );
+                })}
               </div>
             ) : null}
           </div>

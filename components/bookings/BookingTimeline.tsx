@@ -30,12 +30,16 @@ function presentation(label: string): { description: string; Icon: LucideIcon } 
     return { description: "Request approved by the tutor", Icon: ClipboardCheck };
   }
   if (normalized.includes("review")) {
-    return { description: "Tutor is reviewing the request", Icon: ClipboardCheck };
+    return { description: "The tutor opened the booking request", Icon: ClipboardCheck };
   }
   if (normalized.includes("placed") || normalized.includes("pending")) {
     return { description: "Request sent to the tutor", Icon: Hourglass };
   }
   return { description: "Booking progress updated", Icon: CheckCircle2 };
+}
+
+function timelineLabel(label: string) {
+  return label.toLowerCase().includes("review") ? "Tutor viewed request" : label;
 }
 
 export function BookingTimeline({ steps }: { steps: BookingTimelineStep[] }) {
@@ -60,7 +64,7 @@ export function BookingTimeline({ steps }: { steps: BookingTimelineStep[] }) {
                   {!last ? <span className={`absolute -bottom-8 left-1/2 top-8 -translate-x-1/2 border-l-2 border-dashed ${step.reached ? "border-[#6c67f2]" : "border-[#dfe3eb]"}`} /> : null}
                 </div>
                 <div className="min-w-0 pt-0.5">
-                  <p className={`text-sm font-semibold ${step.reached ? "text-[#4946cf]" : "text-[#626978]"}`}>{step.label}</p>
+                  <p className={`text-sm font-semibold ${step.reached ? "text-[#4946cf]" : "text-[#626978]"}`}>{timelineLabel(step.label)}</p>
                   <p className="mt-0.5 text-[0.7rem] leading-4 text-[#8a91a0]">{description}</p>
                 </div>
                 <time className="col-start-2 mt-1 text-xs text-[#7e8594] sm:col-start-auto sm:mt-1" dateTime={date || undefined}>{date || "–"}</time>

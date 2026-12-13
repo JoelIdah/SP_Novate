@@ -21,6 +21,7 @@ import { StepTwoAddressConfirm } from "../signup/profile-setup/StepTwoAddressCon
 import { StepTwoLocationPrompt } from "../signup/profile-setup/StepTwoLocationPrompt";
 import { useTutorLocationSetup } from "../tutor/onboarding/useTutorLocationSetup";
 import { getBookings, type BookingListItem, type BookingStatus } from "./bookings";
+import { bookingStatusLabel, shortLocation } from "./bookingPresentation";
 import { getPaymentStatus, type PaymentStatus } from "./bookingScheduler";
 import {
   getCategories,
@@ -37,10 +38,11 @@ type TutorCard = {
   title: string;
   rating: string;
   ratingCount: number;
-  distance?: string;
   subjects: string[];
   profilePhoto: string;
   initials: string;
+  location: string;
+  fullAddress: string;
 };
 
 type BookingView = "explore" | "manage";
@@ -67,10 +69,11 @@ function mapTutor(item: TutorSearchResult): TutorCard {
     title: titleParts.join(" - "),
     rating: item.average_rating.toFixed(1),
     ratingCount: item.rating_count,
-    distance: typeof item.distance_km === "number" ? `${item.distance_km.toLocaleString(undefined, { maximumFractionDigits: 1 })} km` : undefined,
     subjects: item.subjects.map((entry) => entry.subject),
     profilePhoto: item.profile_photo.trim(),
     initials: nameParts.slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join(""),
+    location: shortLocation(item.address),
+    fullAddress: item.address?.trim() ?? "",
   };
 }
 
@@ -80,6 +83,7 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
   const [view, setView] = useState<BookingView>(initialView);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [tutorQuery, setTutorQuery] = useState("");
+  const [locationQuery, setLocationQuery] = useState("");
   const [debouncedTutorQuery, setDebouncedTutorQuery] = useState("");
   const [tutorCards, setTutorCards] = useState<TutorCard[]>([]);
   const [tutorsLoading, setTutorsLoading] = useState(true);
@@ -114,28 +118,19 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
 
   useEffect(() => {
     if (notice !== "booking_submitted") return;
-    notify({
-      message: "We’ll send the request to the tutor after your payment is confirmed. You can follow its progress here.",
-      title: "Payment submitted",
-      tone: "info",
-    });
-  }, [notice, notify]);
-
-  useEffect(() => {
-    if (notice !== "booking_submitted") return;
     const params = new URLSearchParams(window.location.search);
     const callbackReference = params.get("reference")?.trim() || params.get("trxref")?.trim();
     const storedReference = window.sessionStorage.getItem("spnovate_pending_booking_payment_reference")?.trim();
     const reference = callbackReference || storedReference || "";
     if (!reference) {
-      setPaymentConfirmation({ reference: "", status: "missing" });
-      return;
+      const timer = window.setTimeout(() => setPaymentConfirmation({ reference: "", status: "missing" }), 0);
+      return () => window.clearTimeout(timer);
     }
 
     const controller = new AbortController();
-    setPaymentConfirmation({ reference, status: "checking" });
 
     const checkPayment = async () => {
+      setPaymentConfirmation({ reference, status: "checking" });
       try {
         const payment = await getPaymentStatus(reference, controller.signal);
         if (controller.signal.aborted) return;
@@ -143,11 +138,18 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
         if (payment.status === "success") {
           window.sessionStorage.removeItem("spnovate_pending_booking_payment_reference");
           setBookingsRefreshKey((current) => current + 1);
-          notify({
-            message: "Your payment is confirmed and the tutor can now review the booking.",
-            title: "Payment confirmed",
-            tone: "success",
-          });
+          const notificationKey = `spnovate_payment_notified_${reference}`;
+          if (!window.sessionStorage.getItem(notificationKey)) {
+            window.sessionStorage.setItem(notificationKey, "1");
+            notify({
+              message: "Your payment is confirmed and the tutor can now review the booking.",
+              title: "Payment confirmed",
+              tone: "success",
+            });
+          }
+          const cleanUrl = new URL(window.location.href);
+          ["notice", "reference", "trxref", "type"].forEach((key) => cleanUrl.searchParams.delete(key));
+          window.history.replaceState(window.history.state, "", cleanUrl);
           return;
         }
         if (payment.status === "failed") {
@@ -159,8 +161,11 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
       }
     };
 
-    void checkPayment();
-    return () => controller.abort();
+    const timer = window.setTimeout(() => void checkPayment(), 0);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
   }, [notice, notify]);
 
   useEffect(() => {
@@ -294,13 +299,11 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
       }
     };
 
-    const timer = window.setInterval(() => void refreshBookings(), 15_000);
-    const refreshWhenVisible = () => { if (document.visibilityState === "visible") void refreshBookings(); };
-    document.addEventListener("visibilitychange", refreshWhenVisible);
+    const refreshOnFocus = () => void refreshBookings();
+    window.addEventListener("focus", refreshOnFocus);
     return () => {
       disposed = true;
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", refreshWhenVisible);
+      window.removeEventListener("focus", refreshOnFocus);
     };
   }, [bookingDate, bookingsPage, selectedStatus, view]);
 
@@ -326,10 +329,20 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
     [subject, category, days, rating]
   );
   const hasBookingFilters = Boolean(bookingDate || selectedStatus);
-  const bookingStatusOptions = useMemo(
-    () => ["All", ...new Set([...(selectedStatus ? [selectedStatus] : []), ...bookings.map((booking) => booking.status).filter(Boolean)])],
-    [bookings, selectedStatus],
-  );
+  const bookingStatusOptions = [
+    { label: "All bookings", value: "All" },
+    { label: "Pending", value: "pending" },
+    { label: "Requests in progress", value: "awaiting_approval" },
+    { label: "In progress", value: "ongoing" },
+    { label: "Completed", value: "completed" },
+    { label: "Declined", value: "rejected" },
+    { label: "Cancelled", value: "cancelled" },
+  ];
+  const visibleTutorCards = useMemo(() => {
+    const query = locationQuery.trim().toLocaleLowerCase();
+    if (!query) return tutorCards;
+    return tutorCards.filter((tutor) => tutor.fullAddress.toLocaleLowerCase().includes(query));
+  }, [locationQuery, tutorCards]);
   const clearSearch = () => {
     setTutorQuery("");
     setDebouncedTutorQuery("");
@@ -472,17 +485,11 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
 
         {view === "explore" ? (
           <div className="pb-[0.2em]">
-          <div className="flex items-center justify-between gap-[0.8em] border-b border-[#e8ecf5] pb-[0.7em]">
+          <div className="flex flex-col gap-[0.8em] border-b border-[#e8ecf5] pb-[0.7em] sm:flex-row sm:items-center sm:justify-between">
             <h2 className="text-[1.02em] font-semibold text-[#3f4670]">Our tutors</h2>
-            <div className="relative w-full max-w-[17em]">
-              <Search className="pointer-events-none absolute left-[0.9em] top-1/2 h-[1em] w-[1em] -translate-y-1/2 text-[#9aa1b4]" />
-              <input
-                className="h-[2.35em] w-full rounded-full border border-[#dfe4ee] bg-[#fbfcff] pl-[2.4em] pr-[0.9em] text-[0.74em] text-[#4a5265] placeholder:text-[#b1b7c6]"
-                placeholder="Search for tutors"
-                type="search"
-                onChange={(event) => handleTutorQueryChange(event.target.value)}
-                value={tutorQuery}
-              />
+            <div className="grid w-full gap-2 sm:max-w-[34em] sm:grid-cols-2">
+              <label className="relative block"><span className="sr-only">Search tutor name</span><Search className="pointer-events-none absolute left-[0.9em] top-1/2 h-[1em] w-[1em] -translate-y-1/2 text-[#9aa1b4]" /><input className="h-10 w-full rounded-full border border-[#dfe4ee] bg-[#fbfcff] pl-[2.4em] pr-[0.9em] text-[0.74em] text-[#4a5265] placeholder:text-[#9098aa]" placeholder="Tutor name" type="search" onChange={(event) => handleTutorQueryChange(event.target.value)} value={tutorQuery} /></label>
+              <label className="relative block"><span className="sr-only">Filter tutors by location</span><MapPin className="pointer-events-none absolute left-[0.9em] top-1/2 h-[1em] w-[1em] -translate-y-1/2 text-[#9aa1b4]" /><input className="h-10 w-full rounded-full border border-[#dfe4ee] bg-[#fbfcff] pl-[2.4em] pr-[0.9em] text-[0.74em] text-[#4a5265] placeholder:text-[#9098aa]" placeholder="State or country" type="search" onChange={(event) => setLocationQuery(event.target.value)} value={locationQuery} /></label>
             </div>
           </div>
           </div>
@@ -494,7 +501,7 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
           {locationRequired ? <div className="col-span-full flex flex-col items-start gap-4 rounded-2xl border border-[#dfe3f5] bg-[linear-gradient(135deg,#f8f9ff_0%,#f1f3ff_100%)] px-5 py-6 sm:flex-row sm:items-center sm:justify-between" role="status"><div className="flex items-start gap-3"><span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-[#514bc8] shadow-sm"><LocateFixed className="h-5 w-5" /></span><div><h3 className="text-sm font-semibold text-[#30375a]">Set your location to find tutors near you</h3><p className="mt-1 max-w-xl text-xs leading-relaxed text-[#757e96]">Use your current location or search for an address to see accurate tutor distances.</p></div></div><button className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-[#232066] px-5 text-sm font-semibold text-white hover:bg-[#1c175f] sm:w-auto" onClick={() => setLocationModalOpen(true)} type="button"><MapPin className="h-4 w-4" />Set location</button></div> : null}
           {tutorsError ? <ErrorState className="col-span-full" message="We couldn’t show tutors matching your current search." onRetry={() => setTutorsRefreshKey((current) => current + 1)} retrying={tutorsLoading} title="Tutors couldn’t load" /> : null}
       {tutorsLoading && !locationRequired && !serviceUnavailable && tutorCards.length === 0 ? Array.from({ length: 4 }, (_, index) => <TutorCardSkeleton key={`tutor-skeleton-${index}`} />) : null}
-          {tutorCards.map((tutor) => (
+          {visibleTutorCards.map((tutor) => (
             <article
               key={tutor.publicId}
               className="min-h-[10.5em] rounded-2xl border border-[#e8ecf3] bg-[#f6f8fc] p-[1em]"
@@ -532,7 +539,7 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
                           ))}
                         </div>
 
-                        {tutor.distance ? <div className="mt-[0.45em] inline-flex items-center gap-[0.4em] text-[0.7em] text-[#7b8197]"><MapPin className="h-[0.95em] w-[0.95em] text-[#6f6dd5]" /><span className="font-semibold text-[#4f566b]">Approx. {tutor.distance}</span><span>from you</span></div> : null}
+                        {tutor.location ? <div className="mt-[0.45em] inline-flex items-center gap-[0.4em] text-[0.7em] text-[#7b8197]"><MapPin className="h-[0.95em] w-[0.95em] text-[#6f6dd5]" /><span className="font-semibold text-[#4f566b]">{tutor.location}</span></div> : null}
                       </div>
 
                       <span className="inline-flex items-center gap-1 text-[0.7em] font-semibold text-[#4f46e5]">
@@ -555,7 +562,7 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
               </div>
             </article>
           ))}
-          {!tutorsLoading && !tutorsError && !serviceUnavailable && tutorCards.length === 0 ? <p className="col-span-full rounded-2xl border border-dashed border-[#d9deea] bg-[#fafbfe] px-4 py-10 text-center text-sm text-[#747d92]">{debouncedTutorQuery ? "No tutors match that name." : "No tutors match the selected filters."}</p> : null}
+          {!tutorsLoading && !tutorsError && !serviceUnavailable && visibleTutorCards.length === 0 ? <div className="col-span-full rounded-2xl border border-dashed border-[#d9deea] bg-[#fafbfe] px-4 py-10 text-center"><p className="text-sm font-semibold text-[#50586d]">No matching tutors</p><p className="mt-1 text-xs text-[#7b8499]">{locationQuery ? "Try a broader state or country. Location search checks the tutors currently loaded." : debouncedTutorQuery ? "Try another tutor name." : "Try clearing one or more filters."}</p>{locationQuery ? <button className="mt-4 min-h-9 rounded-full border border-[#d4d8e8] bg-white px-4 text-xs font-semibold text-[#5552bd]" onClick={() => setLocationQuery("")} type="button">Clear location</button> : null}</div> : null}
           {tutorsLoading && tutorCards.length > 0 ? <p className="col-span-full flex items-center justify-center gap-2 py-3 text-xs text-[#8a93a7]" role="status"><span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#d6daf0] border-t-[#4d43d7]" />Loading more tutors</p> : null}
           <InfiniteScrollTrigger className="col-span-full" enabled={!tutorsLoading && tutorsPage < tutorsTotalPages} onVisible={() => setTutorsPage((current) => current + 1)} />
           </div>
@@ -603,7 +610,7 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
                         <td className="px-3 py-2.5">
                           <span className="inline-flex items-center gap-1">
                             <span className={`h-1.5 w-1.5 rounded-full ${bookingStatusColor(row.status)}`} />
-                            {row.status}
+                            {bookingStatusLabel(row.status)}
                           </span>
                         </td>
                         <td className="px-3 py-2.5 text-right">
@@ -636,7 +643,7 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
                     <div className="flex shrink-0 items-center gap-1.5">
                       <span className="inline-flex items-center gap-1 text-[0.66em] text-[#5f667b]">
                         <span className={`h-1.5 w-1.5 rounded-full ${bookingStatusColor(row.status)}`} />
-                        {row.status}
+                        {bookingStatusLabel(row.status)}
                       </span>
                       <span className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[#6f768c]" aria-hidden>
                         <EllipsisVertical className="h-3.5 w-3.5" />
@@ -706,7 +713,7 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
 
 function PaymentConfirmationNotice({ confirmation }: { confirmation: PaymentConfirmation }) {
   if (confirmation.status === "success") {
-    return <Notice className="text-xs" tone="success">Payment confirmed. Your booking is ready for the tutor to review.</Notice>;
+    return null;
   }
   if (confirmation.status === "failed") {
     return <Notice className="text-xs" role="alert" tone="error">Payment failed. The booking cannot be sent to the tutor.</Notice>;

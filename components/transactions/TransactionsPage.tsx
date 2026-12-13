@@ -13,6 +13,7 @@ import { InfiniteScrollTrigger } from "../ui/InfiniteScrollTrigger";
 import ResponsiveSheet from "../ui/ResponsiveSheet";
 import { StatusIndicator, type StatusTone } from "../ui/StatusIndicator";
 import { TableFilters } from "../ui/TableFilters";
+import { bookingStatusLabel, sortWeekdays } from "../bookings/bookingPresentation";
 import {
   getTransactionDetails,
   getTransactions,
@@ -57,6 +58,26 @@ function tone(status: string): StatusTone {
   if (status.toLowerCase() === "pending") return "warning";
   if (status.toLowerCase() === "failed") return "danger";
   return "neutral";
+}
+
+function sessionDuration(summary: TransactionDetails["summary"]) {
+  if (typeof summary.hours_per_day === "number" && summary.hours_per_day > 0) {
+    return `${summary.hours_per_day} hour${summary.hours_per_day === 1 ? "" : "s"} per selected day`;
+  }
+  if (typeof summary.total_hours === "number" && summary.total_hours > 0) {
+    const count = summary.total_sessions;
+    return typeof count === "number" && count > 0
+      ? `${summary.total_hours} booked hour${summary.total_hours === 1 ? "" : "s"} across ${count} session${count === 1 ? "" : "s"}`
+      : `${summary.total_hours} booked hour${summary.total_hours === 1 ? "" : "s"} total`;
+  }
+  return "See booking schedule";
+}
+
+function paymentState(status: string) {
+  if (status === "awaiting_approval") {
+    return { label: "Booking status", value: bookingStatusLabel(status) };
+  }
+  return { label: "Payment status", value: words(status) };
 }
 
 async function copy(text: string) {
@@ -163,6 +184,34 @@ export default function TransactionsPage({ role }: { role: TransactionRole }) {
             </table>
           </DataTableShell>
 
+          <div className="mt-3 space-y-2 md:hidden">
+            {rows.map((row) => (
+              <button
+                className="w-full rounded-xl border border-[#e3e8f2] bg-white p-3 text-left transition-colors active:bg-[#f8f9fc]"
+                key={`${row.reference}-mobile`}
+                onClick={() => openDetails(row)}
+                type="button"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold text-[#30374c]">{row.reference}</p>
+                    <p className="mt-1 text-[0.68rem] text-[#858da0]">{row.date}</p>
+                  </div>
+                  <StatusIndicator className="shrink-0 text-[0.68rem]" label={words(row.status)} tone={tone(row.status)} />
+                </div>
+                <div className="mt-3 flex items-end justify-between gap-3 border-t border-[#eef1f6] pt-2.5">
+                  <div>
+                    <p className="text-[0.65rem] text-[#8a92a6]">{transactionType(row.tx_type)} · {words(row.method)}</p>
+                    <p className="mt-0.5 text-sm font-bold text-[#343b50]">{money(row.amount, row.currency)}</p>
+                  </div>
+                  <span className="inline-flex items-center gap-1 text-[0.68rem] font-semibold text-[#5552bd]">View details<ArrowLeft className="h-3.5 w-3.5 rotate-180" /></span>
+                </div>
+              </button>
+            ))}
+            {!loading && rows.length === 0 ? <div className="rounded-xl border border-dashed border-[#d9deea] bg-[#fafbfe] px-4 py-9 text-center"><p className="text-sm font-semibold text-[#50586d]">No transactions found</p><p className="mt-1 text-xs text-[#7b8499]">Try clearing the date or status filter.</p></div> : null}
+            {loading && page === 1 ? <p className="py-8 text-center text-sm text-[#7a8297]" role="status">Loading transactions…</p> : null}
+          </div>
+
           <p className="mt-3 text-xs text-ui-body">{number(total)} transaction{total === 1 ? "" : "s"}</p>
           {loading && page > 1 ? <p className="py-3 text-center text-xs text-[#8a93a7]" role="status">Loading more transactions...</p> : null}
           <InfiniteScrollTrigger enabled={!loading && page < totalPages} onVisible={() => { setLoading(true); setError(""); setPage((current) => current + 1); }} />
@@ -190,16 +239,16 @@ export default function TransactionsPage({ role }: { role: TransactionRole }) {
                 <DetailRow label="Finder's fee" value={money(details.estimate.finders_fee, details.estimate.currency)} />
                 <DetailRow label={`VAT (${number(details.estimate.vat_percent)}%)`} value={money(details.estimate.vat, details.estimate.currency)} />
                 <DetailRow label="Subtotal" value={money(details.estimate.subtotal, details.estimate.currency)} />
-                <DetailRow label="Payment status" value={words(details.estimate.payment_status)} />
+                <DetailRow {...paymentState(details.estimate.payment_status)} />
                 <div className="mt-2 flex items-center justify-between border-t border-[#e7ebf4] pt-2.5 text-sm font-semibold text-[#2f3547]"><span>Total cost</span><span>{money(details.estimate.total, details.estimate.currency)}</span></div>
               </DetailsBlock>
               <DetailsBlock title="Booking summary">
                 <DetailRow label="Department" value={details.summary.department} />
                 <DetailRow label="Session type" value={words(details.summary.session_type)} />
                 <DetailRow label="Number of weeks" value={number(details.summary.number_of_weeks)} />
-                <DetailRow label="Session duration" value={`${number(details.summary.hours_per_day)} hour${details.summary.hours_per_day === 1 ? "" : "s"}`} />
+                <DetailRow label="Session duration" value={sessionDuration(details.summary)} />
                 <DetailRow label="Payment option" value={words(details.summary.payment_option)} />
-                <DetailRow label="Availability" value={details.summary.availability.map(words).join(", ")} />
+                <DetailRow label="Availability" value={sortWeekdays(details.summary.availability).map(words).join(", ")} />
                 <DetailRow label="Tutor fee" value={money(details.summary.tutor_fee, details.summary.currency)} />
               </DetailsBlock>
             </> : null}

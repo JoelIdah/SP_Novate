@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 
 import { BookingSchedulerSheet } from "../../../../components/bookings/BookingSchedulerSheet";
+import { shortLocation } from "../../../../components/bookings/bookingPresentation";
 import { EmbeddedChatPanel } from "../../../../components/chat/EmbeddedChatPanel";
 import {
   getTutorProfile, getTutorRatings, getTutorResources,
@@ -92,6 +93,7 @@ export default function TutorProfilePage() {
   }, [profile]);
 
   const selectedSubject = profile?.subjects[selectedSubjectIndex];
+  const tutorLocation = shortLocation(profile?.address);
   const allResources = useMemo(
     () => [...resources.video, ...resources.link, ...resources.docs],
     [resources],
@@ -167,7 +169,7 @@ export default function TutorProfilePage() {
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {profile.subjects.map((item) => <span key={`${item.department}-${item.subject}`} className="rounded-md bg-[#ecf0f5] px-2 py-0.5 text-[0.68rem] font-medium text-[#5e677b]">{item.subject}</span>)}
                     </div>
-                    {typeof profile.distance_km === "number" ? <div className="mt-2 inline-flex items-center gap-1 text-[0.78rem] text-[#6c7488]"><MapPin className="h-3.5 w-3.5 text-[#6366d7]" /><span className="font-semibold text-[#4d556b]">Approx. {profile.distance_km.toLocaleString(undefined, { maximumFractionDigits: 1 })} km</span><span>from you</span></div> : null}
+                    {tutorLocation ? <div className="mt-2 inline-flex items-center gap-1 text-[0.78rem] text-[#6c7488]"><MapPin className="h-3.5 w-3.5 shrink-0 text-[#6366d7]" /><span className="font-semibold text-[#4d556b]">{tutorLocation}</span></div> : null}
                   </div>
                 </div>
               </Card>

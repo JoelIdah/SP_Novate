@@ -66,6 +66,21 @@ function formatRate(amount: number, currency: string) {
   }
 }
 
+function currencyMark(currency: string) {
+  const normalized = currency.trim().toUpperCase();
+  if (!normalized) return "—";
+  if (!/^[A-Z]{3}$/.test(normalized)) return currency;
+
+  const locale = normalized === "NGN" ? "en-NG" : normalized === "GBP" ? "en-GB" : undefined;
+  try {
+    return new Intl.NumberFormat(locale, { style: "currency", currency: normalized })
+      .formatToParts(0)
+      .find((part) => part.type === "currency")?.value ?? normalized;
+  } catch {
+    return normalized;
+  }
+}
+
 function formatHour(value: number) {
   const normalized = value === 24 ? 0 : value;
   return `${normalized % 12 || 12}:00 ${normalized >= 12 ? "PM" : "AM"}`;
@@ -244,7 +259,7 @@ function SubjectDetailsStep({ categories, currency, draft, duplicateSubject, onC
       <div><SubjectSelectField label="Subject" onChange={(value) => onChange("subject", value)} options={subjectOptions} placeholder="Select subject" value={draft.subject} />{duplicateSubject ? <p className="mt-1.5 text-xs font-medium text-[#b24a4a]">This subject has already been added.</p> : null}</div>
       <SubjectSelectField label="Teaching level" onChange={(value) => onChange("level", value)} options={levels} placeholder="Select level" value={draft.level} />
       <SubjectSelectField label="Session type" onChange={(value) => onChange("sessionType", value)} options={sessionTypes} placeholder="Select session type" value={draft.sessionType} />
-      <label className="text-xs font-semibold text-[#596277]">Hourly rate<span className="mt-1.5 flex h-11 overflow-hidden rounded-lg border border-[#d8dde8] bg-white focus-within:border-[#6d63ee] focus-within:ring-2 focus-within:ring-[#6d63ee]/10"><span className="inline-flex min-w-14 items-center justify-center border-r border-[#e2e5ed] bg-[#f6f7fb] px-2 text-xs font-bold text-brand-primary">{currency || "Rate"}</span><input aria-label="Hourly rate" className="min-w-0 flex-1 px-3 text-sm font-semibold text-[#384057] outline-none" inputMode="decimal" onChange={(event) => onChange("rateHourly", event.target.value.replace(/[^0-9.]/g, ""))} placeholder="0" value={draft.rateHourly} /><span className="inline-flex items-center px-2 text-xs text-[#9299a9]">/ hr</span></span></label>
+      <label className="text-xs font-semibold text-[#596277]">Hourly rate<span className="mt-1.5 flex h-11 overflow-hidden rounded-lg border border-[#d8dde8] bg-white focus-within:border-[#6d63ee] focus-within:ring-2 focus-within:ring-[#6d63ee]/10"><span aria-label={currency ? `Currency: ${currency}` : "Currency unavailable"} className="inline-flex min-w-14 items-center justify-center border-r border-[#e2e5ed] bg-[#f6f7fb] px-2 text-sm font-bold text-brand-primary">{currencyMark(currency)}</span><input aria-label="Hourly rate" className="min-w-0 flex-1 px-3 text-sm font-semibold text-[#384057] outline-none" inputMode="decimal" onChange={(event) => onChange("rateHourly", event.target.value.replace(/[^0-9.]/g, ""))} placeholder="0" value={draft.rateHourly} /><span className="inline-flex items-center px-2 text-xs text-[#9299a9]">/ hr</span></span></label>
       <SubjectSelectField label="Maximum session duration" onChange={(value) => onChange("period", value)} options={periods} placeholder="Select duration" value={draft.period} />
     </div>
   </div>;

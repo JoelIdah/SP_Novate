@@ -20,17 +20,17 @@ import { SocialAuthButtons } from "./social/SocialAuthButtons";
 
 import { signInWithProvider } from "./social/signInWithProvider";
 import type { SocialProvider } from "./social/types";
-import { saveProfileSetupUser } from "./profileSetupSession";
+import {
+  clearProfileSetupSession,
+  profileSetupUserFromBackend,
+  saveProfileSetupUser,
+} from "./profileSetupSession";
 import {
   PRIVACY_POLICY_HREF,
   TERMS_OF_USE_HREF,
 } from "../../config/legalLinks";
 import { setAuthSession } from "../auth/authSession";
-import {
-  fetchAuthenticatedProfile,
-  isAuthenticatedProfile,
-  type AuthenticatedProfile,
-} from "../auth/profile";
+import { fetchAuthenticatedProfile, isAuthenticatedProfile } from "../auth/profile";
 import { getSsoReturnPath } from "../auth/ssoReturn";
 
 export function AccountStep({
@@ -105,12 +105,8 @@ export function AccountStep({
     setSuccessMessage(message);
   };
 
-  const storeProfileSetupSession = (user: AuthenticatedProfile) => {
-    saveProfileSetupUser({
-      email: user.email,
-      firstName: user.first_name,
-      lastName: user.last_name,
-    });
+  const storeProfileSetupSession = (user: unknown) => {
+    saveProfileSetupUser(profileSetupUserFromBackend(user));
   };
 
   const handleSocialAuth = async (provider: SocialProvider, token: string) => {
@@ -143,12 +139,8 @@ export function AccountStep({
 
       if (returnToSpMeet()) return;
 
-      const profile = isAuthenticatedProfile(result.user)
-        ? result.user
-        : await fetchAuthenticatedProfile();
-
       if (result.profileSetupRequired) {
-        storeProfileSetupSession(profile);
+        storeProfileSetupSession(result.user);
         const params = new URLSearchParams(searchParams.toString());
         params.delete("view");
         params.delete("stage");
@@ -162,6 +154,11 @@ export function AccountStep({
         return;
       }
 
+      const profile = isAuthenticatedProfile(result.user)
+        ? result.user
+        : await fetchAuthenticatedProfile();
+
+      clearProfileSetupSession();
       setAuthSession(profile);
       router.push("/students/dashboard");
     } catch (error) {

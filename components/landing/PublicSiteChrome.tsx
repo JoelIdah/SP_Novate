@@ -75,11 +75,15 @@ export function PublicFooter() {
   return <footer className="landing-footer">
     <div className="landing-footer-grid">
       <div className="landing-footer-brand" data-reveal="up">
-        <PublicBrand/>
-        <p>Connecting students with verified tutors for online and in-person lessons. Find, book, learn and pay in one place.</p>
-        <Link className="landing-footer-contact" href="/contact">Contact us</Link>
-        <div className="landing-footer-socials" aria-label="SP Novate social channels">
-          {socialIcons.map(icon => <a href={icon.href} aria-label={icon.label} target="_blank" rel="noreferrer" key={icon.label}><Image src={icon.src} width={14} height={14} alt="" loading="eager" unoptimized /></a>)}
+        <div className="landing-footer-brand-intro">
+          <PublicBrand/>
+          <p>Connecting students with verified tutors for online and in-person lessons. Find, book, learn and pay in one place.</p>
+        </div>
+        <div className="landing-footer-brand-actions">
+          <Link className="landing-footer-contact" href="/contact">Contact us</Link>
+          <div className="landing-footer-socials" aria-label="SP Novate social channels">
+            {socialIcons.map(icon => <a href={icon.href} aria-label={icon.label} target="_blank" rel="noreferrer" key={icon.label}><Image src={icon.src} width={14} height={14} alt="" loading="eager" unoptimized /></a>)}
+          </div>
         </div>
       </div>
       <div className="landing-footer-content">

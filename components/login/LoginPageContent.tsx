@@ -24,7 +24,11 @@ import { startGoogleAuth } from "../signup/social/google";
 import { signInWithProvider } from "../signup/social/signInWithProvider";
 import type { SocialProvider } from "../signup/social/types";
 import { AuthShell } from "../signup/AuthShell";
-import { saveProfileSetupUser } from "../signup/profileSetupSession";
+import {
+  clearProfileSetupSession,
+  profileSetupUserFromBackend,
+  saveProfileSetupUser,
+} from "../signup/profileSetupSession";
 import { setAuthSession } from "../auth/authSession";
 import {
   fetchAuthenticatedProfile,
@@ -55,9 +59,17 @@ export function LoginPageContent() {
   const [emailError, setEmailError] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [formError, setFormError] = useState("");
-  const signupHref = searchParams.toString()
-    ? `/signup?${searchParams.toString()}`
-    : "/signup";
+  const signupParams = new URLSearchParams(searchParams.toString());
+  signupParams.delete("view");
+  signupParams.delete("stage");
+  signupParams.delete("step");
+  signupParams.delete("mode");
+  signupParams.delete("notice");
+  signupParams.delete("email");
+  signupParams.delete("firstName");
+  signupParams.delete("lastName");
+  const signupQuery = signupParams.toString();
+  const signupHref = signupQuery ? `/signup?${signupQuery}` : "/signup";
   const notice = searchParams.get("notice");
   const statusNotice =
     notice === "account_exists"
@@ -87,12 +99,8 @@ export function LoginPageContent() {
     return query ? `/profile-setup?${query}` : "/profile-setup";
   };
 
-  const storeProfileSetupSession = (user: AuthenticatedProfile) => {
-    saveProfileSetupUser({
-      email: user.email,
-      firstName: user.first_name,
-      lastName: user.last_name,
-    });
+  const storeProfileSetupSession = (user: unknown) => {
+    saveProfileSetupUser(profileSetupUserFromBackend(user));
   };
 
   const handleSocialAuth = async (provider: SocialProvider, token: string) => {
@@ -117,16 +125,17 @@ export function LoginPageContent() {
 
       if (returnToSpMeet()) return;
 
-      const profile = isAuthenticatedProfile(result.user)
-        ? result.user
-        : await fetchAuthenticatedProfile();
-
       if (result.profileSetupRequired) {
-        storeProfileSetupSession(profile);
+        storeProfileSetupSession(result.user);
         router.push(buildProfileSetupHref());
         return;
       }
 
+      const profile = isAuthenticatedProfile(result.user)
+        ? result.user
+        : await fetchAuthenticatedProfile();
+
+      clearProfileSetupSession();
       setAuthSession(profile);
 
       router.push("/students/dashboard");
@@ -224,6 +233,12 @@ export function LoginPageContent() {
 
       if (returnToSpMeet()) return;
 
+      if (profileSetupRequired) {
+        storeProfileSetupSession(data?.data?.user);
+        router.push(buildProfileSetupHref());
+        return;
+      }
+
       let profile: AuthenticatedProfile;
       try {
         profile = isAuthenticatedProfile(data?.data?.user)
@@ -238,12 +253,7 @@ export function LoginPageContent() {
         return;
       }
 
-      if (profileSetupRequired) {
-        storeProfileSetupSession(profile);
-        router.push(buildProfileSetupHref());
-        return;
-      }
-
+      clearProfileSetupSession();
       setAuthSession(profile);
 
       router.push("/students/dashboard");

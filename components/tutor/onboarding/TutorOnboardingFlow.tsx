@@ -649,7 +649,44 @@ export default function TutorOnboardingFlow() {
     setIdFiles(combined);
   };
   const startSetup = () => {
-    setStage(hasSavedApplication ? "review" : "personal");
+    if (!reviewData || !hasSavedApplication) {
+      setStage("personal");
+      return;
+    }
+    if (
+      reviewData.tutor_status === "pending" ||
+      reviewData.tutor_status === "approved" ||
+      reviewData.tutor_status === "rejected"
+    ) {
+      setStage("review");
+      return;
+    }
+
+    const savedCountry = getOperatingCountry(reviewData);
+    const savedIdentityCountry = savedCountry === "GB"
+      ? "uk"
+      : savedCountry === "NG"
+        ? "nigeria"
+        : "";
+    const missingSteps = new Set(reviewData.missing_steps);
+    const resumeStage: Stage =
+      !reviewData.personal_details || missingSteps.has("personal_details")
+        ? "personal"
+        : !reviewData.location || missingSteps.has("location")
+          ? "location"
+          : !reviewData.identification ||
+              missingSteps.has("identification") ||
+              reviewData.identification.country !== savedIdentityCountry ||
+              !reviewData.documents.some((document) => document.purpose === "identification")
+            ? "identity"
+            : !reviewData.compensation ||
+                missingSteps.has("compensation") ||
+                getSavedCompensationCountry(reviewData.compensation) !== savedCountry
+              ? "compensation"
+              : "review";
+
+    if (resumeStage === "location") loadSavedLocation(reviewData.location);
+    setStage(resumeStage);
   };
   const continuePersonal = async () => {
     setValidationVisible(true);
@@ -875,10 +912,16 @@ export default function TutorOnboardingFlow() {
     ? stages.findIndex((item) => item.id === activeSetupStage)
     : -1;
   const tutorStatus = reviewData?.tutor_status ?? "";
-  const applicationPending =
-    applicationSubmitted ||
-    tutorStatus === "pending";
-  const applicationApproved = tutorStatus === "approved";
+  const backendApplicationStatus =
+    tutorStatus === "pending" ||
+    tutorStatus === "approved" ||
+    tutorStatus === "rejected"
+      ? tutorStatus
+      : "";
+  const effectiveApplicationStatus =
+    backendApplicationStatus || (applicationSubmitted ? "pending" : tutorStatus);
+  const applicationPending = effectiveApplicationStatus === "pending";
+  const applicationApproved = effectiveApplicationStatus === "approved";
   const reviewCountry = reviewData ? getOperatingCountry(reviewData) : "";
   const reviewBackendCountry = reviewCountry === "NG"
     ? "nigeria"
@@ -928,6 +971,71 @@ export default function TutorOnboardingFlow() {
     (stripeStatusChecking ||
       stripeStatusPending ||
       Boolean(stripeReturnOutcome && !stripeReturnAcknowledged));
+  const showReviewConfirmation =
+    stage === "review" && canSubmitApplication && !showingStripeReturnStatus;
+  const shouldAutoRefreshStatus = Boolean(
+    stage === "review" &&
+    !stripeStatusChecking &&
+    (stripeStatusPending ||
+      tutorStatus === "pending" ||
+      (reviewCountry === "GB" &&
+        reviewData?.compensation &&
+        reviewData.compensation.stripe_payouts_enabled !== true)),
+  );
+
+  useEffect(() => {
+    if (!shouldAutoRefreshStatus) return;
+    let active = true;
+    let requestInFlight = false;
+    const controller = new AbortController();
+
+    const refreshStatus = async () => {
+      if (!active || requestInFlight || document.visibilityState === "hidden") return;
+      requestInFlight = true;
+      try {
+        const data = await getTutorOnboardingReview(controller.signal);
+        if (!active) return;
+        setReviewData(data);
+        setReviewError("");
+
+        const verifiedCountry = getOperatingCountry(data);
+        const stripeDetailsRecorded =
+          verifiedCountry === "GB" &&
+          getSavedCompensationCountry(data.compensation) === "GB" &&
+          !data.missing_steps.includes("compensation");
+        if (stripeDetailsRecorded) {
+          setStripeStatusPending(false);
+          if (data.compensation?.stripe_payouts_enabled) {
+            setStripeReturnOutcome("ready");
+          } else if (stripeStatusPending) {
+            setStripeReturnOutcome("received");
+          }
+          if (stripeStatusPending) clearStripeCallbackParameter();
+        }
+
+        if (data.tutor_status !== tutorStatus) {
+          void fetchAuthenticatedProfile().then(setAuthSession).catch(() => undefined);
+        }
+      } catch (caught) {
+        if (caught instanceof DOMException && caught.name === "AbortError") return;
+      } finally {
+        requestInFlight = false;
+      }
+    };
+
+    const interval = window.setInterval(() => void refreshStatus(), 8_000);
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") void refreshStatus();
+    };
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+
+    return () => {
+      active = false;
+      controller.abort();
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  }, [shouldAutoRefreshStatus, stripeStatusPending, tutorStatus]);
 
   return (
     <main className="flex h-[100dvh] min-h-[100dvh] flex-col overflow-hidden bg-white text-[#171c2a]">
@@ -971,7 +1079,7 @@ export default function TutorOnboardingFlow() {
           </div>
         ) : stage === "review" ? (
           <div className="mx-auto w-full max-w-[75rem]">
-            {applicationSubmitted ? (
+            {applicationPending ? (
               <div className="mx-auto flex max-w-[32rem] flex-col items-center px-4 py-12 text-center sm:py-16" role="status">
                 <span className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-[#eaf8f0] text-[#218553] shadow-[0_10px_30px_rgba(33,133,83,0.12)]">
                   <BadgeCheck aria-hidden="true" size={32} strokeWidth={1.8} />
@@ -1008,7 +1116,7 @@ export default function TutorOnboardingFlow() {
                 </span>
                 <span className="mt-5 rounded-full bg-[#fff4e5] px-3 py-1 text-xs font-bold uppercase tracking-[0.12em] text-[#9a5a10]">Processing</span>
                 <h1 className="mt-3 text-2xl font-bold tracking-[-0.02em] text-[#252c3c]">We’re still confirming your Stripe setup</h1>
-                <p className="mt-2 max-w-[27rem] text-sm leading-6 text-[#737d94]">Stripe has returned you safely. The payout update can take a little longer to reach us.</p>
+                <p className="mt-2 max-w-[27rem] text-sm leading-6 text-[#737d94]">Stripe has returned you safely. The payout update can take a little longer to reach us, so we’ll keep checking automatically.</p>
               </div>
             ) : stripeReturnOutcome && !stripeReturnAcknowledged ? (
               <div className="mx-auto flex max-w-[31rem] flex-col items-center px-4 py-16 text-center" role="status">
@@ -1024,7 +1132,7 @@ export default function TutorOnboardingFlow() {
                 {submissionMessage ? <p className={`mb-3 rounded-xl border px-4 py-3 text-sm font-medium ${applicationSubmitted ? "border-[#bde8d0] bg-[#effaf4] text-[#20784d]" : "border-[#f0d6b5] bg-[#fff9f1] text-[#8b5a20]"}`} role="status">{submissionMessage}</p> : null}
                 {reviewLoading ? <div className="py-16 text-center text-sm font-medium text-[#8a93a7]">Loading your saved application…</div> : null}
                 {!reviewLoading && reviewError ? <ErrorState message="We couldn’t show your saved tutor application right now." onRetry={() => { setReviewLoading(true); setReviewError(""); setReviewRefreshKey((current) => current + 1); }} retrying={reviewLoading} title="Application review couldn’t load" variant="page" /> : null}
-                {!reviewLoading && effectiveReviewData ? <TutorReviewStep canSubmit={canSubmitApplication} confirmed={reviewConfirmed} editable={applicationEditable} onConfirmedChange={(value) => { setReviewConfirmed(value); setSubmissionMessage(""); }} onEdit={editReview} outdatedSections={outdatedReviewSections} review={effectiveReviewData} /> : null}
+                {!reviewLoading && effectiveReviewData ? <TutorReviewStep editable={applicationEditable} onEdit={editReview} outdatedSections={outdatedReviewSections} review={effectiveReviewData} /> : null}
               </>
             )}
           </div>
@@ -1673,16 +1781,34 @@ export default function TutorOnboardingFlow() {
 
       {stage !== "overview" ? (
         <footer className="shrink-0 border-t border-[#e5e8f2] bg-white px-4 py-2 sm:px-[var(--dashboard-gutter)]">
-          <div className="mx-auto flex w-full max-w-[var(--dashboard-max-width)] items-center justify-between gap-2 sm:gap-3">
+          <div className="mx-auto flex w-full max-w-[var(--dashboard-max-width)] flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
             <span className="w-fit shrink-0 rounded-full border border-[#6d63ee] px-2.5 py-1 text-xs font-semibold text-[#5b4ded]">
               {showingStripeReturnStatus
                 ? "Stripe"
-                : applicationSubmitted
-                  ? "Complete"
+                : applicationPending
+                  ? "Submitted"
+                  : applicationApproved
+                    ? "Approved"
                 : stage === "review"
                   ? "Review"
                   : `Step ${stageIndex + 1}/4`}
             </span>
+            {showReviewConfirmation ? (
+              <label className={`order-first flex w-full cursor-pointer items-start gap-2.5 rounded-xl border px-3 py-2 transition sm:order-none sm:w-auto sm:max-w-[36rem] sm:flex-1 sm:items-center ${reviewConfirmed ? "border-[#aaa9e8] bg-brand-primary-soft" : "border-[#d8deea] bg-white hover:border-[#bbbde6]"}`}>
+                <input
+                  checked={reviewConfirmed}
+                  className="mt-0.5 h-5 w-5 shrink-0 accent-brand-primary sm:mt-0"
+                  onChange={(event) => {
+                    setReviewConfirmed(event.target.checked);
+                    setSubmissionMessage("");
+                  }}
+                  type="checkbox"
+                />
+                <span className="text-xs font-semibold leading-4 text-[#414a61] sm:text-sm sm:leading-5">
+                  I confirm the saved information is accurate and ready for review.
+                </span>
+              </label>
+            ) : null}
             <div className="flex min-w-0 items-center justify-end gap-2">
               {submissionMessage && stage !== "review" ? (
                 <span className="hidden text-xs font-medium text-[#8b5a20] sm:inline">
@@ -1804,19 +1930,21 @@ export default function TutorOnboardingFlow() {
                   onClick={() => router.push(applicationApproved ? "/tutor/dashboard" : "/students/dashboard")}
                   type="button"
                 >
-                  <span className="sm:hidden">Dashboard</span>
+                  <span className="sm:hidden">
+                    {applicationApproved ? "Tutor dashboard" : "Student dashboard"}
+                  </span>
                   <span className="hidden sm:inline">
                     {applicationApproved ? "Go to tutor dashboard" : "Return to student dashboard"}
                   </span>
                 </button>
               ) : (
                 <button
-                  className="h-11 rounded-full bg-brand-primary px-6 text-sm font-semibold text-white disabled:bg-[#b8b6cf]"
+                  className="h-11 rounded-full bg-brand-primary px-5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-[#b8b6cf] sm:px-6"
                   disabled={!reviewConfirmed || !canSubmitApplication || consentSubmitting}
                   onClick={() => void submitReview()}
                   type="button"
                 >
-                  {consentSubmitting ? "Submitting..." : "Finish setup"}
+                  {consentSubmitting ? "Submitting..." : "Submit application"}
                 </button>
               )}
             </div>

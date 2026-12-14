@@ -1,3 +1,4 @@
+import type { BackendAccountRole } from "../../auth/profile";
 import type { SocialAuthResult, SocialProvider } from "./types";
 
 type SocialAuthPayload = {
@@ -11,7 +12,7 @@ type SocialAuthResponseBody = {
     profile_setup_required?: boolean;
     token?: string;
     user?: {
-      role?: "student" | "tutor";
+      role?: BackendAccountRole;
       email?: string;
       first_name?: string;
       last_name?: string;

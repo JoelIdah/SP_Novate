@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import type { TutorStatus } from "./profile";
+import type { BackendAccountRole, TutorStatus } from "./profile";
 
 export type SessionUser = {
   email: string;
@@ -9,7 +9,7 @@ export type SessionUser = {
   lastName: string;
   profilePhoto: string;
   publicId: string;
-  role: "student" | "tutor" | "";
+  role: BackendAccountRole | "";
   tutorStatus: TutorStatus | "";
 };
 
@@ -19,7 +19,7 @@ type SessionUserInput = {
   last_name?: string;
   profile_photo?: string;
   public_id?: string;
-  role?: "student" | "tutor";
+  role?: BackendAccountRole;
   tutor_status?: TutorStatus;
 };
 

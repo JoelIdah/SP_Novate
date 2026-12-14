@@ -48,6 +48,30 @@ function words(value: string) {
   return value.replaceAll("_", " ").replace(/\b\w/g, (character) => character.toUpperCase());
 }
 
+function currencyFromCountry(value?: string) {
+  const country = value?.trim().toLowerCase();
+  if (["gb", "uk", "united kingdom", "great britain"].includes(country ?? "")) return "GBP";
+  if (["ng", "nigeria"].includes(country ?? "")) return "NGN";
+  return "";
+}
+
+function resolveTutorCurrency(account: TutorAccount | null, kyc: TutorKyc | null, subjects: TutorSubject[]) {
+  const suppliedCurrency = [
+    account?.currency_code,
+    account?.currency,
+    ...subjects.flatMap((subject) => [subject.currency_code, subject.currency]),
+  ].find((value) => value?.trim());
+  if (suppliedCurrency) return suppliedCurrency.trim().toUpperCase();
+
+  return [
+    account?.country_code,
+    account?.country,
+    account?.location?.country_code,
+    account?.location?.country,
+    kyc?.country,
+  ].map(currencyFromCountry).find(Boolean) ?? "";
+}
+
 export default function TutorSettingsPage({ initialTab = "account" }: { initialTab?: SettingsTab }) {
   const sessionUser = useSessionUser();
   const { notify } = useNotifications();
@@ -72,6 +96,7 @@ export default function TutorSettingsPage({ initialTab = "account" }: { initialT
   const [kycEditing, setKycEditing] = useState(false);
   const [locationOpen, setLocationOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const tutorCurrency = resolveTutorCurrency(account, kyc, subjects);
 
   const loadSubjects = async (signal?: AbortSignal) => setSubjects(await getTutorSubjects(signal));
   const loadKyc = async (signal?: AbortSignal) => setKyc(await getTutorKyc(signal));
@@ -166,7 +191,7 @@ export default function TutorSettingsPage({ initialTab = "account" }: { initialT
         <div className="border-b border-[#e7eaf1] bg-[#f4f6fa] px-[var(--dashboard-gutter)] py-2.5"><nav aria-label="Tutor settings" className="navbar-scroll mx-auto flex w-full max-w-[74rem] justify-start gap-1.5 overflow-x-auto sm:justify-center"><Tab active={activeTab === "account"} icon={<Settings2 />} label="Account settings" onClick={() => setActiveTab("account")} /><Tab active={activeTab === "subjects"} icon={<BookOpenCheck />} label="Subjects" onClick={() => setActiveTab("subjects")} /><Tab active={activeTab === "kyc"} icon={<FileCheck2 />} label="KYC" onClick={() => setActiveTab("kyc")} /></nav></div>
         <div className="px-[var(--dashboard-gutter)] py-6"><div className="mx-auto w-full max-w-[74rem]">
           {activeTab === "account" ? <AccountPanel account={account} draft={accountDraft} editing={accountEditing} error={accountError} loading={accountLoading} onCancel={() => setAccountEditing(false)} onChange={(field, value) => setAccountDraft((current) => ({ ...current, [field]: value }))} onEdit={openAccount} onLocation={() => setLocationOpen(true)} onRetry={() => void retryAccount()} onSave={() => void saveAccount()} saving={saving} /> : null}
-          {activeTab === "subjects" ? <TutorSubjectsPanel bookingRules={bookingRules} categories={categories} currency={account?.currency} draft={subjectDraft} editingId={editingSubjectId} editorOpen={subjectEditorOpen} error={subjectsError} loading={subjectsLoading} onCancel={() => setSubjectEditorOpen(false)} onChange={(field, value) => setSubjectDraft((current) => ({ ...current, [field]: value, ...(field === "department" ? { subject: "" } : {}) }))} onEdit={openSubject} onNew={openNewSubject} onRetry={() => void retrySubjects()} onSave={() => void saveSubject()} onToggleDay={(day) => setSubjectDraft((current) => ({ ...current, days: current.days.includes(day) ? current.days.filter((item) => item !== day) : [...current.days, day] }))} saving={saving} subjects={subjects} /> : null}
+          {activeTab === "subjects" ? <TutorSubjectsPanel bookingRules={bookingRules} categories={categories} currency={tutorCurrency} draft={subjectDraft} editingId={editingSubjectId} editorOpen={subjectEditorOpen} error={subjectsError} loading={subjectsLoading} onCancel={() => setSubjectEditorOpen(false)} onChange={(field, value) => setSubjectDraft((current) => ({ ...current, [field]: value, ...(field === "department" ? { subject: "" } : {}) }))} onEdit={openSubject} onNew={openNewSubject} onRetry={() => void retrySubjects()} onSave={() => void saveSubject()} onToggleDay={(day) => setSubjectDraft((current) => ({ ...current, days: current.days.includes(day) ? current.days.filter((item) => item !== day) : [...current.days, day] }))} saving={saving} subjects={subjects} /> : null}
           {activeTab === "kyc" ? <KycPanel draft={kycDraft} editing={kycEditing} error={kycError} kyc={kyc} loading={kycLoading} onCancel={() => setKycEditing(false)} onChange={(field, value) => setKycDraft((current) => ({ ...current, [field]: value }))} onEdit={openKyc} onFiles={(documents) => setKycDraft((current) => ({ ...current, documents }))} onRetry={() => void retryKyc()} onSave={() => void saveKyc()} saving={saving} /> : null}
         </div></div>
       </div>

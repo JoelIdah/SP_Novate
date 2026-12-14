@@ -1,3 +1,5 @@
+import type { BackendAccountRole } from "../../auth/profile";
+
 export type SocialProvider = "google" | "facebook";
 
 export type SocialAuthResult =
@@ -5,7 +7,7 @@ export type SocialAuthResult =
       kind: "success";
       message: string;
       user?: {
-        role?: "student" | "tutor";
+        role?: BackendAccountRole;
         email?: string;
         first_name?: string;
         last_name?: string;

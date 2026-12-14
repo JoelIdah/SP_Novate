@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { AccountStep } from "./AccountStep";
@@ -8,7 +8,7 @@ import { AuthCardHeader } from "./AuthCardHeader";
 import { AuthCard } from "./AuthPrimitives";
 import { AuthShell } from "./AuthShell";
 import { OtpStep } from "./OtpStep";
-import { clearProfileSetupSession, isProfileSetupActive, subscribeProfileSetupSession, useProfileSetupUser } from "./profileSetupSession";
+import { clearProfileSetupSession, useProfileSetupUser } from "./profileSetupSession";
 import { StudentFlow } from "./student/StudentFlow";
 import type { SetupMode, SetupStepId, SignUpFlowStage, SignUpView } from "./types";
 import { getSsoReturnPath } from "../auth/ssoReturn";
@@ -61,14 +61,6 @@ function readUrlState(searchParams: URLSearchParams): SignUpUrlState {
   };
 }
 
-function useProfileSetupActive(): boolean {
-  return useSyncExternalStore(
-    subscribeProfileSetupSession,
-    isProfileSetupActive,
-    () => false,
-  );
-}
-
 export function SignUpFlow({ forceProfileSetup = false }: { forceProfileSetup?: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -76,7 +68,6 @@ export function SignUpFlow({ forceProfileSetup = false }: { forceProfileSetup?: 
 
   const urlState = useMemo(() => readUrlState(new URLSearchParams(searchParams.toString())), [searchParams]);
   const ssoReturnPath = useMemo(() => getSsoReturnPath(searchParams), [searchParams]);
-  const profileSetupActive = useProfileSetupActive();
   const profileSetupUser = useProfileSetupUser();
   const [accountProfile, setAccountProfile] = useState<AccountProfile>({});
   const [profileSetupRouteReady, setProfileSetupRouteReady] = useState(!forceProfileSetup);
@@ -160,7 +151,7 @@ export function SignUpFlow({ forceProfileSetup = false }: { forceProfileSetup?: 
     router.replace(nextQuery ? `${pathname}?${nextQuery}` : pathname, { scroll: false });
   };
 
-  const showProfileSetup = forceProfileSetup || profileSetupActive || urlState.view === "flow";
+  const showProfileSetup = forceProfileSetup || urlState.view === "flow";
 
   if (forceProfileSetup && !profileSetupRouteReady) return null;
 
@@ -172,23 +163,23 @@ export function SignUpFlow({ forceProfileSetup = false }: { forceProfileSetup?: 
           writeUrlState({ mode: "form", stage: "overview", step: "personal", view: "account" });
         }}
         onSetupStateChange={({ mode, stepId }) => {
-          if (!forceProfileSetup && !profileSetupActive) {
+          if (!forceProfileSetup) {
             writeUrlState({ mode, stage: "setup", step: stepId, view: "flow" });
           }
         }}
         onStageChange={(stage) => {
-          if ((forceProfileSetup || profileSetupActive) && stage === "overview") {
+          if (forceProfileSetup && stage === "overview") {
             clearProfileSetupSession();
             router.push("/login");
             return;
           }
-          if (!forceProfileSetup && !profileSetupActive) {
+          if (!forceProfileSetup) {
             writeUrlState({ mode: "form", stage, view: "flow" });
           }
         }}
         setupMode={urlState.mode}
         setupStepId={urlState.step}
-        stage={forceProfileSetup || profileSetupActive ? "setup" : urlState.stage}
+        stage={forceProfileSetup ? "setup" : urlState.stage}
       />
     );
   }

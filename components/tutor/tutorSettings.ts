@@ -3,11 +3,14 @@
 import { isRecord, RequestError, requestJson } from "../auth/request";
 
 export type TutorAccount = {
+  country?: string;
+  country_code?: string;
   currency?: string;
+  currency_code?: string;
   email: string;
   first_name: string;
   last_name: string;
-  location: { address: string; latitude: number; longitude: number } | null;
+  location: { address: string; country?: string; country_code?: string; latitude: number; longitude: number } | null;
   occupation: string;
   phone_number: string;
   profile_photo: string;

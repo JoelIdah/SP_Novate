@@ -10,7 +10,6 @@ const plans = [
     features: [
       "Tutor’s hourly fee, set by the tutor",
       "A finder’s fee on each booking",
-      "VAT at 7.5%",
       "Full cost shown before you pay",
     ],
     action: "Find a tutor",

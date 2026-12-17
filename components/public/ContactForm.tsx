@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useState } from "react";
 import { CONTACT_TOPICS, type ContactTopic } from "@/config/contactTopics";
 import { PRIVACY_POLICY_HREF, TERMS_OF_USE_HREF } from "@/config/legalLinks";
 
@@ -17,10 +17,6 @@ export function ContactForm({ initialTopic }: ContactFormProps) {
   const [status, setStatus] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [topic, setTopic] = useState<ContactTopic | "">(initialTopic ?? "");
-
-  useEffect(() => {
-    setTopic(initialTopic ?? "");
-  }, [initialTopic]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

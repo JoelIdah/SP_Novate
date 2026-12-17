@@ -25,11 +25,15 @@ export function bookingStatusLabel(status: string, accepted = false) {
     case "pending_payment":
       return "Payment pending";
     case "awaiting_approval":
-      return "Request in progress";
+      return "Accepted · waiting to start";
     case "ongoing":
       return "In progress";
     case "completed":
       return "Completed";
+    case "makeup_pending":
+      return "Make-up available";
+    case "closed_with_missed_sessions":
+      return "Closed · session missed";
     case "rejected":
       return "Declined";
     case "cancelled":

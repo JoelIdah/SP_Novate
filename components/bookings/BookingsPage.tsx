@@ -3,12 +3,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarPlus, Check, ChevronDown, ChevronRight, ClipboardList, Compass, EllipsisVertical, LocateFixed, MapPin, Search, Star, X } from "lucide-react";
+import { CalendarPlus, Check, ChevronDown, ChevronRight, ClipboardList, Compass, LoaderCircle, LocateFixed, MapPin, Search, Star, X } from "lucide-react";
 
 import { StudentDashboardNavbar } from "../dashboard/StudentDashboardNavbar";
 import { DashboardShell } from "../layout/DashboardShell";
 import { Avatar } from "../ui/Avatar";
-import { Card } from "../ui/Card";
 import ResponsiveSheet from "../ui/ResponsiveSheet";
 import { DataTableShell } from "../ui/DataTableShell";
 import { ErrorState } from "../ui/ErrorState";
@@ -49,14 +48,10 @@ type BookingView = "explore" | "manage";
 type PaymentConfirmation = { reference: string; status: PaymentStatus | "checking" | "missing" | "error" };
 
 function bookingStatusColor(status: BookingStatus) {
-  if (status === "completed") return "bg-[#36a269]";
+  if (status === "completed" || status === "awaiting_approval" || status === "accepted") return "bg-[#36a269]";
   if (status === "ongoing") return "bg-[#9a5cff]";
-  if (status === "cancelled") return "bg-[#d35b5b]";
+  if (status === "cancelled" || status === "rejected") return "bg-[#d35b5b]";
   return "bg-[#e7c754]";
-}
-
-function tutorDisplayName(name: string) {
-  return name.trim().split(/\s+/).filter(Boolean)[0] || "Tutor";
 }
 
 function mapTutor(item: TutorSearchResult): TutorCard {
@@ -65,7 +60,7 @@ function mapTutor(item: TutorSearchResult): TutorCard {
   const titleParts = [item.occupation.trim(), item.qualifications.join(", ")].filter(Boolean);
   return {
     publicId: item.public_id.trim(),
-    name: tutorDisplayName(name),
+    name: name || "Tutor",
     title: titleParts.join(" - "),
     rating: item.average_rating.toFixed(1),
     ratingCount: item.rating_count,
@@ -92,6 +87,7 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
   const [locationRequired, setLocationRequired] = useState(false);
   const [locationModalOpen, setLocationModalOpen] = useState(false);
   const [tutorsPage, setTutorsPage] = useState(1);
+  const [tutorsTotal, setTutorsTotal] = useState(0);
   const [tutorsTotalPages, setTutorsTotalPages] = useState(0);
   const [tutorsRefreshKey, setTutorsRefreshKey] = useState(0);
   const [bookings, setBookings] = useState<BookingListItem[]>([]);
@@ -237,6 +233,7 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
           return combined.filter((tutor, index) => combined.findIndex((candidate) => candidate.publicId ? candidate.publicId === tutor.publicId : candidate.name === tutor.name) === index);
         });
         setTutorsTotalPages(tutorPage.total_pages);
+        setTutorsTotal(tutorPage.total);
         setTutorsUnavailable(false);
       } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError") return;
@@ -325,14 +322,14 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
     return [...new Set(source.map((item) => item.subject))].sort((first, second) => first.localeCompare(second));
   }, [categories, draftSelectedCategory]);
   const activeFilterCount = useMemo(
-    () => [subject, category, days.length ? "days" : "", rating].filter(Boolean).length,
-    [subject, category, days, rating]
+    () => [subject, category, days.length ? "days" : "", rating, tutorQuery.trim(), locationQuery.trim()].filter(Boolean).length,
+    [subject, category, days, rating, tutorQuery, locationQuery]
   );
   const hasBookingFilters = Boolean(bookingDate || selectedStatus);
   const bookingStatusOptions = [
     { label: "All bookings", value: "All" },
     { label: "Pending", value: "pending" },
-    { label: "Requests in progress", value: "awaiting_approval" },
+    { label: "Accepted", value: "awaiting_approval" },
     { label: "In progress", value: "ongoing" },
     { label: "Completed", value: "completed" },
     { label: "Declined", value: "rejected" },
@@ -346,6 +343,17 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
   const clearSearch = () => {
     setTutorQuery("");
     setDebouncedTutorQuery("");
+  };
+
+  const clearTutorDiscovery = () => {
+    setTutorQuery("");
+    setDebouncedTutorQuery("");
+    setLocationQuery("");
+    setSubject("");
+    setCategory("");
+    setDays([]);
+    setRating("");
+    setTutorsPage(1);
   };
 
   const handleTutorQueryChange = (value: string) => {
@@ -448,8 +456,8 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
 
         {view === "explore" ? (
           <div>
-            <h1 className="text-[1.12em] font-semibold text-[#2f3547]">Explore qualified tutors to help you achieve your learning goals.</h1>
-            <p className="mt-[0.45em] text-[0.84em] text-[#7c8498]">You can use the filter to help narrow down and pick your tutor.</p>
+            <h1 className="text-[1.25em] font-bold tracking-tight text-[#2f3547] sm:text-[1.4em]">Find the right tutor for your goals</h1>
+            <p className="mt-[0.4em] max-w-2xl text-[0.82em] leading-6 text-[#737c91]">Compare subjects, experience, ratings and location before you book.</p>
           </div>
         ) : null}
 
@@ -472,26 +480,28 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
         ) : null}
 
         {view === "explore" ? (
-          <div className="hidden rounded-2xl border border-[#e4e8f3] bg-[#f7f9fd] p-[1em] md:block">
+          <div className="hidden rounded-2xl border border-[#e1e6f1] bg-[#f8f9fc] p-[1em] md:block">
           {categoriesError ? <Notice className="mb-3 text-xs" role="alert">{categoriesError}</Notice> : null}
           <div className="grid gap-[0.7em] md:grid-cols-2 xl:grid-cols-4">
-            <FilterSelect disabled={categoriesLoading || subjectOptions.length === 0} label="What do you want to learn" onSelect={selectSubject} options={subjectOptions} placeholder={categoriesLoading ? "Loading subjects..." : "Select subject"} searchable searchPlaceholder="Search subjects" value={subject} />
-            <FilterSelect disabled={categoriesLoading || categoryOptions.length === 0} label="What is the field category?" onSelect={selectCategory} options={categoryOptions} placeholder={categoriesLoading ? "Loading categories..." : "Select category"} searchable searchPlaceholder="Search categories" value={category} />
+            <FilterSelect disabled={categoriesLoading || categoryOptions.length === 0} label="Category" onSelect={selectCategory} options={categoryOptions} placeholder={categoriesLoading ? "Loading categories..." : "All categories"} searchable searchPlaceholder="Search categories" value={category} />
+            <FilterSelect disabled={categoriesLoading || subjectOptions.length === 0} label="Subject" onSelect={selectSubject} options={subjectOptions} placeholder={categoriesLoading ? "Loading subjects..." : "All subjects"} searchable searchPlaceholder="Search subjects" value={subject} />
             <DaysMultiSelect onChange={selectDays} value={days} />
             <RatingFilter onSelect={selectRating} value={rating} />
           </div>
+          {activeFilterCount ? <div className="mt-3 flex justify-end"><button className="text-xs font-semibold text-[#5753c5] hover:text-[#302b96]" onClick={clearTutorDiscovery} type="button">Clear all filters</button></div> : null}
           </div>
         ) : null}
 
         {view === "explore" ? (
           <div className="pb-[0.2em]">
-          <div className="flex flex-col gap-[0.8em] border-b border-[#e8ecf5] pb-[0.7em] sm:flex-row sm:items-center sm:justify-between">
-            <h2 className="text-[1.02em] font-semibold text-[#3f4670]">Our tutors</h2>
+          <div className="flex flex-col gap-[0.8em] border-b border-[#e8ecf5] pb-[0.85em] sm:flex-row sm:items-end sm:justify-between">
+            <div><h2 className="text-[1.02em] font-semibold text-[#3f4670]">Available tutors</h2><p className="mt-1 text-[0.7em] text-[#81899b]">{locationQuery ? `${visibleTutorCards.length} location match${visibleTutorCards.length === 1 ? "" : "es"} in ${tutorCards.length} loaded` : tutorsTotal ? `${tutorsTotal} tutor${tutorsTotal === 1 ? "" : "s"} found` : "Browse verified tutor profiles"}</p></div>
             <div className="grid w-full gap-2 sm:max-w-[34em] sm:grid-cols-2">
-              <label className="relative block"><span className="sr-only">Search tutor name</span><Search className="pointer-events-none absolute left-[0.9em] top-1/2 h-[1em] w-[1em] -translate-y-1/2 text-[#9aa1b4]" /><input className="h-10 w-full rounded-full border border-[#dfe4ee] bg-[#fbfcff] pl-[2.4em] pr-[0.9em] text-[0.74em] text-[#4a5265] placeholder:text-[#9098aa]" placeholder="Tutor name" type="search" onChange={(event) => handleTutorQueryChange(event.target.value)} value={tutorQuery} /></label>
-              <label className="relative block"><span className="sr-only">Filter tutors by location</span><MapPin className="pointer-events-none absolute left-[0.9em] top-1/2 h-[1em] w-[1em] -translate-y-1/2 text-[#9aa1b4]" /><input className="h-10 w-full rounded-full border border-[#dfe4ee] bg-[#fbfcff] pl-[2.4em] pr-[0.9em] text-[0.74em] text-[#4a5265] placeholder:text-[#9098aa]" placeholder="State or country" type="search" onChange={(event) => setLocationQuery(event.target.value)} value={locationQuery} /></label>
+              <label className="block"><span className="mb-1 block text-[0.66em] font-semibold text-[#687187]">Tutor name</span><span className="relative block"><Search className="pointer-events-none absolute left-[0.9em] top-1/2 h-[1em] w-[1em] -translate-y-1/2 text-[#9aa1b4]" /><input className="h-10 w-full rounded-xl border border-[#dfe4ee] bg-white pl-[2.4em] pr-[0.9em] text-[0.74em] text-[#4a5265] placeholder:text-[#9098aa]" placeholder="Search by name" type="search" onChange={(event) => handleTutorQueryChange(event.target.value)} value={tutorQuery} /></span></label>
+              <label className="block"><span className="mb-1 block text-[0.66em] font-semibold text-[#687187]">State or country</span><span className="relative block"><MapPin className="pointer-events-none absolute left-[0.9em] top-1/2 h-[1em] w-[1em] -translate-y-1/2 text-[#9aa1b4]" /><input className="h-10 w-full rounded-xl border border-[#dfe4ee] bg-white pl-[2.4em] pr-[0.9em] text-[0.74em] text-[#4a5265] placeholder:text-[#9098aa]" placeholder="Filter loaded tutors" type="search" onChange={(event) => setLocationQuery(event.target.value)} value={locationQuery} /></span></label>
             </div>
           </div>
+          {locationQuery ? <p className="mt-2 text-[0.68em] text-[#7d8598]">Location currently filters profiles already loaded on this page. Marketplace-wide location search needs backend support.</p> : null}
           </div>
         ) : null}
 
@@ -504,10 +514,9 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
           {visibleTutorCards.map((tutor) => (
             <article
               key={tutor.publicId}
-              className="min-h-[10.5em] rounded-2xl border border-[#e8ecf3] bg-[#f6f8fc] p-[1em]"
+              className="flex min-h-[12em] flex-col rounded-2xl border border-[#e2e7f0] bg-white p-[1em] shadow-[0_8px_24px_rgba(31,40,74,0.04)] transition hover:-translate-y-0.5 hover:border-[#cfd5e7] hover:shadow-[0_12px_30px_rgba(31,40,74,0.08)]"
             >
-              <Link className="block rounded-xl" href={`/students/bookings/tutor-profile?tutorId=${encodeURIComponent(tutor.publicId)}`}>
-              <Card className="px-[0.9em] py-[0.9em] transition hover:border-[#cfd5e7]">
+              <Link className="block flex-1 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#5753c5]" href={`/students/bookings/tutor-profile?tutorId=${encodeURIComponent(tutor.publicId)}`}>
                 <div className="flex flex-col gap-[0.8em] sm:flex-row sm:items-start">
                   <div className="relative h-[3.6em] w-[3.6em] shrink-0">
                     <Avatar
@@ -516,7 +525,7 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
                       initials={tutor.initials}
                       src={tutor.profilePhoto || undefined}
                     />
-                    <span className="absolute -bottom-[0.55em] left-[0.7em] flex items-center gap-[0.25em] rounded-full bg-[#1b1848] px-[0.55em] py-[0.2em] text-[0.62em] font-semibold text-white shadow">
+                    <span className="absolute -bottom-[0.55em] left-[0.55em] flex items-center gap-[0.25em] rounded-full bg-[#1b1848] px-[0.55em] py-[0.2em] text-[0.62em] font-semibold text-white shadow">
                       <Star className="h-[0.85em] w-[0.85em] text-[#f7c845]" fill="currentColor" strokeWidth={1} />
                       {tutor.rating}
                     </span>
@@ -527,9 +536,10 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
                       <div>
                         <h3 className="text-[0.9em] font-semibold text-[#2d3448]">{tutor.name}</h3>
                         {tutor.title ? <p className="text-[0.7em] text-[#8a92a6]">{tutor.title}</p> : null}
+                        <p className="mt-1 text-[0.66em] text-[#7c8497]">{tutor.ratingCount ? `${tutor.ratingCount} verified review${tutor.ratingCount === 1 ? "" : "s"}` : "New tutor"}</p>
 
                         <div className="mt-[0.45em] flex flex-wrap gap-[0.35em]">
-                          {tutor.subjects.map((subject) => (
+                          {tutor.subjects.slice(0, 3).map((subject) => (
                             <span
                               key={subject}
                                 className="rounded-md border border-[#e3e7f1] bg-[#f2f4f9] px-[0.55em] py-[0.2em] text-[0.62em] font-medium text-[#6b7280]"
@@ -537,6 +547,7 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
                               {subject}
                             </span>
                           ))}
+                          {tutor.subjects.length > 3 ? <span className="rounded-md bg-[#f2f4f9] px-[0.55em] py-[0.2em] text-[0.62em] font-semibold text-[#656d80]">+{tutor.subjects.length - 3} more</span> : null}
                         </div>
 
                         {tutor.location ? <div className="mt-[0.45em] inline-flex items-center gap-[0.4em] text-[0.7em] text-[#7b8197]"><MapPin className="h-[0.95em] w-[0.95em] text-[#6f6dd5]" /><span className="font-semibold text-[#4f566b]">{tutor.location}</span></div> : null}
@@ -549,20 +560,19 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
                     </div>
                   </div>
                 </div>
-              </Card>
               </Link>
 
-               <div className="mt-[0.7em] flex flex-wrap justify-end gap-[0.45em] px-[0.2em]">
-                <Link aria-label={`Send ${tutor.name} a message`} className="inline-flex min-h-11 min-w-[8.5em] items-center justify-center rounded-full border border-ui-border bg-white px-[0.95em] py-[0.55em] text-[0.72em] font-semibold text-ui-body hover:bg-[#f7f8fb] md:min-h-10" href={{ pathname: "/students/chat", query: { contact: tutor.publicId, name: tutor.name } }}>
+               <div className="mt-[0.9em] flex flex-col gap-[0.45em] border-t border-[#edf0f5] pt-[0.8em] sm:flex-row">
+                <Link aria-label={`Send ${tutor.name} a message`} className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-full border border-ui-border bg-white px-[0.95em] py-[0.55em] text-[0.72em] font-semibold text-ui-body hover:bg-[#f7f8fb] md:min-h-10" href={{ pathname: "/students/chat", query: { contact: tutor.publicId, name: tutor.name } }}>
                   Send message
                 </Link>
-                <Link className="inline-flex min-h-11 min-w-[8.5em] items-center justify-center rounded-full border border-brand-primary bg-brand-primary px-[0.95em] py-[0.55em] text-[0.72em] font-semibold text-white hover:bg-[#1c175f] md:min-h-10" href={`/students/bookings/tutor-profile?tutorId=${encodeURIComponent(tutor.publicId)}&book=1`}>
+                <Link className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full border border-brand-primary bg-brand-primary px-[0.95em] py-[0.55em] text-[0.72em] font-semibold text-white hover:bg-[#1c175f] md:min-h-10" href={`/students/bookings/tutor-profile?tutorId=${encodeURIComponent(tutor.publicId)}&book=1`}>
                   Book tutor
                 </Link>
               </div>
             </article>
           ))}
-          {!tutorsLoading && !tutorsError && !serviceUnavailable && visibleTutorCards.length === 0 ? <div className="col-span-full rounded-2xl border border-dashed border-[#d9deea] bg-[#fafbfe] px-4 py-10 text-center"><p className="text-sm font-semibold text-[#50586d]">No matching tutors</p><p className="mt-1 text-xs text-[#7b8499]">{locationQuery ? "Try a broader state or country. Location search checks the tutors currently loaded." : debouncedTutorQuery ? "Try another tutor name." : "Try clearing one or more filters."}</p>{locationQuery ? <button className="mt-4 min-h-9 rounded-full border border-[#d4d8e8] bg-white px-4 text-xs font-semibold text-[#5552bd]" onClick={() => setLocationQuery("")} type="button">Clear location</button> : null}</div> : null}
+          {!tutorsLoading && !tutorsError && !serviceUnavailable && visibleTutorCards.length === 0 ? <div className="col-span-full rounded-2xl border border-dashed border-[#d9deea] bg-[#fafbfe] px-4 py-10 text-center"><p className="text-sm font-semibold text-[#50586d]">No matching tutors</p><p className="mt-1 text-xs text-[#7b8499]">{locationQuery ? "Try a broader state or country. This filters the tutor profiles currently loaded." : debouncedTutorQuery ? "Try another tutor name." : "Try clearing one or more filters."}</p>{activeFilterCount ? <button className="mt-4 min-h-9 rounded-full border border-[#d4d8e8] bg-white px-4 text-xs font-semibold text-[#5552bd]" onClick={clearTutorDiscovery} type="button">Clear all filters</button> : null}</div> : null}
           {tutorsLoading && tutorCards.length > 0 ? <p className="col-span-full flex items-center justify-center gap-2 py-3 text-xs text-[#8a93a7]" role="status"><span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#d6daf0] border-t-[#4d43d7]" />Loading more tutors</p> : null}
           <InfiniteScrollTrigger className="col-span-full" enabled={!tutorsLoading && tutorsPage < tutorsTotalPages} onVisible={() => setTutorsPage((current) => current + 1)} />
           </div>
@@ -589,7 +599,7 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
                 <table className="w-full min-w-[920px] border-collapse text-left text-[0.74em] text-[#5f667b]">
                   <thead className="bg-[#f2f5fa] text-[#676f85]">
                     <tr>
-                      {["Date", "Tutor", "Department", "Subject", "Time", "Duration", "Status", ""].map((head) => (
+                      {["Date", "Tutor", "Department", "Subject", "Time", "Duration", "Status"].map((head) => (
                         <th key={head} className="px-3 py-2.5 font-semibold">{head}</th>
                       ))}
                     </tr>
@@ -613,15 +623,6 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
                             {bookingStatusLabel(row.status)}
                           </span>
                         </td>
-                        <td className="px-3 py-2.5 text-right">
-                          <button
-                            className="inline-flex h-6 w-6 items-center justify-center rounded-md text-[#6f768c]"
-                            onClick={(e) => e.stopPropagation()}
-                            type="button"
-                          >
-                            <EllipsisVertical className="h-3.5 w-3.5" />
-                          </button>
-                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -644,9 +645,6 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
                       <span className="inline-flex items-center gap-1 text-[0.66em] text-[#5f667b]">
                         <span className={`h-1.5 w-1.5 rounded-full ${bookingStatusColor(row.status)}`} />
                         {bookingStatusLabel(row.status)}
-                      </span>
-                      <span className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[#6f768c]" aria-hidden>
-                        <EllipsisVertical className="h-3.5 w-3.5" />
                       </span>
                     </div>
                   </div>
@@ -692,8 +690,8 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
             </div>
             <div className="grid gap-3 overflow-y-auto pb-3">
               {categoriesError ? <Notice className="text-xs" role="alert">{categoriesError}</Notice> : null}
-              <FilterSelect disabled={categoriesLoading || draftSubjectOptions.length === 0} inlineMenu label="What do you want to learn" onSelect={setDraftSubject} options={draftSubjectOptions} placeholder={categoriesLoading ? "Loading subjects..." : "Select subject"} searchable searchPlaceholder="Search subjects" value={draftSubject} />
-              <FilterSelect disabled={categoriesLoading || categoryOptions.length === 0} inlineMenu label="What is the field category?" onSelect={selectDraftCategory} options={categoryOptions} placeholder={categoriesLoading ? "Loading categories..." : "Select category"} searchable searchPlaceholder="Search categories" value={draftCategory} />
+              <FilterSelect disabled={categoriesLoading || categoryOptions.length === 0} inlineMenu label="Category" onSelect={selectDraftCategory} options={categoryOptions} placeholder={categoriesLoading ? "Loading categories..." : "All categories"} searchable searchPlaceholder="Search categories" value={draftCategory} />
+              <FilterSelect disabled={categoriesLoading || draftSubjectOptions.length === 0} inlineMenu label="Subject" onSelect={setDraftSubject} options={draftSubjectOptions} placeholder={categoriesLoading ? "Loading subjects..." : "All subjects"} searchable searchPlaceholder="Search subjects" value={draftSubject} />
               <DaysMultiSelect inlineMenu onChange={setDraftDays} value={draftDays} />
               <RatingFilter inlineMenu onSelect={setDraftRating} value={draftRating} />
             </div>
@@ -719,15 +717,15 @@ function PaymentConfirmationNotice({ confirmation }: { confirmation: PaymentConf
     return <Notice className="text-xs" role="alert" tone="error">Payment failed. The booking cannot be sent to the tutor.</Notice>;
   }
   if (confirmation.status === "missing") {
-    return <Notice className="text-xs" role="alert">Payment status could not be checked because the checkout did not return a payment reference.</Notice>;
+    return <Notice className="text-xs" role="alert">We couldn’t verify this payment because checkout did not return its confirmation details.</Notice>;
   }
   if (confirmation.status === "error") {
-    return <Notice className="text-xs" role="alert">We couldnâ€™t check this payment. Reference: {confirmation.reference}</Notice>;
+    return <Notice className="text-xs" role="alert">We couldn’t confirm this payment yet. Please refresh in a moment or check your transactions.</Notice>;
   }
   if (confirmation.status === "pending") {
-    return <Notice className="text-xs">Payment is still awaiting webhook confirmation. Reference: {confirmation.reference}</Notice>;
+    return <Notice className="text-xs" tone="info">Payment received. We’re waiting for final confirmation before sending the booking to your tutor.</Notice>;
   }
-  return <Notice className="text-xs" tone="info">Confirming payment with the serverâ€¦ Reference: {confirmation.reference}</Notice>;
+  return <Notice className="flex items-center gap-2 text-xs" tone="info"><LoaderCircle aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin" /><span>Confirming your payment…</span></Notice>;
 }
 
 function LocationRequiredModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
@@ -743,7 +741,7 @@ function LocationRequiredModal({ onClose, onSaved }: { onClose: () => void; onSa
 }
 
 function TutorCardSkeleton() {
-  return <div className="animate-pulse rounded-2xl border border-[#e8ecf3] bg-[#f6f8fc] p-4"><div className="rounded-xl border border-[#e8ecf3] bg-white p-4"><div className="flex gap-3"><span className="h-14 w-14 shrink-0 rounded-xl bg-[#e9edf4]" /><div className="flex-1"><span className="block h-3 w-2/5 rounded-full bg-[#e9edf4]" /><span className="mt-2 block h-2.5 w-3/5 rounded-full bg-[#f0f2f6]" /><div className="mt-3 flex gap-2"><span className="h-5 w-20 rounded-md bg-[#f0f2f6]" /><span className="h-5 w-16 rounded-md bg-[#f0f2f6]" /></div><span className="mt-3 block h-2.5 w-1/2 rounded-full bg-[#f0f2f6]" /></div></div></div><div className="mt-3 flex justify-end gap-2"><span className="h-10 w-28 rounded-full bg-[#e9edf4]" /><span className="h-10 w-28 rounded-full bg-[#dddff0]" /></div></div>;
+  return <div className="animate-pulse rounded-2xl border border-[#e8ecf3] bg-white p-4"><div className="flex gap-3"><span className="h-14 w-14 shrink-0 rounded-xl bg-[#e9edf4]" /><div className="flex-1"><span className="block h-3 w-2/5 rounded-full bg-[#e9edf4]" /><span className="mt-2 block h-2.5 w-3/5 rounded-full bg-[#f0f2f6]" /><div className="mt-3 flex gap-2"><span className="h-5 w-20 rounded-md bg-[#f0f2f6]" /><span className="h-5 w-16 rounded-md bg-[#f0f2f6]" /></div><span className="mt-3 block h-2.5 w-1/2 rounded-full bg-[#f0f2f6]" /></div></div><div className="mt-4 flex gap-2 border-t border-[#edf0f5] pt-3"><span className="h-10 w-28 rounded-full bg-[#e9edf4]" /><span className="h-10 flex-1 rounded-full bg-[#dddff0]" /></div></div>;
 }
 
 function FilterSelect({

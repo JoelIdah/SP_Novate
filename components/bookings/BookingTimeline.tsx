@@ -17,6 +17,12 @@ export type BookingTimelineStep = {
 
 function presentation(label: string): { description: string; Icon: LucideIcon } {
   const normalized = label.toLowerCase();
+  if (normalized.includes("make-up available")) {
+    return { description: "A missed lesson can be rescheduled", Icon: CalendarClock };
+  }
+  if (normalized.includes("closed after missed")) {
+    return { description: "The lesson was not held and the make-up window closed", Icon: XCircle };
+  }
   if (normalized.includes("declin") || normalized.includes("reject") || normalized.includes("cancel")) {
     return { description: "This booking will not continue", Icon: XCircle };
   }

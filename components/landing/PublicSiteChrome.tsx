@@ -44,9 +44,9 @@ const footerLinkGroups = [
   {
     title: "SP Products",
     links: [
-      { label: "SP Hub", href: "/" },
+      { label: "SP Novate", href: "/" },
       { label: "SP Events", href: "/coming-soon" },
-      { label: "SP Meet", href: "/coming-soon" },
+      { label: "SP Meet", href: "https://meet.spnovate.com/" },
     ],
   },
 ];

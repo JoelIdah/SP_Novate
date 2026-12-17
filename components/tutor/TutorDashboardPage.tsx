@@ -13,9 +13,10 @@ import { ErrorState } from "../ui/ErrorState";
 import { TutorNavbar } from "./TutorNavbar";
 import { getTutorDashboard, type TutorDashboardStats } from "./tutorDashboard";
 import { getTutorBookings, type TutorBooking, type TutorBookingStatus } from "./tutorBookings";
+import { bookingStatusLabel as presentBookingStatus } from "../bookings/bookingPresentation";
 
 function bookingStatusLabel(status: TutorBookingStatus) {
-  return status;
+  return presentBookingStatus(status);
 }
 
 function EmptyState({ actionHref, actionLabel, children, icon }: { actionHref?: string; actionLabel?: string; children: string; icon?: ReactNode }) {
@@ -23,9 +24,9 @@ function EmptyState({ actionHref, actionLabel, children, icon }: { actionHref?: 
 }
 
 function bookingStatusClasses(status: TutorBookingStatus) {
-  if (status === "completed") return "bg-[#eaf8ef] text-[#20784d]";
+  if (status === "completed" || status === "awaiting_approval") return "bg-[#e8f8ef] text-[#20784d]";
   if (status === "ongoing") return "bg-[#f1eafe] text-[#7542b8]";
-  if (status === "rejected") return "bg-[#fff0ee] text-[#a44343]";
+  if (status === "rejected" || status === "cancelled") return "bg-[#fff0ee] text-[#a44343]";
   return "bg-[#fff7dc] text-[#8a6913]";
 }
 

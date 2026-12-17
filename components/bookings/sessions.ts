@@ -62,6 +62,11 @@ export type BookingSessions = {
   total_sessions: number;
 };
 
+export type BookingSessionOutcome =
+  | "completed"
+  | "makeup_pending"
+  | "closed_with_missed_sessions";
+
 export type ProposedSession = {
   date: string;
   public_id: string;
@@ -77,6 +82,17 @@ function responseData(payload: unknown, expectedCode: number, errorMessage: stri
 
 function basePath(role: BookingRole, bookingId: string) {
   return `/api/${role}/bookings/${encodeURIComponent(bookingId)}/sessions`;
+}
+
+export function bookingOutcomeFromSessions(schedule: BookingSessions): BookingSessionOutcome | null {
+  if (schedule.remaining > 0 || schedule.total_sessions <= 0) return null;
+
+  const uncoveredMissed = Math.max(0, schedule.missed - schedule.covered);
+  if (uncoveredMissed > 0) {
+    return schedule.cover_window.open ? "makeup_pending" : "closed_with_missed_sessions";
+  }
+
+  return schedule.done + schedule.covered >= schedule.total_sessions ? "completed" : null;
 }
 
 export async function getBookingSessions(role: BookingRole, bookingId: string, signal?: AbortSignal) {

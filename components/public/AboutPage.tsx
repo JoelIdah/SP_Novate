@@ -10,8 +10,8 @@ const values = [
 
 const products = [
   ["SP Novate", "Find, book and learn with verified tutors.", "/", "You’re here"],
-  ["SP Meet", "Calm, secure video meetings for teams and classrooms.", "/coming-soon", "Visit SP Meet"],
-  ["SP Event", "Create events, sell tickets and stream live.", "/coming-soon", "Visit SP Event"],
+  ["SP Meet", "Calm, secure video meetings for teams and classrooms.", "https://meet.spnovate.com/", "Visit SP Meet"],
+  ["SP Events", "Create events, sell tickets and stream live.", "/coming-soon", "Coming soon"],
 ];
 
 export function AboutPage() {

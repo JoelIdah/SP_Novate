@@ -58,6 +58,9 @@ export type BookingPage = {
 };
 
 export type BookingDetails = {
+  can_rate?: boolean;
+  has_rated?: boolean;
+  rating_submitted?: boolean;
   status?: string;
   next_session: BookingNextSession | null;
   session_action: BookingSessionAction;

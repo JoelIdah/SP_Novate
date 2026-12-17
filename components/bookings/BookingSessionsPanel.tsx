@@ -16,6 +16,7 @@ import { useRealtimeConnection } from "../chat/ChatConnection";
 import ResponsiveSheet from "../ui/ResponsiveSheet";
 import { useNotifications } from "../ui/Notifications";
 import {
+  bookingOutcomeFromSessions,
   getBookingSessions,
   proposeCoverSessions,
   respondToCoverSession,
@@ -82,11 +83,13 @@ function sessionAvailabilityMessage(reason: string, opensAt?: string) {
 export function BookingSessionsPanel({
   bookingId,
   nextSession: detailsNextSession,
+  onScheduleChange,
   role,
   sessionAction,
 }: {
   bookingId: string;
   nextSession?: BookingNextSession | null;
+  onScheduleChange?: (schedule: BookingSessions) => void;
   role: BookingRole;
   sessionAction?: BookingSessionAction;
 }) {
@@ -106,6 +109,7 @@ export function BookingSessionsPanel({
       const result = await getBookingSessions(role, bookingId, signal);
       if (signal?.aborted) return;
       setSchedule(result);
+      onScheduleChange?.(result);
       setError("");
     } catch (reason) {
       if (reason instanceof DOMException && reason.name === "AbortError") return;
@@ -113,7 +117,7 @@ export function BookingSessionsPanel({
     } finally {
       if (!signal?.aborted) setLoading(false);
     }
-  }, [bookingId, role]);
+  }, [bookingId, onScheduleChange, role]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -192,7 +196,7 @@ export function BookingSessionsPanel({
     () => schedule?.sessions.find((session) => session.is_next && ["scheduled", "awaiting_join"].includes(session.status)),
     [schedule],
   );
-  const nextSession = detailsNextSession ?? scheduleNextSession;
+  const nextSession = schedule ? scheduleNextSession : detailsNextSession;
 
   const startSession = () => {
     setError("");
@@ -221,10 +225,19 @@ export function BookingSessionsPanel({
   };
 
   const total = schedule?.total_sessions ?? schedule?.sessions.length ?? 0;
+  const scheduleOutcome = schedule ? bookingOutcomeFromSessions(schedule) : null;
+  const uncoveredMissed = schedule ? Math.max(0, schedule.missed - schedule.covered) : 0;
+  const proposedSessions = schedule?.sessions.filter((session) => session.status === "proposed") ?? [];
+  const hasIncomingProposal = proposedSessions.some((session) =>
+    session.can_respond === true || incomingProposalIds.has(session.public_id) || Boolean(session.proposed_by && session.proposed_by !== role),
+  );
+  const hasRefundEligibleSession = schedule?.sessions.some((session) => session.refund_eligible) ?? false;
+  const canProposeMakeup = Boolean(schedule?.cover_window.open && schedule.cover_window.coverable > 0 && proposedSessions.length === 0);
+  const sessionActionsAvailable = scheduleOutcome === null;
   const detailsAction = liveState.kind === "idle" ? sessionAction?.action : undefined;
-  const canStart = liveState.kind === "idle" && (detailsAction === "start" || (!sessionAction && Boolean(nextSession)));
-  const canJoin = liveState.kind === "idle" && detailsAction === "join";
-  const canRejoin = liveState.kind === "idle" && detailsAction === "rejoin" && Boolean(sessionAction?.meeting_url);
+  const canStart = sessionActionsAvailable && liveState.kind === "idle" && (detailsAction === "start" || (!sessionAction && Boolean(nextSession)));
+  const canJoin = sessionActionsAvailable && liveState.kind === "idle" && detailsAction === "join";
+  const canRejoin = sessionActionsAvailable && liveState.kind === "idle" && detailsAction === "rejoin" && Boolean(sessionAction?.meeting_url);
   const awaitingTutorAcceptance = detailsAction === "none" && /tutor has not accepted|not accepted this booking/i.test(sessionAction?.reason ?? "");
 
   return <>
@@ -238,6 +251,7 @@ export function BookingSessionsPanel({
           {!loading && scheduleNextSession ? <p className="mt-1.5 text-xs font-semibold text-[#4f566c]">Next: {scheduleNextSession.date} · {scheduleNextSession.time}</p> : null}
         </div>
         <div className="flex flex-wrap gap-2">
+          {canProposeMakeup ? <button className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#232066] px-4 text-xs font-semibold text-white hover:bg-[#1c175f]" onClick={() => setOpen(true)} type="button"><CalendarClock className="h-4 w-4" />Propose make-up</button> : null}
           <button className="min-h-10 rounded-full border border-[#dfe4ee] bg-white px-4 text-xs font-semibold text-[#4f566c] hover:bg-[#f7f8fb]" onClick={() => setOpen(true)} type="button">{total > 0 ? `View all ${total} sessions` : "View booked sessions"}</button>
           {canStart ? <button className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#232066] px-4 text-xs font-semibold text-white disabled:bg-[#a9abc4]" disabled={connectionStatus !== "connected"} onClick={startSession} type="button"><Video className="h-4 w-4" />Start session</button> : null}
           {canJoin ? <button className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#232066] px-4 text-xs font-semibold text-white disabled:bg-[#a9abc4]" disabled={connectionStatus !== "connected"} onClick={joinSession} type="button"><Video className="h-4 w-4" />Join session</button> : null}
@@ -247,11 +261,13 @@ export function BookingSessionsPanel({
 
       {liveState.kind === "pending" ? <LiveNotice tone="warning" title={`${liveState.name} is ready to start`}><p>Join within {Math.max(1, Math.ceil(liveState.expiresIn / 60))} minute{Math.ceil(liveState.expiresIn / 60) === 1 ? "" : "s"} or this session may be marked missed.</p><button className="mt-3 inline-flex h-9 items-center gap-2 rounded-full bg-[#232066] px-4 text-xs font-semibold text-white" onClick={joinSession} type="button"><Video className="h-3.5 w-3.5" />Join session</button></LiveNotice> : null}
       {liveState.kind === "waiting" ? <LiveNotice tone="info" title="Waiting for the other participant"><p>We’ll continue automatically when they join. The request expires in about {Math.max(1, Math.ceil(liveState.expiresIn / 60))} minutes.</p></LiveNotice> : null}
-      {liveState.kind === "idle" && detailsAction === "waiting" ? <LiveNotice tone="info" title="Waiting for the other participant"><p>The request expires in about {Math.max(1, Math.ceil((sessionAction?.expires_in_seconds ?? 300) / 60))} minutes.</p></LiveNotice> : null}
+      {liveState.kind === "idle" && sessionActionsAvailable && detailsAction === "waiting" ? <LiveNotice tone="info" title="Waiting for the other participant"><p>The request expires in about {Math.max(1, Math.ceil((sessionAction?.expires_in_seconds ?? 300) / 60))} minutes.</p></LiveNotice> : null}
       {liveState.kind === "requesting" || liveState.kind === "payment" ? <LiveNotice tone="info" title={liveState.kind === "payment" ? "Confirming payment" : "Starting your session"}><p>{liveState.kind === "payment" ? "Your session will continue automatically when payment is confirmed." : "Please wait while we prepare the session."}</p></LiveNotice> : null}
       {liveState.kind === "active" ? <LiveNotice tone="success" title="Session in progress"><p>Your {liveState.sessionType} session is active{liveState.endsAt ? ` until ${formatDateTime(liveState.endsAt)}` : ""}.</p></LiveNotice> : null}
-      {liveState.kind === "idle" && detailsAction === "in_session" ? <LiveNotice tone="success" title="Session in progress"><p>This private session is currently active.</p></LiveNotice> : null}
-      {liveState.kind === "idle" && detailsAction === "none" && sessionAction?.reason ? <LiveNotice tone="info" title={awaitingTutorAcceptance && role === "tutor" ? "Accept this booking to activate the sessions" : sessionAction.opens_at ? "Session opens soon" : "Session unavailable"}><p>{awaitingTutorAcceptance && role === "tutor" ? "These session times are reserved, but they cannot be started until you accept this request." : sessionAvailabilityMessage(sessionAction.reason, sessionAction.opens_at)}</p></LiveNotice> : null}
+      {liveState.kind === "idle" && sessionActionsAvailable && detailsAction === "in_session" ? <LiveNotice tone="success" title="Session in progress"><p>This private session is currently active.</p></LiveNotice> : null}
+      {liveState.kind === "idle" && scheduleOutcome === "makeup_pending" ? <LiveNotice tone="warning" title={proposedSessions.length ? (hasIncomingProposal ? "A make-up date needs your response" : "Make-up proposal sent") : `${uncoveredMissed} missed session${uncoveredMissed === 1 ? "" : "s"} can be rescheduled`}><p>{proposedSessions.length ? (hasIncomingProposal ? "Review the proposed date and accept or decline it before the cover window closes." : "The other participant needs to accept the proposed date before it is scheduled.") : `Choose a new date${schedule?.cover_window.closes_at ? ` before ${formatDateTime(schedule.cover_window.closes_at)}` : " while the make-up window is open"}. The other participant must accept it before the session is added.`}</p><button className="mt-3 inline-flex h-9 items-center gap-2 rounded-full bg-[#232066] px-4 text-xs font-semibold text-white" onClick={() => setOpen(true)} type="button"><CalendarClock className="h-3.5 w-3.5" />{proposedSessions.length ? "Review make-up" : "Propose make-up date"}</button></LiveNotice> : null}
+      {liveState.kind === "idle" && scheduleOutcome === "closed_with_missed_sessions" ? <LiveNotice tone="warning" title="This booking closed with a missed session"><p>The make-up window has closed, so this booking has no further session action.{hasRefundEligibleSession ? " A tutor-missed paid session is marked as refund eligible." : ""}</p><button className="mt-3 inline-flex h-9 items-center gap-2 rounded-full border border-[#d8bf9e] bg-white/70 px-4 text-xs font-semibold" onClick={() => setOpen(true)} type="button"><CalendarClock className="h-3.5 w-3.5" />View session record</button></LiveNotice> : null}
+      {liveState.kind === "idle" && !scheduleOutcome && detailsAction === "none" && sessionAction?.reason ? <LiveNotice tone="info" title={awaitingTutorAcceptance && role === "tutor" ? "Accept this booking to activate the sessions" : sessionAction.opens_at ? "Session opens soon" : "Session unavailable"}><p>{awaitingTutorAcceptance && role === "tutor" ? "These session times are reserved, but they cannot be started until you accept this request." : sessionAvailabilityMessage(sessionAction.reason, sessionAction.opens_at)}</p></LiveNotice> : null}
       {error ? <div className="mt-3 rounded-xl border border-[#f0d2ce] bg-[#fff7f5] px-3 py-2 text-xs text-[#9a4545]" role="alert"><p>{error}</p>{!schedule ? <button className="mt-2 inline-flex h-8 items-center gap-1.5 rounded-full border border-[#e5c7c3] px-3 font-semibold" onClick={() => { setLoading(true); setRefreshKey((current) => current + 1); }} type="button"><RotateCcw className="h-3 w-3" />Try again</button> : null}</div> : null}
     </section>
 
@@ -265,6 +281,8 @@ export function BookingSessionsPanel({
         {!loading && !schedule ? <div className="rounded-xl border border-[#f0d2ce] bg-[#fff8f7] p-4 text-sm text-[#8f4949]"><p>{error}</p><button className="mt-3 inline-flex h-9 items-center gap-2 rounded-full border border-[#e5c7c3] px-4 text-xs font-semibold" onClick={() => setRefreshKey((current) => current + 1)} type="button"><RotateCcw className="h-3.5 w-3.5" />Try again</button></div> : null}
         {schedule ? <div className="space-y-3">
           <Stats schedule={schedule} />
+          {schedule.cover_window.open && schedule.cover_window.coverable > 0 ? <CoverForm autoFocus bookingId={bookingId} count={schedule.cover_window.coverable} onProposed={() => void load()} role={role} /> : null}
+          <div className="flex items-center justify-between pt-1"><h3 className="text-xs font-bold uppercase tracking-[0.12em] text-[#747d91]">Session history</h3><span className="text-[0.68rem] text-[#8b93a4]">{total} total</span></div>
           <ol className="space-y-2">
             {schedule.sessions.map((session) => <SessionRow
               bookingId={bookingId}
@@ -275,7 +293,6 @@ export function BookingSessionsPanel({
               session={session}
             />)}
           </ol>
-          {schedule.cover_window.open && schedule.cover_window.coverable > 0 ? <CoverForm bookingId={bookingId} count={schedule.cover_window.coverable} onProposed={() => void load()} role={role} /> : null}
         </div> : null}
       </div>
     </ResponsiveSheet>
@@ -318,7 +335,7 @@ function SessionRow({ bookingId, canRespond, onResponded, role, session }: { boo
   </li>;
 }
 
-function CoverForm({ bookingId, count, onProposed, role }: { bookingId: string; count: number; onProposed: () => void; role: BookingRole }) {
+function CoverForm({ autoFocus = false, bookingId, count, onProposed, role }: { autoFocus?: boolean; bookingId: string; count: number; onProposed: () => void; role: BookingRole }) {
   const { notify } = useNotifications();
   const [dates, setDates] = useState<string[]>(() => Array.from({ length: count }, () => ""));
   const [submitting, setSubmitting] = useState(false);
@@ -337,5 +354,5 @@ function CoverForm({ bookingId, count, onProposed, role }: { bookingId: string; 
     } finally { setSubmitting(false); }
   };
 
-  return <section className="rounded-xl border border-[#dcdff3] bg-[#fafaff] p-4"><h3 className="text-sm font-bold text-[#3f4560]">Cover missed sessions</h3><p className="mt-1 text-xs leading-5 text-[#777f92]">Choose up to {count} make-up date{count === 1 ? "" : "s"}. Dates are matched to missed sessions from earliest to latest.</p><div className="mt-3 space-y-2">{dates.map((date, index) => <label className="block text-[0.68rem] font-semibold text-[#596176]" key={index}>Make-up date {index + 1}<input className="mt-1 block h-10 w-full rounded-lg border border-[#d8dce8] bg-white px-3 text-sm outline-none focus:border-[#625ed1]" onChange={(event) => setDates((current) => current.map((item, itemIndex) => itemIndex === index ? event.target.value : item))} type="date" value={date} /></label>)}</div>{error ? <p className="mt-2 text-xs text-[#a44343]" role="alert">{error}</p> : null}<button className="mt-3 h-10 w-full rounded-full bg-[#232066] text-xs font-semibold text-white disabled:bg-[#abadc4]" disabled={!selectedDates.length || submitting} onClick={() => void submit()} type="button">{submitting ? "Sending proposal…" : `Propose ${selectedDates.length || ""} make-up${selectedDates.length === 1 ? "" : "s"}`}</button></section>;
+  return <section className="rounded-xl border border-[#d6d9f1] bg-[#f8f8ff] p-4"><p className="text-[0.64rem] font-bold uppercase tracking-[0.14em] text-[#6561c5]">Next step</p><h3 className="mt-1 text-sm font-bold text-[#343a55]">Propose a make-up date</h3><p className="mt-1 text-xs leading-5 text-[#6f788c]">1. Choose a date. 2. The other participant accepts it. 3. The make-up session is added at the booking&apos;s usual time.</p><div className="mt-3 space-y-2">{dates.map((date, index) => <label className="block text-[0.68rem] font-semibold text-[#596176]" key={index}>New date for missed session {index + 1}<input autoFocus={autoFocus && index === 0} className="mt-1 block h-11 w-full rounded-lg border border-[#cfd4e4] bg-white px-3 text-sm outline-none focus:border-[#625ed1] focus:ring-2 focus:ring-[#625ed1]/15" onChange={(event) => setDates((current) => current.map((item, itemIndex) => itemIndex === index ? event.target.value : item))} type="date" value={date} /></label>)}</div>{count > 1 ? <p className="mt-2 text-[0.68rem] text-[#7b8497]">You can propose up to {count} dates. They are matched to missed sessions from earliest to latest.</p> : null}{error ? <p className="mt-2 text-xs text-[#a44343]" role="alert">{error}</p> : null}<button className="mt-3 h-11 w-full rounded-full bg-[#232066] text-xs font-semibold text-white disabled:bg-[#abadc4]" disabled={!selectedDates.length || submitting} onClick={() => void submit()} type="button">{submitting ? "Sending proposal…" : selectedDates.length ? `Send ${selectedDates.length} make-up proposal${selectedDates.length === 1 ? "" : "s"}` : "Choose a date to continue"}</button></section>;
 }

@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
-  AlertCircle, CalendarDays, CheckCircle2, ChevronLeft, CircleDollarSign,
-  Clock3, ExternalLink, FileText, HelpCircle, Link2, MapPin, PlayCircle, Quote, Star,
+  AlertCircle, CheckCircle2, ChevronDown, ChevronLeft,
+  ExternalLink, FileText, HelpCircle, Link2, MapPin, PlayCircle, Quote, Star,
 } from "lucide-react";
 
 import { BookingSchedulerSheet } from "../../../../components/bookings/BookingSchedulerSheet";
+import { SubjectOfferingPicker } from "../../../../components/bookings/SubjectOfferingPicker";
 import { shortLocation } from "../../../../components/bookings/bookingPresentation";
 import { EmbeddedChatPanel } from "../../../../components/chat/EmbeddedChatPanel";
 import {
@@ -51,6 +52,7 @@ export default function TutorProfilePage() {
   const [resourcesRetrying, setResourcesRetrying] = useState(false);
   const [bookingOpen, setBookingOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
+  const [allOfferingsVisible, setAllOfferingsVisible] = useState(false);
 
   useEffect(() => {
     const tutorId = new URLSearchParams(window.location.search).get("tutorId")?.trim();
@@ -149,6 +151,7 @@ export default function TutorProfilePage() {
         {!loading && profile ? (
           <>
             <div className="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem]">
+              <div className="contents min-w-0 lg:block lg:space-y-4">
               <Card className="bg-[linear-gradient(135deg,#ffffff_0%,#fafaff_62%,#f5f8ff_100%)] p-4 sm:p-5">
                 <div className="flex flex-col gap-4 sm:flex-row">
                   <Avatar alt={profile.name} className="relative h-24 w-28 overflow-hidden rounded-xl bg-[#eef1f6]" initials={initials(profile.name)} src={profile.profile_photo || undefined}>
@@ -167,30 +170,15 @@ export default function TutorProfilePage() {
                       {selectedSubject ? <span className="inline-flex items-center gap-1 rounded-full bg-[#efefff] px-2.5 py-1 text-[0.72rem] font-semibold text-[#5551bf]"><CheckCircle2 className="h-3.5 w-3.5" />{titleCase(selectedSubject.session_type)} sessions</span> : null}
                     </div>
                     <div className="mt-2 flex flex-wrap gap-1.5">
-                      {profile.subjects.map((item) => <span key={`${item.department}-${item.subject}`} className="rounded-md bg-[#ecf0f5] px-2 py-0.5 text-[0.68rem] font-medium text-[#5e677b]">{item.subject}</span>)}
+                      {profile.subjects.slice(0, 3).map((item) => <span key={`${item.department}-${item.subject}`} className="rounded-md bg-[#ecf0f5] px-2 py-0.5 text-[0.68rem] font-medium text-[#5e677b]">{item.subject}</span>)}
+                      {profile.subjects.length > 3 ? <a className="inline-flex items-center gap-0.5 rounded-md bg-brand-primary-soft px-2 py-0.5 text-[0.68rem] font-bold text-brand-accent hover:bg-[#e4e5ff]" href="#choose-offering">+{profile.subjects.length - 3} more</a> : null}
                     </div>
                     {tutorLocation ? <div className="mt-2 inline-flex items-center gap-1 text-[0.78rem] text-[#6c7488]"><MapPin className="h-3.5 w-3.5 shrink-0 text-[#6366d7]" /><span className="font-semibold text-[#4d556b]">{tutorLocation}</span></div> : null}
                   </div>
                 </div>
               </Card>
 
-              <aside className="lg:sticky lg:top-4 lg:self-start">
-              <Card className="border-[#dfe0f1] p-4 shadow-[0_12px_30px_rgba(35,32,102,0.08)]">
-                {profile.subjects.length ? <>
-                  <p className="text-[0.65rem] font-bold uppercase tracking-[0.1em] text-[#8581c8]">Choose an offering</p>
-                  <div aria-label="Tutor subjects" className="mb-3 mt-2 flex overflow-x-auto border-b border-[#eceff5] text-[0.84rem] font-semibold" role="tablist">
-                    {profile.subjects.map((item, index) => <button aria-selected={index === selectedSubjectIndex} className={`shrink-0 px-3 py-2 text-left transition ${index === selectedSubjectIndex ? "border-b-2 border-[#4a49d7] bg-[#fafaff] text-[#4a49d7]" : "text-[#7a8298] hover:text-[#4f566b]"}`} key={`${item.department}-${item.subject}`} onClick={() => setSelectedSubjectIndex(index)} role="tab" type="button">{item.subject}</button>)}
-                  </div>
-                  {selectedSubject ? <SubjectSummary subject={selectedSubject} /> : null}
-                </> : <p className="text-sm text-[#7a8298]">No subjects are listed for this tutor.</p>}
-                <div className="mt-4 flex gap-2">
-                  <button className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full border border-ui-border bg-white px-4 py-2 text-[0.74rem] font-semibold text-ui-body hover:bg-[#f7f8fb]" onClick={() => setChatOpen(true)} type="button">Send message</button>
-                  <button className="min-h-11 flex-1 rounded-full bg-[#232066] px-4 py-2 text-[0.74rem] font-semibold text-white hover:bg-[#1c175f] disabled:cursor-not-allowed disabled:bg-[#a6a9c9]" disabled={!profile.subjects.length} onClick={() => setBookingOpen(true)} type="button">Book a session</button>
-                </div>
-              </Card>
-              </aside>
-
-            <div className="grid grid-cols-1 gap-3 lg:col-start-1 xl:grid-cols-[17rem_1fr]">
+            <div className="order-3 grid grid-cols-1 gap-3 lg:order-none xl:grid-cols-[17rem_1fr]">
               <article className="rounded-xl bg-[#f5f6f9] p-4">
                 <h3 className="inline-flex items-center gap-1 text-[0.78rem] font-semibold text-[#7a8298]"><AlertCircle className="h-3.5 w-3.5 text-[#6366d7]" />Important Guidelines</h3>
                 <ul className="mt-3 grid gap-2 text-[0.75rem] text-[#636b7f] sm:grid-cols-2 xl:grid-cols-1">
@@ -202,8 +190,9 @@ export default function TutorProfilePage() {
                 <Card className="p-4"><h3 className="text-[0.82rem] font-semibold text-[#6f7891]">About tutor</h3><p className="mt-2 text-[0.78rem] leading-5 text-[#5f667b]">{profile.bio}</p></Card>
 
                 <article>
-                  <h3 className="mb-2 text-[0.82rem] font-semibold text-[#6f7891]">Teaching categories</h3>
-                  {profile.subjects.length ? <div className="grid grid-cols-1 gap-3 md:grid-cols-2">{profile.subjects.map((subject) => <Card className="p-3" key={`${subject.department}-${subject.subject}`}><p className="inline-flex items-center gap-1 text-[0.78rem] font-semibold text-[#4f566b]"><CircleDollarSign className="h-3.5 w-3.5" />{subject.subject}</p><p className="mt-1 text-[0.68rem] text-[#8e96aa]">{subject.department} · {titleCase(subject.level)} · {titleCase(subject.session_type)}</p><div className="mt-2 border-t border-[#eceff5]" /><SubjectSummary subject={subject} /></Card>)}</div> : <EmptyState text="No teaching categories are listed." />}
+                  <div className="mb-2 flex items-end justify-between gap-3"><div><h3 className="text-[0.82rem] font-semibold text-[#6f7891]">All offerings</h3><p className="mt-0.5 text-[0.68rem] text-[#939aad]">Select one to update the booking card.</p></div><span className="text-[0.68rem] font-semibold text-[#858da1]">{profile.subjects.length} total</span></div>
+                  {profile.subjects.length ? <div className="overflow-hidden rounded-xl border border-ui-border bg-white">{profile.subjects.map((subject, index) => <button className={`${index >= 3 && !allOfferingsVisible ? "hidden md:flex" : "flex"} group w-full items-center gap-3 border-b border-[#edf0f5] px-3.5 py-3 text-left last:border-b-0 hover:bg-[#fafaff]`} key={`${subject.department}-${subject.subject}`} onClick={() => { setSelectedSubjectIndex(index); document.getElementById("choose-offering")?.scrollIntoView({ behavior: "smooth", block: "center" }); }} type="button"><span className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${index === selectedSubjectIndex ? "bg-brand-primary text-white" : "bg-[#eef1f6] text-[#747d92]"}`}>{subject.subject.charAt(0).toUpperCase()}</span><span className="min-w-0 flex-1"><span className={`block truncate text-[0.78rem] font-bold ${index === selectedSubjectIndex ? "text-brand-primary" : "text-[#4a5267]"}`}>{subject.subject}</span><span className="mt-0.5 block truncate text-[0.65rem] text-[#8e96aa]">{subject.department} · {titleCase(subject.level)} · {titleCase(subject.session_type)}</span></span><span className="shrink-0 text-[0.72rem] font-bold text-brand-accent">{subject.currency ?? ""}{subject.rate_hourly.toLocaleString(undefined, { maximumFractionDigits: 2 })}<span className="font-medium text-[#9299aa]">/hr</span></span></button>)}</div> : <EmptyState text="No teaching categories are listed." />}
+                  {profile.subjects.length > 3 ? <button className="mt-2 inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-ui-border bg-white text-xs font-semibold text-[#555e74] hover:bg-[#f7f8fb] md:hidden" onClick={() => setAllOfferingsVisible((current) => !current)} type="button">{allOfferingsVisible ? "Show fewer offerings" : `View all ${profile.subjects.length} offerings`}<ChevronDown className={`h-3.5 w-3.5 transition-transform ${allOfferingsVisible ? "rotate-180" : ""}`} /></button> : null}
                 </article>
 
                 <section>
@@ -217,6 +206,17 @@ export default function TutorProfilePage() {
                 </section>
               </div>
             </div>
+              </div>
+
+              <aside className="order-2 lg:order-none lg:sticky lg:top-4 lg:self-start">
+                <Card className="border-[#dfe0f1] p-4 shadow-[0_12px_30px_rgba(35,32,102,0.08)]">
+                  {profile.subjects.length ? <SubjectOfferingPicker onSelect={setSelectedSubjectIndex} selectedIndex={selectedSubjectIndex} subjects={profile.subjects} /> : <p className="text-sm text-[#7a8298]">No subjects are listed for this tutor.</p>}
+                  <div className="mt-4 flex gap-2">
+                    <button className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full border border-ui-border bg-white px-4 py-2 text-[0.74rem] font-semibold text-ui-body hover:bg-[#f7f8fb]" onClick={() => setChatOpen(true)} type="button">Send message</button>
+                    <button className="min-h-11 flex-1 rounded-full bg-[#232066] px-4 py-2 text-[0.74rem] font-semibold text-white hover:bg-[#1c175f] disabled:cursor-not-allowed disabled:bg-[#a6a9c9]" disabled={!profile.subjects.length} onClick={() => setBookingOpen(true)} type="button">{selectedSubject ? `Book ${selectedSubject.subject}` : "Book a session"}</button>
+                  </div>
+                </Card>
+              </aside>
             </div>
           </>
         ) : null}
@@ -225,12 +225,6 @@ export default function TutorProfilePage() {
       {chatOpen && profile ? <EmbeddedChatPanel onClose={() => setChatOpen(false)} recipientName={profile.name} recipientPhoto={profile.profile_photo} recipientPublicId={profile.public_id} /> : null}
     </main>
   );
-}
-
-function SubjectSummary({ subject }: { subject: TutorProfile["subjects"][number] }) {
-  const days = subject.availability.map((entry) => titleCase(entry.day));
-  const rate = `${subject.currency ?? ""}${subject.rate_hourly.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
-  return <div className="mt-3"><div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[0.72rem] text-[#737c91]"><span className="inline-flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5 shrink-0 text-[#5b60d7]" />{days.join(", ")}</span><span className="inline-flex items-center gap-1.5"><Clock3 className="h-3.5 w-3.5 shrink-0 text-[#5b60d7]" />Up to {subject.period} hour{subject.period === 1 ? "" : "s"} per session</span></div><div className="mt-3 rounded-xl border border-[#e7e8f4] bg-[#fafaff] px-3.5 py-3"><p className="text-[0.66rem] font-bold uppercase tracking-[0.08em] text-[#8e96aa]">Hourly rate</p><p className="mt-0.5 text-2xl font-semibold leading-none text-[#3d3fd0]">{rate}<span className="ml-1 text-xs font-medium text-[#7d8599]">/ hour</span></p></div></div>;
 }
 
 function ResourceCard({ resource }: { resource: TutorResource }) {

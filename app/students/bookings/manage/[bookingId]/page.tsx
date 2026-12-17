@@ -12,6 +12,10 @@ import {
 import { Avatar } from "../../../../../components/ui/Avatar";
 import { BookingTimeline } from "../../../../../components/bookings/BookingTimeline";
 import { BookingSessionsPanel } from "../../../../../components/bookings/BookingSessionsPanel";
+import {
+  bookingOutcomeFromSessions,
+  type BookingSessions,
+} from "../../../../../components/bookings/sessions";
 import { bookingStatusLabel, shortLocation, sortWeekdays, titleCase } from "../../../../../components/bookings/bookingPresentation";
 import { ErrorState } from "../../../../../components/ui/ErrorState";
 import { useNotifications } from "../../../../../components/ui/Notifications";
@@ -44,18 +48,48 @@ function sessionDuration(summary: BookingDetails["summary"]) {
   return "See booked sessions";
 }
 
+function timelineReached(details: BookingDetails, label: string) {
+  const expected = label.toLowerCase();
+  return details.timeline.some((step) => step.reached && step.label.toLowerCase() === expected);
+}
+
+function statusFromDetails(details: BookingDetails, queryStatus: string | null): BookingStatus | "" {
+  const backendStatus = details.status?.trim().toLowerCase() ?? "";
+
+  if (["cancelled", "rejected", "expired"].includes(backendStatus)) return backendStatus;
+  if (timelineReached(details, "Completed") && timelineReached(details, "Session Started")) return "completed";
+  if (timelineReached(details, "Session Started")) return "ongoing";
+  if (timelineReached(details, "Accepted")) return "accepted";
+  if (backendStatus) return backendStatus;
+  if (details.estimate.payment_status === "paid") return "awaiting_approval";
+  return queryStatus ?? "";
+}
+
+function reviewStorageKey(bookingId: string) {
+  return `sp-novate:reviewed-booking:${bookingId}`;
+}
+
 export default function BookingDetailsPage() {
   const { notify } = useNotifications();
   const params = useParams<{ bookingId: string }>();
   const bookingId = params.bookingId;
   const [details, setDetails] = useState<BookingDetails | null>(null);
+  const [sessions, setSessions] = useState<BookingSessions | null>(null);
   const [status, setStatus] = useState<BookingStatus | "">("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
   const [showCancel, setShowCancel] = useState(false);
   const [showRating, setShowRating] = useState(false);
+  const [reviewSubmitted, setReviewSubmitted] = useState(false);
   const loadedOnce = useRef(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setReviewSubmitted(window.localStorage.getItem(reviewStorageKey(bookingId)) === "true");
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [bookingId]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -67,7 +101,7 @@ export default function BookingDetailsPage() {
         if (controller.signal.aborted) return;
         setDetails(result);
         const queryStatus = new URLSearchParams(window.location.search).get("status");
-        setStatus(result.status || (result.estimate.payment_status === "paid" ? "awaiting_approval" : queryStatus) || "");
+        setStatus(statusFromDetails(result, queryStatus));
       } catch (caught) {
         if (caught instanceof DOMException && caught.name === "AbortError") return;
         setError(caught instanceof Error ? caught.message : "Could not load booking details.");
@@ -90,31 +124,39 @@ export default function BookingDetailsPage() {
     };
   }, []);
 
-  const canCancel = status === "pending" || status === "awaiting_approval";
-  const canRate = status === "completed";
+  const resolvedStatus = sessions ? bookingOutcomeFromSessions(sessions) ?? status : status;
+  const canCancel = resolvedStatus === "pending" || resolvedStatus === "awaiting_approval";
+  const backendReviewSubmitted = details?.has_rated === true || details?.rating_submitted === true || details?.can_rate === false;
+  const canRate = resolvedStatus === "completed" && !reviewSubmitted && !backendReviewSubmitted && Boolean(details && timelineReached(details, "Session Started"));
+  const hasSubmittedReview = resolvedStatus === "completed" && (reviewSubmitted || backendReviewSubmitted);
 
   return <main className="min-h-dvh bg-white text-[#2f3547]">
     <header className="border-b border-[#e6e9f2] bg-white"><div className="mx-auto flex h-14 w-full max-w-[var(--app-max-width)] items-center justify-between px-[var(--app-gutter)]"><Link className="inline-flex items-center gap-2 text-[0.75rem] font-medium text-[#6f7891]" href="/students/bookings?view=manage"><span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#efeffa]"><ChevronLeft className="h-3.5 w-3.5 text-[#6d6bd6]" /></span>Bookings</Link><Link className="inline-flex min-h-11 items-center gap-1 rounded-full border border-[#e2e6ef] bg-[#f7f8fb] px-3 py-1.5 text-[0.76rem] font-semibold text-[#4f566c]" href="/students/chat"><HelpCircle className="h-3.5 w-3.5" />Need help</Link></div></header>
     <section className="mx-auto w-full max-w-[var(--app-max-width)] space-y-4 px-[var(--app-gutter)] py-4 sm:py-5">
-      <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-xl font-semibold text-ui-title sm:text-2xl">Booking details</h1><div className="flex gap-2">{canCancel ? <button className="min-h-10 rounded-full border border-[#d8dde8] px-4 text-sm font-semibold text-[#a34343]" onClick={() => setShowCancel(true)} type="button">Cancel booking</button> : null}{canRate ? <button className="min-h-10 rounded-full bg-[#232066] px-4 text-sm font-semibold text-white" onClick={() => setShowRating(true)} type="button">Rate session</button> : null}</div></div>
-      <BookingSessionsPanel bookingId={bookingId} nextSession={details?.next_session} role="student" sessionAction={details?.session_action} />
+      <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-xl font-semibold text-ui-title sm:text-2xl">Booking details</h1><div className="flex items-center gap-2">{hasSubmittedReview ? <span className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#eef8f2] px-4 text-sm font-semibold text-[#27734f]"><Check className="h-4 w-4" />Review submitted</span> : null}{canCancel ? <button className="min-h-10 rounded-full border border-[#d8dde8] px-4 text-sm font-semibold text-[#a34343]" onClick={() => setShowCancel(true)} type="button">Cancel booking</button> : null}{canRate ? <button className="min-h-10 rounded-full bg-[#232066] px-4 text-sm font-semibold text-white" onClick={() => setShowRating(true)} type="button">Rate session</button> : null}</div></div>
+      <BookingSessionsPanel bookingId={bookingId} nextSession={details?.next_session} onScheduleChange={setSessions} role="student" sessionAction={details?.session_action} />
       {loading ? <DetailsSkeleton /> : null}
       {!loading && error ? <ErrorState message={error || "We couldn’t show this booking’s details right now."} onRetry={() => { setLoading(true); setError(""); setRefreshKey((current) => current + 1); }} retrying={loading} title="Booking details couldn’t load" variant="page" /> : null}
-      {!loading && details ? <BookingContent details={details} status={status} /> : null}
+      {!loading && details ? <BookingContent details={details} status={resolvedStatus} /> : null}
     </section>
     {showCancel ? <CancelModal bookingId={bookingId} onClose={() => setShowCancel(false)} onSuccess={() => { setShowCancel(false); setStatus("cancelled"); notify({ title: "Booking cancelled", message: "This booking has been cancelled successfully.", tone: "success" }); }} /> : null}
-    {showRating ? <RatingModal bookingId={bookingId} onClose={() => setShowRating(false)} onSuccess={() => { setShowRating(false); notify({ title: "Review submitted", message: "Thank you for sharing your session feedback.", tone: "success" }); }} /> : null}
+    {showRating ? <RatingModal bookingId={bookingId} onClose={() => setShowRating(false)} onSuccess={() => { window.localStorage.setItem(reviewStorageKey(bookingId), "true"); setReviewSubmitted(true); setShowRating(false); notify({ title: "Review submitted", message: "Thank you for sharing your session feedback.", tone: "success" }); }} /> : null}
   </main>;
 }
 
 function BookingContent({ details, status }: { details: BookingDetails; status: BookingStatus | "" }) {
-  const accepted = details.timeline.some((step) => step.label.toLowerCase() === "accepted" && step.reached);
-  const displayedStatus = accepted ? "accepted" : status;
-  const statusLabel = displayedStatus ? bookingStatusLabel(displayedStatus, accepted) : "";
+  const displayedStatus = status;
+  const statusLabel = displayedStatus ? bookingStatusLabel(displayedStatus, displayedStatus === "accepted") : "";
   const tutorLocation = shortLocation(details.tutor.address);
+  const timeline = details.timeline.map((step) => {
+    if (!step.label.toLowerCase().includes("complete")) return step;
+    if (displayedStatus === "makeup_pending") return { ...step, label: "Make-up available" };
+    if (displayedStatus === "closed_with_missed_sessions") return { ...step, label: "Closed after missed session" };
+    return step;
+  });
   return <>
-    <article className="rounded-2xl border border-[#e0e4f0] bg-[linear-gradient(135deg,#ffffff_0%,#fafaff_58%,#f4f7ff_100%)] p-4 shadow-[0_8px_24px_rgba(31,40,74,0.04)] sm:p-5"><div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><p className="text-[0.65rem] font-bold uppercase tracking-[0.12em] text-[#7772ca]">Booking overview</p><h2 className="mt-1 text-base font-bold text-[#343b50]">Session summary</h2></div>{displayedStatus ? <span className={`rounded-full px-3 py-1.5 text-[0.68rem] font-bold ${displayedStatus === "completed" || displayedStatus === "accepted" ? "bg-[#e8f8ef] text-[#20784d]" : displayedStatus === "cancelled" ? "bg-[#fff0ee] text-[#a44343]" : "bg-[#eeefff] text-[#4e49bd]"}`}>{statusLabel}</span> : null}</div><dl className="grid gap-x-6 gap-y-4 text-[0.76rem] text-[#687086] sm:grid-cols-2 xl:grid-cols-4"><SummaryItem label="Department" value={details.summary.department} /><SummaryItem label="Session type" value={titleCase(details.summary.session_type)} /><SummaryItem label="Number of weeks" value={`${details.summary.number_of_weeks} week${details.summary.number_of_weeks === 1 ? "" : "s"}`} /><SummaryItem label="Session duration" value={sessionDuration(details.summary)} /><SummaryItem label="Payment option" value={titleCase(details.summary.payment_option)} /><SummaryItem label="Selected days" value={sortWeekdays(details.summary.availability).map(titleCase).join(", ")} /><SummaryItem label="Tutor fee" value={amount(details.summary.tutor_fee, details.summary.currency)} /></dl></article>
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]"><div className="space-y-4"><article className="rounded-xl border border-[#e3e8f2] bg-white p-4"><h3 className="mb-3 text-[0.9rem] font-semibold text-[#3c4359]">Tutor details</h3><div className="flex gap-3"><Avatar alt={details.tutor.name} className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-[#eef1f6]" initials={initials(details.tutor.name)} src={details.tutor.profile_photo || undefined} /><div className="min-w-0 flex-1"><p className="text-xl leading-tight font-semibold text-[#30364a]">{details.tutor.name}</p><p className="text-sm text-[#6f7689]">{[details.tutor.occupation, details.tutor.qualifications.join(", ")].filter(Boolean).join(" · ")}</p><p className="mt-1 inline-flex items-center gap-1 text-xs text-[#6c7488]"><Star className="h-3.5 w-3.5 text-[#f7c845]" fill="currentColor" />{details.tutor.rating.toFixed(1)}</p>{tutorLocation ? <p className="mt-2 flex items-center gap-1 text-xs text-[#6c7488]"><MapPin className="h-3.5 w-3.5 shrink-0 text-[#6366d7]" /><span>{tutorLocation}</span></p> : null}</div></div></article><article className="rounded-xl border border-[#e3e8f2] bg-white p-4"><div className="mb-3 flex items-center justify-between"><h3 className="text-[0.9rem] font-semibold text-[#3c4359]">Cost estimate</h3><span className={`rounded-full px-2 py-0.5 text-[0.68rem] font-semibold ${details.estimate.payment_status === "paid" ? "bg-[#eaf8ef] text-[#1f9a5f]" : "bg-[#fff6dd] text-[#9a7314]"}`}>{titleCase(details.estimate.payment_status)}</span></div><div className="space-y-1.5 text-[0.76rem] text-[#6b7389]"><CostRow label="Tutor fee" value={amount(details.estimate.tutor_fee, details.estimate.currency)} /><CostRow label="Weekly rate" value={amount(details.estimate.weekly_rate, details.estimate.currency)} /><CostRow label="Finder's fee" value={amount(details.estimate.finders_fee, details.estimate.currency)} /><CostRow label={`VAT (${details.estimate.vat_percent}%)`} value={amount(details.estimate.vat, details.estimate.currency)} /><CostRow label="Subtotal" value={amount(details.estimate.subtotal, details.estimate.currency)} /><div className="mt-2 border-t border-[#e0e5f0] pt-2"><CostRow bold label="Total cost" value={amount(details.estimate.total, details.estimate.currency)} /></div></div></article></div><BookingTimeline steps={details.timeline} /></div>
+    <article className="rounded-2xl border border-[#e0e4f0] bg-[linear-gradient(135deg,#ffffff_0%,#fafaff_58%,#f4f7ff_100%)] p-4 shadow-[0_8px_24px_rgba(31,40,74,0.04)] sm:p-5"><div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><p className="text-[0.65rem] font-bold uppercase tracking-[0.12em] text-[#7772ca]">Booking overview</p><h2 className="mt-1 text-base font-bold text-[#343b50]">Session summary</h2></div>{displayedStatus ? <span className={`rounded-full px-3 py-1.5 text-[0.68rem] font-bold ${displayedStatus === "completed" || displayedStatus === "accepted" ? "bg-[#e8f8ef] text-[#20784d]" : displayedStatus === "makeup_pending" ? "bg-[#fff6df] text-[#8a6814]" : displayedStatus === "cancelled" || displayedStatus === "closed_with_missed_sessions" ? "bg-[#fff0f2] text-[#b13f59]" : "bg-[#eeefff] text-[#4e49bd]"}`}>{statusLabel}</span> : null}</div><dl className="grid gap-x-6 gap-y-4 text-[0.76rem] text-[#687086] sm:grid-cols-2 xl:grid-cols-4"><SummaryItem label="Department" value={details.summary.department} /><SummaryItem label="Session type" value={titleCase(details.summary.session_type)} /><SummaryItem label="Number of weeks" value={`${details.summary.number_of_weeks} week${details.summary.number_of_weeks === 1 ? "" : "s"}`} /><SummaryItem label="Session duration" value={sessionDuration(details.summary)} /><SummaryItem label="Payment option" value={titleCase(details.summary.payment_option)} /><SummaryItem label="Selected days" value={sortWeekdays(details.summary.availability).map(titleCase).join(", ")} /><SummaryItem label="Tutor fee" value={amount(details.summary.tutor_fee, details.summary.currency)} /></dl></article>
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]"><div className="space-y-4"><article className="rounded-xl border border-[#e3e8f2] bg-white p-4"><h3 className="mb-3 text-[0.9rem] font-semibold text-[#3c4359]">Tutor details</h3><div className="flex gap-3"><Avatar alt={details.tutor.name} className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-[#eef1f6]" initials={initials(details.tutor.name)} src={details.tutor.profile_photo || undefined} /><div className="min-w-0 flex-1"><p className="text-xl leading-tight font-semibold text-[#30364a]">{details.tutor.name}</p><p className="text-sm text-[#6f7689]">{[details.tutor.occupation, details.tutor.qualifications.join(", ")].filter(Boolean).join(" · ")}</p><p className="mt-1 inline-flex items-center gap-1 text-xs text-[#6c7488]"><Star className="h-3.5 w-3.5 text-[#f7c845]" fill="currentColor" />{details.tutor.rating.toFixed(1)}</p>{tutorLocation ? <p className="mt-2 flex items-center gap-1 text-xs text-[#6c7488]"><MapPin className="h-3.5 w-3.5 shrink-0 text-[#6366d7]" /><span>{tutorLocation}</span></p> : null}</div></div></article><article className="rounded-xl border border-[#e3e8f2] bg-white p-4"><div className="mb-3 flex items-center justify-between"><h3 className="text-[0.9rem] font-semibold text-[#3c4359]">Cost estimate</h3><span className={`rounded-full px-2 py-0.5 text-[0.68rem] font-semibold ${details.estimate.payment_status === "paid" ? "bg-[#eaf8ef] text-[#1f9a5f]" : "bg-[#fff6dd] text-[#9a7314]"}`}>{titleCase(details.estimate.payment_status)}</span></div><div className="space-y-1.5 text-[0.76rem] text-[#6b7389]"><CostRow label="Tutor fee" value={amount(details.estimate.tutor_fee, details.estimate.currency)} /><CostRow label="Weekly rate" value={amount(details.estimate.weekly_rate, details.estimate.currency)} /><CostRow label="Finder's fee" value={amount(details.estimate.finders_fee, details.estimate.currency)} /><CostRow label={`VAT (${details.estimate.vat_percent}%)`} value={amount(details.estimate.vat, details.estimate.currency)} /><CostRow label="Subtotal" value={amount(details.estimate.subtotal, details.estimate.currency)} /><div className="mt-2 border-t border-[#e0e5f0] pt-2"><CostRow bold label="Total cost" value={amount(details.estimate.total, details.estimate.currency)} /></div></div></article></div><BookingTimeline steps={timeline} /></div>
   </>;
 }
 

@@ -16,9 +16,9 @@ import { getTutorBookings, type TutorBooking } from "./tutorBookings";
 
 const PAGE_SIZE = 20;
 function statusTone(status: string): StatusTone {
-  if (status === "completed") return "success";
+  if (status === "completed" || status === "awaiting_approval") return "success";
   if (status === "pending") return "warning";
-  if (status === "awaiting_approval" || status === "ongoing") return "info";
+  if (status === "ongoing") return "info";
   if (status === "rejected" || status === "cancelled") return "danger";
   return "neutral";
 }
@@ -85,7 +85,7 @@ export default function TutorBookingsPage() {
   const statusOptions = [
     { label: "All bookings", value: "All" },
     { label: "Pending", value: "pending" },
-    { label: "Requests in progress", value: "awaiting_approval" },
+    { label: "Accepted", value: "awaiting_approval" },
     { label: "In progress", value: "ongoing" },
     { label: "Completed", value: "completed" },
     { label: "Declined", value: "rejected" },

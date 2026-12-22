@@ -1,7 +1,7 @@
 "use client";
 
 import { ExternalLink, FileText, X } from "lucide-react";
-import { useEffect, useMemo } from "react";
+import { useEffect, useState } from "react";
 
 import type { TutorReviewDocument } from "./tutorOnboarding";
 
@@ -20,6 +20,15 @@ function displayType(fileType: string, fileName: string) {
 function DocumentThumbnail({ fileName, fileType, url }: { fileName: string; fileType: string; url: string }) {
   const type = displayType(fileType, fileName).toLowerCase();
   const image = ["jpg", "png", "webp", "gif"].includes(type);
+
+  if (!url) {
+    return (
+      <div className="flex h-full items-center justify-center bg-[#f1f2f8] text-[#8a93a7]" role="status">
+        <span className="sr-only">Preparing preview for {fileName}</span>
+        <FileText aria-hidden="true" size={34} strokeWidth={1.5} />
+      </div>
+    );
+  }
 
   if (image) {
     return (
@@ -107,9 +116,24 @@ export function TutorDocumentLink({ document }: { document: TutorReviewDocument 
 }
 
 export function TutorLocalDocumentLink({ file, onRemove }: { file: File; onRemove: () => void }) {
-  const url = useMemo(() => URL.createObjectURL(file), [file]);
+  const [url, setUrl] = useState("");
 
-  useEffect(() => () => URL.revokeObjectURL(url), [url]);
+  useEffect(() => {
+    const reader = new FileReader();
+    let active = true;
+    const loadPreview = () => {
+      if (active && typeof reader.result === "string") setUrl(reader.result);
+    };
+
+    reader.addEventListener("load", loadPreview);
+    reader.readAsDataURL(file);
+
+    return () => {
+      active = false;
+      reader.removeEventListener("load", loadPreview);
+      if (reader.readyState === FileReader.LOADING) reader.abort();
+    };
+  }, [file]);
 
   return (
     <DocumentCard

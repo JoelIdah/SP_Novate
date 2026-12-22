@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowRight, BookOpenCheck, Boxes, CalendarClock, MessageCircleMore, PencilLine } from "lucide-react";
+import { ArrowRight, BellRing, BookOpenCheck, Boxes, CalendarClock, CheckCircle2, Clock3, MessageCircleMore, PencilLine, RefreshCw, ShieldCheck } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { DashboardActionCard, DashboardResourceCard, DashboardSectionHeader } from "../dashboard/DashboardPatterns";
@@ -10,10 +11,13 @@ import { DashboardShell } from "../layout/DashboardShell";
 import { ChatConnection, useChatConnection } from "../chat/ChatConnection";
 import { Avatar } from "../ui/Avatar";
 import { ErrorState } from "../ui/ErrorState";
+import { setAuthSession, useSessionUser } from "../auth/authSession";
+import { fetchAuthenticatedProfile } from "../auth/profile";
 import { TutorNavbar } from "./TutorNavbar";
 import { getTutorDashboard, type TutorDashboardStats } from "./tutorDashboard";
 import { getTutorBookings, type TutorBooking, type TutorBookingStatus } from "./tutorBookings";
 import { bookingStatusLabel as presentBookingStatus } from "../bookings/bookingPresentation";
+import { getTutorOnboardingReview } from "./onboarding/tutorOnboarding";
 
 function bookingStatusLabel(status: TutorBookingStatus) {
   return presentBookingStatus(status);
@@ -59,7 +63,120 @@ function TutorDashboardMessagesSection() {
   return <ChatConnection><TutorDashboardMessagesContent /></ChatConnection>;
 }
 
+function PendingTutorDashboard({ firstName }: { firstName: string }) {
+  const router = useRouter();
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshMessage, setRefreshMessage] = useState("");
+
+  const refreshStatus = async () => {
+    if (refreshing) return;
+    setRefreshing(true);
+    setRefreshMessage("");
+    try {
+      const [profile, review] = await Promise.all([
+        fetchAuthenticatedProfile(),
+        getTutorOnboardingReview(),
+      ]);
+      const tutorStatus = review.tutor_status || profile.tutor_status;
+      setAuthSession({ ...profile, tutor_status: tutorStatus });
+      if (tutorStatus === "rejected") {
+        router.replace("/tutor/onboarding");
+        return;
+      }
+      if (tutorStatus === "approved") {
+        setRefreshMessage("Approved — opening your tutor dashboard.");
+        router.refresh();
+        return;
+      }
+      setRefreshMessage("You’re up to date. Your application is still under review.");
+    } catch (reason) {
+      setRefreshMessage(reason instanceof Error ? reason.message : "We couldn’t refresh your status. Please try again.");
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  return (
+    <DashboardShell homeFit navbar={<TutorNavbar active="Home" />}>
+      <main className="mx-auto w-full max-w-6xl py-7 sm:py-10 lg:py-14">
+        <header className="max-w-2xl">
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand-accent">Application status</p>
+          <h1 className="mt-3 text-3xl font-bold tracking-[-0.035em] text-[#252d42] sm:text-4xl">Your tutor application is under review</h1>
+          <p className="mt-3 text-sm leading-6 text-[#707b92] sm:text-base">{firstName ? `${firstName}, your` : "Your"} application is safely with our review team. You do not need to submit anything else right now.</p>
+        </header>
+
+        <div className="mt-8 grid items-start gap-5 lg:grid-cols-[minmax(0,1.45fr)_minmax(280px,0.72fr)]">
+          <section className="overflow-hidden rounded-[1.4rem] border border-[#dfe2ee] bg-white shadow-[0_18px_50px_rgba(31,37,73,0.07)]">
+            <div className="border-b border-[#e6e8f0] bg-[#f7f7fc] px-5 py-6 sm:px-8 sm:py-8">
+              <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+                <div className="relative flex h-14 w-14 shrink-0 items-center justify-center" aria-hidden="true">
+                  <span className="absolute inset-0 rounded-full border border-[#dfbd58]/60 motion-safe:animate-[ping_2.8s_ease-out_infinite] motion-reduce:animate-none" />
+                  <span className="relative inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#fff1bf] text-[#8a6108] shadow-[inset_0_0_0_1px_rgba(183,131,17,0.12)]">
+                    <Clock3 className="h-5 w-5" strokeWidth={1.8} />
+                  </span>
+                </div>
+                <div className="min-w-0 flex-1">
+                  <span className="inline-flex rounded-full bg-[#fff0c7] px-2.5 py-1 text-[0.66rem] font-bold uppercase tracking-[0.1em] text-[#805b0b]">Under review</span>
+                  <h2 className="mt-2 text-xl font-bold tracking-[-0.02em] text-[#2d354b] sm:text-2xl">Application received</h2>
+                  <p className="mt-1.5 max-w-xl text-sm leading-6 text-[#6d778d]">We will email you as soon as a decision is made. Tutor tools will unlock automatically after approval.</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="px-5 py-6 sm:px-8 sm:py-8">
+              <div className="flex items-center justify-between gap-4">
+                <h2 className="text-sm font-bold text-[#343d54]">Application progress</h2>
+                <span className="text-xs text-[#8a92a4]">Step 2 of 3</span>
+              </div>
+              <div className="relative mt-6">
+                <span aria-hidden="true" className="absolute left-4 top-4 h-[calc(100%-2rem)] w-px bg-[#e0e4ed] sm:left-[16.66%] sm:right-[16.66%] sm:top-4 sm:h-px sm:w-auto" />
+                <ol className="relative grid gap-0 sm:grid-cols-3">
+                <li className="relative flex gap-4 pb-7 sm:flex-col sm:items-center sm:gap-3 sm:pb-0 sm:text-center">
+                  <span className="relative z-10 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#23815a] text-white ring-4 ring-white"><CheckCircle2 className="h-4 w-4" /></span>
+                  <div><p className="text-sm font-semibold text-[#343d54]">Submitted</p><p className="mt-1 text-xs leading-5 text-[#7b8498]">Application received</p></div>
+                </li>
+                <li className="relative flex gap-4 pb-7 sm:flex-col sm:items-center sm:gap-3 sm:pb-0 sm:text-center">
+                  <span className="relative z-10 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#f2c552] text-[#704d00] ring-4 ring-white"><Clock3 className="h-4 w-4" /></span>
+                  <div><p className="text-sm font-semibold text-[#343d54]">Under review</p><p className="mt-1 text-xs leading-5 text-[#7b8498]">Currently in progress</p></div>
+                </li>
+                <li className="relative flex gap-4 sm:flex-col sm:items-center sm:gap-3 sm:text-center">
+                  <span className="relative z-10 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#dfe3eb] bg-[#f2f4f8] text-[#929bad] ring-4 ring-white"><ShieldCheck className="h-4 w-4" /></span>
+                  <div><p className="text-sm font-semibold text-[#697286]">Tutor access</p><p className="mt-1 text-xs leading-5 text-[#9299a9]">Available after approval</p></div>
+                </li>
+                </ol>
+              </div>
+
+              <div className="mt-7 flex flex-col gap-3 border-t border-[#eceef3] pt-5 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-xs leading-5 text-[#727c91]" aria-live="polite">{refreshMessage || "Your status is checked whenever you open this page."}</p>
+                <button className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-full border border-[#d6d9e8] bg-white px-4 text-xs font-semibold text-[#5148bd] transition hover:border-[#bbbce0] hover:bg-[#f8f7ff] disabled:cursor-wait disabled:opacity-60" disabled={refreshing} onClick={refreshStatus} type="button">
+                  <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
+                  {refreshing ? "Checking…" : "Check status"}
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <aside className="rounded-[1.4rem] border border-[#e0e4ec] bg-[#fbfbfd] p-5 sm:p-6">
+            <p className="text-xs font-bold uppercase tracking-[0.13em] text-[#7771c8]">What happens next</p>
+            <h2 className="mt-2 text-lg font-bold text-[#30384d]">You can carry on as usual</h2>
+            <div className="mt-5 space-y-5">
+              <div className="flex gap-3"><span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#eeeefe] text-[#5d57c9]"><BellRing className="h-4 w-4" /></span><div><p className="text-sm font-semibold text-[#3a4358]">We’ll notify you</p><p className="mt-1 text-xs leading-5 text-[#7a8396]">A decision and any requested changes will also be sent by email.</p></div></div>
+              <div className="flex gap-3"><span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#edf7f2] text-[#27805a]"><ShieldCheck className="h-4 w-4" /></span><div><p className="text-sm font-semibold text-[#3a4358]">No action needed</p><p className="mt-1 text-xs leading-5 text-[#7a8396]">Your submitted information is saved while the review is completed.</p></div></div>
+            </div>
+
+            <div className="mt-6 grid gap-2.5 border-t border-[#e5e7ee] pt-5">
+              <Link className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#2d277f] px-5 text-sm font-semibold text-white transition hover:bg-[#241f6b]" href="/students/dashboard">Continue as a student<ArrowRight className="h-4 w-4" /></Link>
+            </div>
+          </aside>
+        </div>
+      </main>
+    </DashboardShell>
+  );
+}
+
 export default function TutorDashboardPage() {
+  const sessionUser = useSessionUser();
+  const isApprovedTutor = sessionUser?.tutorStatus === "approved";
   const [stats, setStats] = useState<TutorDashboardStats | null>(null);
   const [error, setError] = useState("");
   const [statsLoading, setStatsLoading] = useState(true);
@@ -70,6 +187,7 @@ export default function TutorDashboardPage() {
   const [bookingsRefreshKey, setBookingsRefreshKey] = useState(0);
 
   useEffect(() => {
+    if (!isApprovedTutor) return;
     const controller = new AbortController();
     getTutorDashboard(controller.signal)
       .then((value) => { setStats(value); setError(""); })
@@ -80,9 +198,10 @@ export default function TutorDashboardPage() {
       })
       .finally(() => { if (!controller.signal.aborted) setStatsLoading(false); });
     return () => controller.abort();
-  }, [statsRefreshKey]);
+  }, [isApprovedTutor, statsRefreshKey]);
 
   useEffect(() => {
+    if (!isApprovedTutor) return;
     const controller = new AbortController();
     getTutorBookings({ page: 1, pageSize: 3 }, controller.signal)
       .then((result) => { setBookings(result.data); setBookingsError(""); })
@@ -93,7 +212,9 @@ export default function TutorDashboardPage() {
       })
       .finally(() => { if (!controller.signal.aborted) setBookingsLoading(false); });
     return () => controller.abort();
-  }, [bookingsRefreshKey]);
+  }, [bookingsRefreshKey, isApprovedTutor]);
+
+  if (!isApprovedTutor) return <PendingTutorDashboard firstName={sessionUser?.firstName ?? ""} />;
 
   const overview = [
     ["Total booking requests", stats?.total_booking_requests],

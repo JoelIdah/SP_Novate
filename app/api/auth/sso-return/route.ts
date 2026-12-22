@@ -20,7 +20,7 @@ const resolveSafeNextPath = (candidate: string | null): string => {
 };
 
 const getAllowedCallbackOrigins = () =>
-  (process.env.SPMEET_ALLOWED_CALLBACK_ORIGINS ?? "")
+  (process.env.SP_PRODUCT_ALLOWED_CALLBACK_ORIGINS ?? process.env.SPMEET_ALLOWED_CALLBACK_ORIGINS ?? "")
     .split(",")
     .map((value) => value.trim())
     .filter(Boolean);
@@ -51,14 +51,14 @@ export async function GET(request: Request) {
   const returnTo = requestUrl.searchParams.get("returnTo")?.trim();
   const state = requestUrl.searchParams.get("state")?.trim();
   if (!returnTo || !state || state.length > 200) {
-    return reject("Invalid SP Meet return request.", 400);
+    return reject("Invalid product return request.", 400);
   }
 
   let callback: URL;
   try {
     callback = new URL(returnTo);
   } catch {
-    return reject("Invalid SP Meet callback.", 400);
+    return reject("Invalid product callback.", 400);
   }
 
   if (
@@ -70,13 +70,13 @@ export async function GET(request: Request) {
     callback.search ||
     callback.hash
   ) {
-    return reject("Untrusted SP Meet callback.", 400);
+    return reject("Untrusted product callback.", 400);
   }
 
   const nonce = randomBytes(18).toString("base64url");
   const html = `<!doctype html>
 <html lang="en">
-  <head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><title>Returning to SP Meet</title></head>
+  <head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><title>Returning to your SP product</title></head>
   <body>
     <form id="sso-return" method="post" action="${escapeHtml(callback.toString())}">
       <input type="hidden" name="token" value="${escapeHtml(token)}">

@@ -89,6 +89,15 @@ export function TutorReviewStep({ editable, onEdit, outdatedSections, review }: 
   const completedSections = review.is_complete ? 4 : Math.max(0, 4 - missingSections);
   const status = reviewStatus(review);
   const StatusIcon = status.icon;
+  const openIssues = review.rejection?.issues.filter((issue) => !issue.resolved) ?? [];
+  const issueReasons = (section: string) => openIssues
+    .filter((issue) => issue.section === section)
+    .map((issue) => issue.reason);
+  const personalIssues = issueReasons("personal_details");
+  const identificationIssues = issueReasons("identification");
+  const compensationIssues = issueReasons("compensation");
+  const locationIssues = issueReasons("location");
+  const rejected = review.tutor_status === "rejected";
 
   return (
     <section className="mx-auto w-full max-w-[75rem] pb-7">
@@ -98,14 +107,30 @@ export function TutorReviewStep({ editable, onEdit, outdatedSections, review }: 
           <div className="max-w-2xl">
             <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-[#c9c8ff]"><StatusIcon aria-hidden="true" size={15} />{status.eyebrow}</p>
             <h1 className="mt-2 text-[1.45rem] font-bold leading-7 tracking-[-0.025em] sm:text-[1.75rem] sm:leading-8">{status.title}</h1>
-            <p className="mt-1.5 max-w-xl text-sm leading-5 text-[#e2e3ff] sm:leading-6">{personal?.first_name ? `${personal.first_name}, ` : ""}check each section below and make sure your tutor profile is accurate.</p>
+            <p className="mt-1.5 max-w-xl text-sm leading-5 text-[#e2e3ff] sm:leading-6">{rejected ? `${personal?.first_name ? `${personal.first_name}, ` : ""}address the reviewer feedback below, then resubmit your application.` : `${personal?.first_name ? `${personal.first_name}, ` : ""}check each section below and make sure your tutor profile is accurate.`}</p>
           </div>
           <div className="flex w-fit items-center gap-2.5 rounded-xl border border-white/15 bg-white/10 px-3 py-2 backdrop-blur-sm sm:py-2.5">
             <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-white text-brand-primary">{review.is_complete ? <Check aria-hidden="true" size={18} strokeWidth={2.5} /> : <span className="text-sm font-bold">{completedSections}</span>}</span>
-            <div><p className="text-sm font-bold">{completedSections} of 4 sections</p><p className="mt-0.5 text-xs text-[#d8d9ff]">{review.is_complete ? "Application complete" : "Saved so far"}</p></div>
+            <div><p className="text-sm font-bold">{completedSections} of 4 sections</p><p className="mt-0.5 text-xs text-[#d8d9ff]">{rejected ? "Sections submitted" : review.is_complete ? "Application complete" : "Saved so far"}</p></div>
           </div>
         </div>
       </header>
+
+      {rejected ? (
+        <div className="mt-4 flex items-start gap-3 rounded-2xl border border-[#efc9c3] bg-[#fff6f4] px-4 py-4 text-[#853b34]" role="alert">
+          <AlertTriangle aria-hidden="true" className="mt-0.5 shrink-0" size={18} />
+          <div>
+            <p className="text-sm font-bold">Your application needs changes before it can be approved</p>
+            {openIssues.length ? (
+              <ul className="mt-2 space-y-1 text-sm leading-6">
+                {openIssues.map((issue) => <li key={issue.id}><span className="font-semibold">{titleCase(issue.section)}:</span> {issue.reason}</li>)}
+              </ul>
+            ) : (
+              <p className="mt-1 text-sm leading-6">Review the requested updates sent to you, make the changes below, and resubmit your application.</p>
+            )}
+          </div>
+        </div>
+      ) : null}
 
       {!review.is_complete ? (
         <div className="mt-4 flex items-start gap-3 rounded-2xl border border-[#f0d6b5] bg-[#fff9f1] px-4 py-4 text-[#7d521f]" role="alert">
@@ -115,14 +140,14 @@ export function TutorReviewStep({ editable, onEdit, outdatedSections, review }: 
       ) : null}
 
       <div className="mt-4 grid gap-4 lg:grid-cols-12">
-        <ReviewCard className="lg:col-span-12" editable={editable} icon={UserRound} onEdit={() => onEdit("personal")} title="Personal information">
+        <ReviewCard className="lg:col-span-12" editable={editable} icon={UserRound} needsUpdate={personalIssues.length > 0} onEdit={() => onEdit("personal")} title="Personal information">
           <dl className="grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2 xl:grid-cols-4">
             <ReviewField label="First name" value={personal?.first_name} /><ReviewField label="Last name" value={personal?.last_name} /><ReviewField label="Other names" value={personal?.other_names} /><ReviewField label="Date of birth" value={personal?.dob} /><ReviewField label="Email" value={personal?.email} /><ReviewField label="Phone number" value={personal?.phone_number} /><ReviewField label="Occupation" value={personal?.occupation} /><ReviewField label="Qualifications" value={personal?.qualifications.join(", ")} />
             <div className="border-t border-[#eceef4] pt-4 sm:col-span-2 xl:col-span-4"><ReviewField label="Tutor bio" value={personal?.bio} /></div>
           </dl>
         </ReviewCard>
 
-        <ReviewCard className="lg:col-span-7" editable={editable} icon={FileCheck2} needsUpdate={outdatedSections?.includes("identification")} onEdit={() => onEdit("identity")} title="Identity and eligibility">
+        <ReviewCard className="lg:col-span-7" editable={editable} icon={FileCheck2} needsUpdate={identificationIssues.length > 0 || outdatedSections?.includes("identification")} onEdit={() => onEdit("identity")} title="Identity and eligibility">
           <dl className="grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
             {uk ? <><ReviewField label="Right to work share code" value={identity?.employer_share_code} /><ReviewField label="DBS certificate number" value={identity?.dbs_certificate_number} /></> : null}
             <ReviewField label="Country" value={identity?.country ? titleCase(identity.country) : undefined} /><ReviewField label="ID type" value={identity?.id_type ? titleCase(identity.id_type) : undefined} /><ReviewField label="Verification status" value={identity?.status ? titleCase(identity.status) : "Not available"} />
@@ -130,7 +155,7 @@ export function TutorReviewStep({ editable, onEdit, outdatedSections, review }: 
           </dl>
         </ReviewCard>
 
-        <ReviewCard className="lg:col-span-5" editable={editable} icon={CircleDollarSign} needsUpdate={outdatedSections?.includes("compensation")} onEdit={() => onEdit("compensation")} title="Payout details">
+        <ReviewCard className="lg:col-span-5" editable={editable} icon={CircleDollarSign} needsUpdate={compensationIssues.length > 0 || outdatedSections?.includes("compensation")} onEdit={() => onEdit("compensation")} title="Payout details">
           {uk ? (
             <div>
               <ReviewField label="Payout provider" value="Stripe" />
@@ -144,7 +169,7 @@ export function TutorReviewStep({ editable, onEdit, outdatedSections, review }: 
           )}
         </ReviewCard>
 
-        <ReviewCard className="lg:col-span-12" editable={editable} icon={MapPin} onEdit={() => onEdit("location")} title="Teaching location">
+        <ReviewCard className="lg:col-span-12" editable={editable} icon={MapPin} needsUpdate={locationIssues.length > 0} onEdit={() => onEdit("location")} title="Teaching location">
           <dl className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_10rem]"><ReviewField label="Confirmed address" value={location?.address} /><ReviewField label="Country code" value={location?.country_code} /></dl>
           {mapUrl ? <div className="relative mt-5 aspect-[3.8/1] min-h-40 overflow-hidden rounded-2xl border border-[#dce2ec] bg-[#eef0f8]"><Image alt="Confirmed tutor location" className="object-cover" fill sizes="(min-width: 1024px) 1200px, 100vw" src={mapUrl} unoptimized /></div> : null}
         </ReviewCard>

@@ -510,6 +510,13 @@ export default function TutorOnboardingFlow() {
         hasLoadedTutorPersonalDetails.current = Boolean(data.personal_details);
         setReviewData(data);
         setReviewError("");
+        if (
+          data.tutor_status === "pending" ||
+          data.tutor_status === "approved" ||
+          data.tutor_status === "rejected"
+        ) {
+          setStage("review");
+        }
         const savedCountry = getOperatingCountry(data);
         if (
           savedCountry === "GB" &&
@@ -897,8 +904,24 @@ export default function TutorOnboardingFlow() {
       setSubmissionMessage(message);
       setApplicationSubmitted(true);
       setReviewConfirmed(false);
-      void fetchAuthenticatedProfile().then(setAuthSession).catch(() => undefined);
-      void getTutorOnboardingReview().then(setReviewData).catch(() => undefined);
+      const [profileResult, reviewResult] = await Promise.allSettled([
+        fetchAuthenticatedProfile(),
+        getTutorOnboardingReview(),
+      ]);
+      if (reviewResult.status === "fulfilled") setReviewData(reviewResult.value);
+      if (profileResult.status === "fulfilled") {
+        const reviewStatus = reviewResult.status === "fulfilled"
+          ? reviewResult.value.tutor_status
+          : "";
+        const resolvedTutorStatus =
+          reviewStatus === "pending" || reviewStatus === "approved"
+            ? reviewStatus
+            : profileResult.value.tutor_status;
+        setAuthSession({
+          ...profileResult.value,
+          tutor_status: resolvedTutorStatus,
+        });
+      }
     } catch (caught) {
       setSubmissionMessage(caught instanceof Error ? caught.message : "Tutor application could not be submitted.");
     } finally {
@@ -1096,7 +1119,7 @@ export default function TutorOnboardingFlow() {
                 <div className="mt-6 w-full rounded-xl border border-[#dfe3ec] bg-[#f8f9fc] px-4 py-3.5 text-left">
                   <p className="text-sm font-semibold text-[#35405a]">What happens next?</p>
                   <p className="mt-1 text-xs leading-5 text-[#737d94]">
-                    We’ll review your details and update your tutor status when a decision has been made. You can continue using SP Novate as a student in the meantime.
+                    Your application is awaiting admin review. You can continue using SP Novate as a student while you wait. We will update your tutor application status when a decision has been made.
                   </p>
                 </div>
               </div>
@@ -1934,7 +1957,7 @@ export default function TutorOnboardingFlow() {
                     {applicationApproved ? "Tutor dashboard" : "Student dashboard"}
                   </span>
                   <span className="hidden sm:inline">
-                    {applicationApproved ? "Go to tutor dashboard" : "Return to student dashboard"}
+                    {applicationApproved ? "Go to tutor dashboard" : "Go to student dashboard"}
                   </span>
                 </button>
               ) : (

@@ -20,7 +20,7 @@ const resolveSafeNextPath = (candidate: string | null): string => {
 };
 
 const getAllowedCallbackOrigins = () =>
-  (process.env.SP_PRODUCT_ALLOWED_CALLBACK_ORIGINS ?? process.env.SPMEET_ALLOWED_CALLBACK_ORIGINS ?? "")
+  (process.env.SP_PRODUCT_ALLOWED_CALLBACK_ORIGINS ?? "")
     .split(",")
     .map((value) => value.trim())
     .filter(Boolean);

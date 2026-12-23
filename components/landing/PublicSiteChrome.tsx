@@ -2,13 +2,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { PRIVACY_POLICY_HREF, TERMS_OF_USE_HREF } from "@/config/legalLinks";
+import { PRODUCT_LINKS } from "@/config/productLinks";
 import { NewsletterSignup } from "@/components/landing/NewsletterSignup";
 import { PublicMobileNav } from "@/components/landing/PublicMobileNav";
 
 const socialIcons = [
   { label: "YouTube", src: "/icons/social/youtube.svg", href: "https://youtube.com/@spnovate?si=7RNu_3nu-A9OdFKm" },
   { label: "Instagram", src: "/icons/social/instagram.svg", href: "https://www.instagram.com/spnovate?bqrl=c3ViejlxaXliYmlh&utm_source=qr" },
-  { label: "X / Twitter", src: "/icons/social/x.svg", href: "https://x.com/spnovateltd?s=11&t=hMWl7xLEeF-ZK_riRtcqbA" },
+  { label: "X", src: "/icons/social/x.svg", href: "https://x.com/spnovateltd?s=11&t=hMWl7xLEeF-ZK_riRtcqbA" },
   { label: "LinkedIn", src: "/icons/social/linkedin.svg", href: "https://www.linkedin.com/company/spnovate-limited/" },
 ];
 
@@ -45,8 +46,8 @@ const footerLinkGroups = [
     title: "SP Products",
     links: [
       { label: "SP Novate", href: "/" },
-      { label: "SP Events", href: "/coming-soon" },
-      { label: "SP Meet", href: "https://meet.spnovate.com/" },
+      { label: "SP Event", href: PRODUCT_LINKS.event },
+      { label: "SP Meet", href: PRODUCT_LINKS.meet },
     ],
   },
 ];
@@ -76,7 +77,7 @@ export function PublicFooter() {
     <div className="landing-footer-grid">
       <div className="landing-footer-brand" data-reveal="up">
         <div className="landing-footer-brand-intro">
-          <PublicBrand/>
+          <Link className="landing-brand" href="/" aria-label="SP Novate home"><Image src="/logo/footer-logo.svg" width={376} height={376} alt="SP Novate" loading="eager" unoptimized /></Link>
           <p>Connecting students with verified tutors for online and in-person lessons. Find, book, learn and pay in one place.</p>
         </div>
         <div className="landing-footer-brand-actions">

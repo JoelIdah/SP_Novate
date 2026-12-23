@@ -1,0 +1,18 @@
+.not-found-page { min-height: 100dvh; padding-bottom: 12px; background: #fff; }
+.not-found-panel { position: relative; display: flex; min-height: calc(100dvh - 24px); flex-direction: column; margin: 12px 12px 0; overflow: hidden; border-radius: 24px; color: #fff; background: radial-gradient(circle at 75% 90%, #4742b7 0, transparent 43%), linear-gradient(135deg, #302d98, #191747); }
+.not-found-panel::before { position: absolute; inset: 0; content: ""; opacity: .18; pointer-events: none; background: url('/images/hero-pattern.png') center / cover no-repeat; filter: grayscale(1) brightness(2); }
+.not-found-message { position: relative; z-index: 1; width: min(700px, calc(100% - 48px)); margin: auto; padding: 65px 0 100px; text-align: center; }
+.not-found-code { display: inline-block; color: #ffce58; font-size: 11px; font-weight: 700; letter-spacing: .18em; }
+.not-found-message h1 { margin: 19px 0 16px; font-size: clamp(46px, 5.4vw, 76px); font-weight: 700; line-height: 1.07; letter-spacing: -.06em; }
+.not-found-message p { margin: 0; color: #e5e3ff; font-size: 16px; line-height: 1.6; }
+.not-found-actions { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+.not-found-actions a { display: inline-flex; min-height: 47px; align-items: center; justify-content: center; gap: 13px; padding: 10px 20px; border-radius: 999px; font-size: 13px; font-weight: 700; transition: transform .2s ease, background-color .2s ease; }
+.not-found-actions a:hover { transform: translateY(-2px); }
+.not-found-actions a:focus-visible { outline: 3px solid #ffce58; outline-offset: 3px; }
+.not-found-home { background: #ffce58; color: #262267; }
+.not-found-home:hover { background: #ffda7d; }
+.not-found-tutors { border: 1px solid #b9b6ed; color: #fff; }
+.not-found-tutors:hover { background: #ffffff18; }
+.not-found-watermark { position: absolute; right: 4%; bottom: -10%; color: #ffffff0d; font-size: clamp(200px, 31vw, 470px); font-weight: 700; letter-spacing: -.1em; line-height: 1; pointer-events: none; }
+@media (max-width: 640px) { .not-found-panel { min-height: calc(100dvh - 16px); margin: 8px 8px 0; border-radius: 18px; } .not-found-message { width: calc(100% - 36px); padding: 45px 0 85px; } .not-found-message h1 { font-size: clamp(42px, 11vw, 58px); } .not-found-message p { font-size: 14px; } .not-found-watermark { right: -6%; bottom: 2%; font-size: 200px; } }
+@media (prefers-reduced-motion: reduce) { .not-found-actions a { transition: none; } }

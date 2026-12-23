@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { LandingMotion } from "@/components/landing/LandingMotion";
 import { PublicClosingCta, PublicFooter, PublicHeader } from "@/components/landing/PublicSiteChrome";
+import { PRODUCT_LINKS } from "@/config/productLinks";
 
 const values = [
   ["01", "Trust", "Tutors verify their identity before they teach, so families can book with confidence."],
@@ -10,8 +11,8 @@ const values = [
 
 const products = [
   ["SP Novate", "Find, book and learn with verified tutors.", "/", "You’re here"],
-  ["SP Meet", "Calm, secure video meetings for teams and classrooms.", "https://meet.spnovate.com/", "Visit SP Meet"],
-  ["SP Events", "Create events, sell tickets and stream live.", "/coming-soon", "Coming soon"],
+  ["SP Meet", "Calm, secure video meetings for teams and classrooms.", PRODUCT_LINKS.meet, "Visit SP Meet"],
+  ["SP Event", "Create events, sell tickets and stream live.", PRODUCT_LINKS.event, "Visit SP Event"],
 ];
 
 export function AboutPage() {

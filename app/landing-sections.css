@@ -37,6 +37,9 @@
 }
 
 .landing-footer {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   margin: 12px;
   padding: clamp(42px, 4.5vw, 64px) clamp(28px, 5vw, 72px) 22px;
   border-radius: 22px;
@@ -44,16 +47,30 @@
   color: #fff;
 }
 
+.landing-footer::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: url('/images/hero-pattern.png') center / cover no-repeat;
+  content: "";
+  filter: grayscale(1) brightness(2.2) contrast(1.15);
+  mix-blend-mode: screen;
+  opacity: .1;
+  pointer-events: none;
+}
+
 .landing-footer-grid {
   display: grid;
-  grid-template-columns: minmax(240px, 280px) minmax(0, 1fr);
-  gap: clamp(48px, 5vw, 72px);
+  grid-template-columns: 17rem minmax(0, 1fr);
+  gap: clamp(48px, 5vw, 80px);
   align-items: start;
+  width: min(1376px, 100%);
+  margin-inline: auto;
 }
 
 .landing-footer-brand {
   align-self: start;
-  max-width: 270px;
+  max-width: 272px;
 }
 
 .landing-footer-brand .landing-brand {
@@ -63,8 +80,9 @@
 }
 
 .landing-footer-brand .landing-brand img {
-  width: 112px;
-  height: 112px;
+  width: 128px;
+  height: 128px;
+  object-fit: contain;
 }
 
 .landing-footer-brand p {
@@ -361,6 +379,8 @@
   border-top: 1px solid #ffffff33;
   color: #e6e5ff;
   font-size: 11px;
+  width: min(1376px, 100%);
+  margin-inline: auto;
 }
 
 .landing-footer-bottom > div {
@@ -411,7 +431,7 @@
 
   .landing-footer-grid,
   .landing-footer-bottom {
-    width: min(1720px, 100%);
+    width: min(1376px, 100%);
     margin-inline: auto;
   }
 
@@ -631,7 +651,7 @@
   .landing-footer-brand-intro {
     display: grid;
     max-width: none;
-    grid-template-columns: 72px minmax(0, 1fr);
+    grid-template-columns: 76px minmax(0, 1fr);
     gap: 16px;
     align-items: center;
   }
@@ -723,8 +743,8 @@
   }
 
   .landing-footer-brand .landing-brand img {
-    width: 72px;
-    height: 72px;
+    width: 76px;
+    height: 76px;
   }
 
   .landing-footer-bottom {

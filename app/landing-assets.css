@@ -22,8 +22,8 @@
 }
 
 .landing-footer-brand .landing-brand img {
-  width: 112px;
-  height: 112px;
+  width: 128px;
+  height: 128px;
 }
 
 @media(max-width:640px) {
@@ -33,7 +33,7 @@
   }
 
   .landing-footer-brand .landing-brand img {
-    width: 72px;
-    height: 72px;
+    width: 76px;
+    height: 76px;
   }
 }

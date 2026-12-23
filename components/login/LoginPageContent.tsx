@@ -36,6 +36,7 @@ import {
   type AuthenticatedProfile,
 } from "../auth/profile";
 import { getSsoReturnPath } from "../auth/ssoReturn";
+import { getPostLoginPath } from "../auth/postLoginPath";
 
 type LoginResponse = {
   message?: string;
@@ -85,6 +86,7 @@ export function LoginPageContent() {
     window.location.assign(path);
     return true;
   };
+  const postLoginPath = () => getPostLoginPath(searchParams.get("next"), window.location.origin);
   const buildProfileSetupHref = (): string => {
     const params = new URLSearchParams(searchParams.toString());
     params.delete("view");
@@ -138,7 +140,7 @@ export function LoginPageContent() {
       clearProfileSetupSession();
       setAuthSession(profile);
 
-      router.push("/students/dashboard");
+      router.push(postLoginPath());
     } catch (error) {
       setSocialError(
         error instanceof Error
@@ -256,7 +258,7 @@ export function LoginPageContent() {
       clearProfileSetupSession();
       setAuthSession(profile);
 
-      router.push("/students/dashboard");
+      router.push(postLoginPath());
     } finally {
       setIsSubmitting(false);
     }

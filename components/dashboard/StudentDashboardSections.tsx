@@ -48,7 +48,7 @@ export function StudentDashboardLearningOverviewSection({ stats, error, loading,
         {metrics.map(([label, value]) => (
           <article key={label} className="flex min-h-24 flex-col justify-center rounded-xl border border-[#e0e5ef] bg-white px-5 py-4 shadow-[0_5px_16px_rgba(31,40,74,0.04)]">
             <p className="text-sm text-[#68738d]">{label}</p>
-            <p aria-label={value === undefined ? "Loading" : undefined} className="mt-2 text-[1.9rem] font-bold leading-none text-[#37405b]">{value ?? "—"}</p>
+            <p aria-label={value === undefined ? "Loading" : undefined} className="dashboard-metric-value mt-2 text-[1.9rem] font-bold leading-none text-[#37405b]" key={value ?? "loading"}>{value ?? "—"}</p>
           </article>
         ))}
       </div>}

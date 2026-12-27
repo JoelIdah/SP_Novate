@@ -235,7 +235,7 @@ export default function TutorResourcesPage() {
   return (
     <>
       <DashboardShell navbar={<TutorNavbar active="Resources" />}>
-        <section className="w-full py-4 md:py-5">
+        <section className="resource-view-motion w-full py-4 md:py-5" data-resource-view={activeTab}>
           <div className="flex flex-wrap items-center gap-3 border-b border-[#e4e8f2] pb-4">
             <TabButton
               active={activeTab === "manage"}

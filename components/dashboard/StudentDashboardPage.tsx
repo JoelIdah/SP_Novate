@@ -61,7 +61,7 @@ export default function StudentDashboardPage() {
   return (
     <DashboardShell homeFit navbar={<StudentDashboardNavbar active="Home" />}>
       <div
-        className="dashboard-stack !gap-6 py-3 2xl:!gap-7"
+        className="dashboard-stack dashboard-motion !gap-6 py-3 2xl:!gap-7"
         data-dashboard-content
       >
               <section>

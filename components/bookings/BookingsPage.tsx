@@ -446,10 +446,11 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
         mainClassName="scrollbar-hover"
         navbar={<StudentDashboardNavbar active="Bookings" />}
       >
-        <section className={`w-full py-4 md:py-5 ${view === "manage" ? "flex min-h-full flex-col" : "space-y-5 2xl:space-y-6"}`}>
+        <section data-booking-view={view} className={`booking-view-motion w-full py-4 md:py-5 ${view === "manage" ? "flex min-h-full flex-col" : "space-y-5 2xl:space-y-6"}`}>
         <div className="flex flex-wrap gap-[0.55em]">
           <button
-            className={`inline-flex min-h-11 items-center gap-[0.55em] rounded-full border px-[1em] py-[0.45em] text-[0.74em] font-semibold md:min-h-9 ${
+            aria-pressed={view === "explore"}
+            className={`inline-flex min-h-11 items-center gap-[0.55em] rounded-full border px-[1em] py-[0.45em] text-[0.74em] font-semibold transition-colors duration-200 md:min-h-9 ${
               view === "explore" ? "border-[#cfd6ee] bg-[#eef1ff] text-[#3f3cc4]" : "border-[#e0e4ef] bg-white text-[#6b7280]"
             }`}
             onClick={() => changeView("explore")}
@@ -459,7 +460,8 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
             Explore tutors
           </button>
           <button
-            className={`inline-flex min-h-11 items-center gap-[0.55em] rounded-full border px-[1em] py-[0.45em] text-[0.74em] font-semibold md:min-h-9 ${
+            aria-pressed={view === "manage"}
+            className={`inline-flex min-h-11 items-center gap-[0.55em] rounded-full border px-[1em] py-[0.45em] text-[0.74em] font-semibold transition-colors duration-200 md:min-h-9 ${
               view === "manage" ? "border-[#cfd6ee] bg-[#eef1ff] text-[#3f3cc4]" : "border-[#e0e4ef] bg-white text-[#6b7280]"
             }`}
             onClick={() => changeView("manage")}
@@ -532,7 +534,7 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
           {visibleTutorCards.map((tutor) => (
             <article
               key={tutor.publicId}
-              className="flex min-h-[12em] flex-col rounded-2xl border border-[#e2e7f0] bg-white p-[1em] shadow-[0_8px_24px_rgba(31,40,74,0.04)] transition hover:-translate-y-0.5 hover:border-[#cfd5e7] hover:shadow-[0_12px_30px_rgba(31,40,74,0.08)]"
+              className="tutor-result-enter flex min-h-[12em] flex-col rounded-2xl border border-[#e2e7f0] bg-white p-[1em] shadow-[0_8px_24px_rgba(31,40,74,0.04)] transition hover:-translate-y-0.5 hover:border-[#cfd5e7] hover:shadow-[0_12px_30px_rgba(31,40,74,0.08)]"
             >
               <Link className="block flex-1 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#5753c5]" href={`/students/bookings/tutor-profile?tutorId=${encodeURIComponent(tutor.publicId)}`}>
                 <div className="flex flex-col gap-[0.8em] sm:flex-row sm:items-start">

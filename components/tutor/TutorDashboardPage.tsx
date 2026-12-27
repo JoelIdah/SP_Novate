@@ -227,7 +227,7 @@ export default function TutorDashboardPage() {
 
   return (
     <DashboardShell homeFit navbar={<TutorNavbar active="Home" />}>
-      <div className="dashboard-stack !gap-6 py-3 2xl:!gap-7">
+      <div className="dashboard-stack dashboard-motion !gap-6 py-3 2xl:!gap-7">
         <section>
           <DashboardSectionHeader title="Quick actions" />
           <div className="grid gap-4 lg:grid-cols-3">
@@ -243,7 +243,7 @@ export default function TutorDashboardPage() {
             {overview.map(([label, value]) => (
               <article key={label} className="flex min-h-24 flex-col justify-center rounded-xl border border-[#e0e5ef] bg-white px-5 py-4 shadow-[0_5px_16px_rgba(31,40,74,0.04)]">
                 <p className="text-sm text-[#68738d]">{label}</p>
-                <p className="mt-2 text-[1.9rem] font-bold leading-none text-[#303755]">{value ?? "—"}</p>
+                <p className="dashboard-metric-value mt-2 text-[1.9rem] font-bold leading-none text-[#303755]" key={value ?? "loading"}>{value ?? "—"}</p>
               </article>
             ))}
           </div>}

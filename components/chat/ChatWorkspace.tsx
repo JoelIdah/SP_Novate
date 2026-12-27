@@ -155,7 +155,7 @@ export default function ChatWorkspace({ navbar, initialConversationPublicId, ini
                       const nextMessage = messages[index + 1];
                       const isFirstInGroup = !previousMessage || previousMessage.sender_public_id !== message.sender_public_id;
                       const isLastInGroup = !nextMessage || nextMessage.sender_public_id !== message.sender_public_id;
-                      return <div className={isLastInGroup ? "pb-4" : "pb-1"} key={message.public_id}><MessageBubble activeName={activeName} activePhoto={activePhoto} isFirstInGroup={isFirstInGroup} isLastInGroup={isLastInGroup} isOwnMessage={isOwnMessage} message={message} ownName={ownName} ownPhoto={sessionUser?.profilePhoto} /></div>;
+                      return <div className={`${isLastInGroup ? "pb-4" : "pb-1"} ${index === messages.length - 1 ? "chat-message-enter" : ""}`} key={message.public_id}><MessageBubble activeName={activeName} activePhoto={activePhoto} isFirstInGroup={isFirstInGroup} isLastInGroup={isLastInGroup} isOwnMessage={isOwnMessage} message={message} ownName={ownName} ownPhoto={sessionUser?.profilePhoto} /></div>;
                     })}
                     </div>
                     {!activeConversation && activeConversationId ? <p className="py-8 text-center text-sm text-[#8b93a7]">Loading conversation…</p> : null}

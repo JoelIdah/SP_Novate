@@ -17,6 +17,7 @@ import { isRecord, RequestError } from "../auth/request";
 import { Card } from "../ui/Card";
 import ResponsiveSheet from "../ui/ResponsiveSheet";
 import { SelectMenu } from "../ui/SelectMenu";
+import styles from "./BookingSchedulerSheet.module.css";
 import type { PaymentOption } from "./bookings";
 import {
   createScheduledBooking,
@@ -205,6 +206,7 @@ export function BookingSchedulerSheet({ initialSubjectIndex, onClose, open, prof
     return { label: `${hours} hour${hours === 1 ? "" : "s"}`, value: String(hours) };
   });
   const complete = Boolean(paymentOption && sessions.length && !conflicts.length);
+  const activeStep = creating ? 3 : estimate ? 2 : 1;
 
   const removeSession = (date: string) => {
     setSessions((current) => current.filter((item) => item.date !== date));
@@ -288,11 +290,20 @@ export function BookingSchedulerSheet({ initialSubjectIndex, onClose, open, prof
     <header className="border-b border-[#eceef4] pb-3 xl:px-5 xl:pt-4">
       <h2 className="text-lg font-semibold text-[#252b3a]">{estimate ? "Booking summary" : "Book a session"}</h2>
       <p className="mt-1 text-[0.68rem] leading-4 text-[#8b93a8]">{estimate ? "Review the selected sessions and cost before continuing." : "A finder’s fee is applied to each booking to help match you with the right tutor and support the platform."}</p>
+      <ol aria-label="Booking progress" className={styles.progress}>
+        {["Schedule", "Review", "Payment"].map((label, index) => {
+          const step = index + 1;
+          return <li aria-current={step === activeStep ? "step" : undefined} className={styles.progressStep} data-state={step < activeStep ? "complete" : step === activeStep ? "active" : "upcoming"} key={label}>
+            <span aria-hidden="true" className={styles.progressNumber}>{step < activeStep ? <Check className="h-3 w-3" /> : step}</span>
+            <span>{label}</span>
+          </li>;
+        })}
+      </ol>
     </header>
 
     {error ? <div className="mt-3 rounded-lg border border-[#f0d6b5] bg-[#fff9f1] px-3 py-2 text-xs leading-5 text-[#8b5a20] xl:mx-5" role="alert"><p className="font-semibold">{error}</p>{conflicts.length ? <ul className="mt-1 list-disc pl-4">{conflicts.map((conflict, index) => <li key={[conflict.date, conflict.from, index].join("-")}>{conflictMessage(conflict)}</li>)}</ul> : null}</div> : null}
 
-    <div className="min-h-0 flex-1 overflow-y-auto py-4 xl:px-5">
+    <div className={`min-h-0 flex-1 overflow-y-auto py-4 xl:px-5 ${styles.stepContent}`} key={estimate ? "review" : "schedule"}>
       {estimate ? <EstimateReview estimate={estimate} timezone={availability?.timezone} /> : <div className="space-y-4">
         <section className="grid gap-3 rounded-lg border border-[#e1e4ec] bg-white p-3 sm:grid-cols-2">
           <CompactField label="Subject"><SelectMenu ariaLabel="Subject" onChange={(value) => { setSubjectIndex(Number(value)); setSessions([]); setSelectedDate(""); setDaySlots(null); setEstimate(null); setError(""); }} options={profile.subjects.map((item, index) => ({ label: item.subject, value: String(index) }))} placeholder="Pick subject" value={String(subjectIndex)} /></CompactField>
@@ -301,7 +312,7 @@ export function BookingSchedulerSheet({ initialSubjectIndex, onClose, open, prof
 
         {!subjectId ? <div className="rounded-lg border border-[#f0d6b5] bg-[#fff9f1] p-3 text-xs leading-5 text-[#8b5a20]"><p className="font-bold">Scheduling is not available for this subject yet</p><p>The tutor profile response did not include the subject ID required to load its calendar.</p></div> :
           <section className="relative rounded-lg border border-[#dfe3eb] bg-white lg:grid lg:grid-cols-[0.92fr_1.08fr]">
-            <div className={`${selectedDate ? "hidden lg:block" : "block"} border-b border-[#e8ebf1] p-3 lg:border-b-0 lg:border-r`}>
+            <div className={`${selectedDate ? "hidden lg:block" : "block"} ${styles.calendarPane} border-b border-[#e8ebf1] p-3 lg:border-b-0 lg:border-r`}>
               <div className="flex items-center gap-2 text-xs font-semibold text-[#4b5366]"><CalendarDays className="h-3.5 w-3.5 text-[#6561c5]" />Select date</div>
               {sessions.length ? <MobileSelectedSessions onRemove={removeSession} sessions={sessions} /> : null}
               <div className="mt-2 flex items-center justify-between">
@@ -312,7 +323,7 @@ export function BookingSchedulerSheet({ initialSubjectIndex, onClose, open, prof
               {loadingAvailability ? <div className="flex min-h-56 items-center justify-center gap-2 text-xs text-[#7c8498]"><LoaderCircle className="h-4 w-4 animate-spin" />Loading availability…</div> : availability ? <Calendar availability={availability} selectedDate={selectedDate} selectedSessions={sessions} onSelect={setSelectedDate} /> : <div className="flex min-h-56 items-center justify-center px-4 text-center text-xs text-[#7c8498]">Availability could not be shown.</div>}
             </div>
 
-            <div className={selectedDate ? "block" : "hidden lg:block"}>
+            <div className={`${selectedDate ? "block" : "hidden lg:block"} ${styles.timePane}`}>
               <SelectedTimePanel
                 conflicts={conflicts}
                 daySlots={daySlots}
@@ -331,9 +342,12 @@ export function BookingSchedulerSheet({ initialSubjectIndex, onClose, open, prof
       </div>}
     </div>
 
-    <footer className="mt-auto flex gap-3 border-t border-[#eceef4] bg-white py-3 xl:px-5">
+    <footer className="mt-auto border-t border-[#eceef4] bg-white py-3 xl:px-5">
+      {!estimate && sessions.length ? <p className="mb-2 text-center text-[0.68rem] font-medium text-[#68718a]" role="status">{sessions.length} session{sessions.length === 1 ? "" : "s"} selected · Review to see the exact cost</p> : null}
+      <div className="flex gap-3">
       <button className="h-10 flex-1 rounded-full border border-[#e0e3ea] bg-[#f7f7f8] text-xs font-semibold text-[#4e576d]" disabled={creating} onClick={estimate ? () => { setEstimate(null); setError(""); } : onClose} type="button">{estimate ? "Back" : "Cancel"}</button>
       <button className="h-10 flex-1 rounded-full bg-[#232066] px-4 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:bg-[#aaaec4]" disabled={estimate ? creating : !complete || loadingEstimate} onClick={() => void (estimate ? submit() : review())} type="button">{estimate ? creating ? "Opening payment…" : "Continue to payment" : loadingEstimate ? "Checking schedule…" : "Review booking"}</button>
+      </div>
     </footer>
   </ResponsiveSheet>;
 }

@@ -220,7 +220,7 @@ export default function TransactionsPage({ role }: { role: TransactionRole }) {
 
       <ResponsiveSheet ariaLabel="Transaction details" open={Boolean(selected)} onClose={() => setSelected(null)} panelClassName="max-h-[100dvh] rounded-none border-0 px-0 pt-0 pb-[calc(env(safe-area-inset-bottom)+12px)] md:max-h-[92dvh] md:rounded-t-2xl md:border-t md:px-4 md:pt-3 xl:max-w-[560px] xl:rounded-l-xl xl:rounded-tr-none xl:border-l xl:px-5 xl:pt-5">
         <div className="flex h-full min-h-0 flex-col">
-          <div className="flex items-center gap-2 border-b border-[#eceff5] px-4 py-3 xl:px-1 xl:py-0 xl:pb-4"><button aria-label="Close transaction details" className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[#5a647e] xl:hidden" onClick={() => setSelected(null)} type="button"><ArrowLeft className="h-4 w-4" /></button><p className="text-sm font-semibold text-[#2f3547]">Transaction details</p></div>
+          <div className="flex items-center gap-2 border-b border-[#eceff5] px-4 py-3 xl:px-1 xl:py-0 xl:pb-4"><button aria-label="Close transaction details" className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[#5a647e] xl:hidden" onClick={() => setSelected(null)} type="button"><ArrowLeft className="h-4 w-4" /></button><p className="text-sm font-semibold text-ui-title">Transaction details</p></div>
           <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3 xl:px-1">
             <DetailsBlock title="Transaction summary">
               <DetailRow label="Reference" value={selected?.reference ?? "—"} />
@@ -240,7 +240,7 @@ export default function TransactionsPage({ role }: { role: TransactionRole }) {
                 <DetailRow label={`VAT (${number(details.estimate.vat_percent)}%)`} value={money(details.estimate.vat, details.estimate.currency)} />
                 <DetailRow label="Subtotal" value={money(details.estimate.subtotal, details.estimate.currency)} />
                 <DetailRow {...paymentState(details.estimate.payment_status)} />
-                <div className="mt-2 flex items-center justify-between border-t border-[#e7ebf4] pt-2.5 text-sm font-semibold text-[#2f3547]"><span>Total cost</span><span>{money(details.estimate.total, details.estimate.currency)}</span></div>
+                <div className="mt-2 flex items-center justify-between border-t border-[#e7ebf4] pt-2.5 text-sm font-semibold text-ui-title"><span>Total cost</span><span>{money(details.estimate.total, details.estimate.currency)}</span></div>
               </DetailsBlock>
               <DetailsBlock title="Booking summary">
                 <DetailRow label="Department" value={details.summary.department} />

@@ -346,7 +346,7 @@ export function BookingSchedulerSheet({ initialSubjectIndex, onClose, open, prof
       {!estimate && sessions.length ? <p className="mb-2 text-center text-[0.68rem] font-medium text-[#68718a]" role="status">{sessions.length} session{sessions.length === 1 ? "" : "s"} selected · Review to see the exact cost</p> : null}
       <div className="flex gap-3">
       <button className="h-10 flex-1 rounded-full border border-[#e0e3ea] bg-[#f7f7f8] text-xs font-semibold text-[#4e576d]" disabled={creating} onClick={estimate ? () => { setEstimate(null); setError(""); } : onClose} type="button">{estimate ? "Back" : "Cancel"}</button>
-      <button className="h-10 flex-1 rounded-full bg-[#232066] px-4 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:bg-[#aaaec4]" disabled={estimate ? creating : !complete || loadingEstimate} onClick={() => void (estimate ? submit() : review())} type="button">{estimate ? creating ? "Opening payment…" : "Continue to payment" : loadingEstimate ? "Checking schedule…" : "Review booking"}</button>
+      <button className="h-10 flex-1 rounded-full bg-brand-primary px-4 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:bg-[#aaaec4]" disabled={estimate ? creating : !complete || loadingEstimate} onClick={() => void (estimate ? submit() : review())} type="button">{estimate ? creating ? "Opening payment…" : "Continue to payment" : loadingEstimate ? "Checking schedule…" : "Review booking"}</button>
       </div>
     </footer>
   </ResponsiveSheet>;

@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 
 import { BookingSchedulerSheet } from "../../../../components/bookings/BookingSchedulerSheet";
+import { readDiscoveryJourney, type DiscoveryJourney } from "../../../../components/bookings/discoveryJourney";
 import { SubjectOfferingPicker } from "../../../../components/bookings/SubjectOfferingPicker";
 import { shortLocation } from "../../../../components/bookings/bookingPresentation";
 import { EmbeddedChatPanel } from "../../../../components/chat/EmbeddedChatPanel";
@@ -53,15 +54,24 @@ export default function TutorProfilePage() {
   const [bookingOpen, setBookingOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const [allOfferingsVisible, setAllOfferingsVisible] = useState(false);
+  const [cameFromExplore, setCameFromExplore] = useState(false);
+  const [journeyPreview, setJourneyPreview] = useState<DiscoveryJourney | null>(null);
 
   useEffect(() => {
-    const tutorId = new URLSearchParams(window.location.search).get("tutorId")?.trim();
+    const params = new URLSearchParams(window.location.search);
+    const tutorId = params.get("tutorId")?.trim();
+    const previewTimer = window.setTimeout(() => {
+      if (params.get("from") !== "explore") return;
+      setCameFromExplore(true);
+      const journey = readDiscoveryJourney();
+      if (journey?.tutorId === tutorId) setJourneyPreview(journey);
+    }, 0);
     if (!tutorId) {
       const timer = window.setTimeout(() => {
         setProfileError("A tutor ID is required to view this profile.");
         setLoading(false);
       }, 0);
-      return () => window.clearTimeout(timer);
+      return () => { window.clearTimeout(timer); window.clearTimeout(previewTimer); };
     }
 
     const controller = new AbortController();
@@ -85,7 +95,7 @@ export default function TutorProfilePage() {
       setLoading(false);
     };
     void load();
-    return () => controller.abort();
+    return () => { controller.abort(); window.clearTimeout(previewTimer); };
   }, []);
 
   useEffect(() => {
@@ -130,12 +140,12 @@ export default function TutorProfilePage() {
   };
 
   return (
-    <main className="min-h-dvh bg-white text-[#2f3547]">
+    <main className="min-h-dvh bg-white text-ui-title">
       <header className="border-b border-[#e6e9f2] bg-white">
         <div className="mx-auto flex h-14 w-full max-w-[var(--app-max-width)] items-center justify-between px-[var(--app-gutter)]">
-          <Link className="inline-flex items-center gap-2 text-[0.75rem] font-medium text-[#6f7891]" href="/students/bookings">
+          <Link className="inline-flex items-center gap-2 text-[0.75rem] font-medium text-ui-body" href={cameFromExplore ? "/students/bookings?return=1" : "/students/bookings"}>
             <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#efeffa]"><ChevronLeft className="h-3.5 w-3.5 text-[#6d6bd6]" /></span>
-            Bookings
+            {cameFromExplore ? "Back to results" : "Bookings"}
           </Link>
           <Link className="inline-flex min-h-11 items-center gap-1 rounded-full border border-[#e2e6ef] bg-[#f7f8fb] px-3 py-1.5 text-[0.76rem] font-semibold text-[#4f566c]" href="/students/chat">
             <HelpCircle className="h-3.5 w-3.5" />Need help
@@ -145,12 +155,12 @@ export default function TutorProfilePage() {
 
       <section className="mx-auto w-full max-w-[var(--app-max-width)] px-[var(--app-gutter)] py-4 sm:py-5">
         <h1 className="text-xl font-semibold text-ui-title sm:text-2xl">Tutor Profile</h1>
-        {loading ? <ProfileSkeleton /> : null}
+        {loading ? <ProfileSkeleton preview={journeyPreview} /> : null}
         {!loading && profileError ? <ErrorState className="mt-4" message="We couldn’t show this tutor’s information right now. Please try again." onRetry={() => window.location.reload()} title="Tutor profile couldn’t load" variant="page" /> : null}
 
         {!loading && profile ? (
           <>
-            <div className="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem]">
+            <div className="tutor-profile-reveal mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem]">
               <div className="contents min-w-0 lg:block lg:space-y-4">
               <Card className="bg-[linear-gradient(135deg,#ffffff_0%,#fafaff_62%,#f5f8ff_100%)] p-4 sm:p-5">
                 <div className="flex flex-col gap-4 sm:flex-row">
@@ -187,21 +197,21 @@ export default function TutorProfilePage() {
               </article>
 
               <div className="space-y-4">
-                <Card className="p-4"><h3 className="text-[0.82rem] font-semibold text-[#6f7891]">About tutor</h3><p className="mt-2 text-[0.78rem] leading-5 text-[#5f667b]">{profile.bio}</p></Card>
+                <Card className="p-4"><h3 className="text-[0.82rem] font-semibold text-ui-body">About tutor</h3><p className="mt-2 text-[0.78rem] leading-5 text-[#5f667b]">{profile.bio}</p></Card>
 
                 <article>
-                  <div className="mb-2 flex items-end justify-between gap-3"><div><h3 className="text-[0.82rem] font-semibold text-[#6f7891]">All offerings</h3><p className="mt-0.5 text-[0.68rem] text-[#939aad]">Select one to update the booking card.</p></div><span className="text-[0.68rem] font-semibold text-[#858da1]">{profile.subjects.length} total</span></div>
+                  <div className="mb-2 flex items-end justify-between gap-3"><div><h3 className="text-[0.82rem] font-semibold text-ui-body">All offerings</h3><p className="mt-0.5 text-[0.68rem] text-[#939aad]">Select one to update the booking card.</p></div><span className="text-[0.68rem] font-semibold text-[#858da1]">{profile.subjects.length} total</span></div>
                   {profile.subjects.length ? <div className="overflow-hidden rounded-xl border border-ui-border bg-white">{profile.subjects.map((subject, index) => <button className={`${index >= 3 && !allOfferingsVisible ? "hidden md:flex" : "flex"} group w-full items-center gap-3 border-b border-[#edf0f5] px-3.5 py-3 text-left last:border-b-0 hover:bg-[#fafaff]`} key={`${subject.department}-${subject.subject}`} onClick={() => { setSelectedSubjectIndex(index); document.getElementById("choose-offering")?.scrollIntoView({ behavior: "smooth", block: "center" }); }} type="button"><span className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${index === selectedSubjectIndex ? "bg-brand-primary text-white" : "bg-[#eef1f6] text-[#747d92]"}`}>{subject.subject.charAt(0).toUpperCase()}</span><span className="min-w-0 flex-1"><span className={`block truncate text-[0.78rem] font-bold ${index === selectedSubjectIndex ? "text-brand-primary" : "text-[#4a5267]"}`}>{subject.subject}</span><span className="mt-0.5 block truncate text-[0.65rem] text-[#8e96aa]">{subject.department} · {titleCase(subject.level)} · {titleCase(subject.session_type)}</span></span><span className="shrink-0 text-[0.72rem] font-bold text-brand-accent">{subject.currency ?? ""}{subject.rate_hourly.toLocaleString(undefined, { maximumFractionDigits: 2 })}<span className="font-medium text-[#9299aa]">/hr</span></span></button>)}</div> : <EmptyState text="No teaching categories are listed." />}
                   {profile.subjects.length > 3 ? <button className="mt-2 inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-ui-border bg-white text-xs font-semibold text-[#555e74] hover:bg-[#f7f8fb] md:hidden" onClick={() => setAllOfferingsVisible((current) => !current)} type="button">{allOfferingsVisible ? "Show fewer offerings" : `View all ${profile.subjects.length} offerings`}<ChevronDown className={`h-3.5 w-3.5 transition-transform ${allOfferingsVisible ? "rotate-180" : ""}`} /></button> : null}
                 </article>
 
                 <section>
-                  <h3 className="mb-2 text-[0.82rem] font-semibold text-[#6f7891]">Resources</h3>
+                  <h3 className="mb-2 text-[0.82rem] font-semibold text-ui-body">Resources</h3>
                   {resourcesError ? <ErrorState icon={<FileText className="h-5 w-5" />} message="We couldn’t show this tutor’s resources right now." onRetry={() => void retryResources()} retrying={resourcesRetrying} title="Resources couldn’t load" /> : allResources.length ? <div className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">{allResources.map((resource, index) => <ResourceCard key={`${resource.type}-${resource.title}-${index}`} resource={resource} />)}</div> : <EmptyState text="This tutor has no published resources." />}
                 </section>
 
                 <section>
-                  <h3 className="mb-2 text-[0.82rem] font-semibold text-[#6f7891]">Testimonials</h3>
+                  <h3 className="mb-2 text-[0.82rem] font-semibold text-ui-body">Testimonials</h3>
                   {ratingsError ? <ErrorState icon={<Star className="h-5 w-5" />} message="We couldn’t show this tutor’s testimonials right now." onRetry={() => void retryRatings()} retrying={ratingsRetrying} title="Testimonials couldn’t load" /> : ratings.length ? <div className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">{ratings.map((rating, index) => <RatingCard key={`${rating.student_name}-${rating.created_at}-${index}`} rating={rating} />)}</div> : <EmptyState text="This tutor has no testimonials yet." />}
                 </section>
               </div>
@@ -213,7 +223,7 @@ export default function TutorProfilePage() {
                   {profile.subjects.length ? <SubjectOfferingPicker onSelect={setSelectedSubjectIndex} selectedIndex={selectedSubjectIndex} subjects={profile.subjects} /> : <p className="text-sm text-[#7a8298]">No subjects are listed for this tutor.</p>}
                   <div className="mt-4 flex gap-2">
                     <button className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full border border-ui-border bg-white px-4 py-2 text-[0.74rem] font-semibold text-ui-body hover:bg-[#f7f8fb]" onClick={() => setChatOpen(true)} type="button">Send message</button>
-                    <button className="min-h-11 flex-1 rounded-full bg-[#232066] px-4 py-2 text-[0.74rem] font-semibold text-white hover:bg-[#1c175f] disabled:cursor-not-allowed disabled:bg-[#a6a9c9]" disabled={!profile.subjects.length} onClick={() => setBookingOpen(true)} type="button">{selectedSubject ? `Book ${selectedSubject.subject}` : "Book a session"}</button>
+                    <button className="min-h-11 flex-1 rounded-full bg-brand-primary px-4 py-2 text-[0.74rem] font-semibold text-white hover:bg-brand-primary-hover disabled:cursor-not-allowed disabled:bg-[#a6a9c9]" disabled={!profile.subjects.length} onClick={() => setBookingOpen(true)} type="button">{selectedSubject ? `Book ${selectedSubject.subject}` : "Book a session"}</button>
                   </div>
                 </Card>
               </aside>
@@ -255,6 +265,9 @@ function EmptyState({ text }: { text: string }) {
   return <p className="rounded-xl border border-dashed border-[#d9deea] bg-[#fafbfe] px-4 py-8 text-center text-sm text-[#747d92]">{text}</p>;
 }
 
-function ProfileSkeleton() {
-  return <div className="mt-4 animate-pulse space-y-3"><div className="h-40 rounded-xl bg-[#eef1f6]" /><div className="grid gap-3 md:grid-cols-2"><div className="h-48 rounded-xl bg-[#f3f5f8]" /><div className="h-48 rounded-xl bg-[#f3f5f8]" /></div></div>;
+function ProfileSkeleton({ preview }: { preview: DiscoveryJourney | null }) {
+  return <div className="mt-4 space-y-3" role="status">
+    {preview ? <Card className="bg-[linear-gradient(135deg,#ffffff_0%,#fafaff_62%,#f5f8ff_100%)] p-4 sm:p-5"><div className="flex items-center gap-4"><Avatar alt={preview.tutorName} className="h-24 w-28 shrink-0 overflow-hidden rounded-xl bg-[#eef1f6]" initials={initials(preview.tutorName)} src={preview.tutorPhoto || undefined} /><div className="min-w-0"><p className="text-xs font-semibold text-[#7775c2]">Opening tutor profile</p><h2 className="mt-1 truncate text-xl font-semibold text-[#30364a] sm:text-2xl">{preview.tutorName}</h2>{preview.tutorRating ? <p className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[#6f7689]"><Star className="h-3.5 w-3.5 text-[#e4ac29]" fill="currentColor" />{preview.tutorRating} rating</p> : null}</div></div></Card> : <div className="h-40 animate-pulse rounded-xl bg-[#eef1f6]" />}
+    <div className="grid animate-pulse gap-3 md:grid-cols-2"><div className="h-48 rounded-xl bg-[#f3f5f8]" /><div className="h-48 rounded-xl bg-[#f3f5f8]" /></div>
+  </div>;
 }

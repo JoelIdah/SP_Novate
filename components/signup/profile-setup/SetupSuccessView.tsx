@@ -14,7 +14,7 @@ export function SetupSuccessView({ dashboardHref = "/students/dashboard" }: { da
         <p className="mx-auto mt-3 max-w-[22.5rem] text-sm font-medium leading-relaxed text-[#8c93a7]">
           Your profile is set up. You can now access all of the features on the dashboard.
         </p>
-        <Link className="mt-8 inline-flex h-11 items-center rounded-full bg-brand-primary px-6 text-sm font-semibold text-white hover:bg-[#1c175f]" href={dashboardHref} onClick={clearProfileSetupSession}>
+        <Link className="mt-8 inline-flex h-11 items-center rounded-full bg-brand-primary px-6 text-sm font-semibold text-white hover:bg-brand-primary-hover" href={dashboardHref} onClick={clearProfileSetupSession}>
           Proceed to dashboard
         </Link>
       </div>

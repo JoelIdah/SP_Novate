@@ -152,7 +152,7 @@ export function AuthPrimaryButton({
   return (
     <button
       className={cx(
-        "auth-primary-action h-[3em] w-full rounded-full bg-brand-primary text-[0.84em] font-semibold text-white hover:bg-[#1c175f] disabled:cursor-not-allowed disabled:opacity-70",
+        "auth-primary-action h-[3em] w-full rounded-full bg-brand-primary text-[0.84em] font-semibold text-white hover:bg-brand-primary-hover disabled:cursor-not-allowed disabled:opacity-70",
         className
       )}
       {...props}
@@ -170,7 +170,7 @@ export function AuthPrimaryLink({
   return (
     <Link
       className={cx(
-        "auth-primary-action inline-flex h-[3em] w-full items-center justify-center rounded-full bg-brand-primary text-[0.84em] font-semibold text-white hover:bg-[#1c175f]",
+        "auth-primary-action inline-flex h-[3em] w-full items-center justify-center rounded-full bg-brand-primary text-[0.84em] font-semibold text-white hover:bg-brand-primary-hover",
         className
       )}
       {...props}

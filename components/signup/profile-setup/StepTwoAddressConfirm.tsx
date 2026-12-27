@@ -56,11 +56,11 @@ export function StepTwoAddressConfirm({
         <div className="mx-auto mt-6 w-full text-left">
           <label className="block">
             <FieldLabel>Search address</FieldLabel>
-            <input autoComplete="street-address" autoFocus className="mt-1.5 h-11 w-full rounded-lg border border-[#bfc6d5] bg-white px-4 text-sm font-semibold text-[#4f5980] outline-none focus:border-[#6d63ee] focus:ring-2 focus:ring-[#6d63ee]/15" onChange={(event) => onPlaceQueryChange(event.target.value)} placeholder="Start typing an address" type="search" value={placeQuery} />
+            <input autoComplete="street-address" autoFocus className="mt-1.5 h-11 w-full rounded-lg border border-[#bfc6d5] bg-white px-4 text-sm font-semibold text-[#4f5980] outline-none focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/15" onChange={(event) => onPlaceQueryChange(event.target.value)} placeholder="Start typing an address" type="search" value={placeQuery} />
           </label>
           {requestingPlaceSearch ? <p className="mt-2 text-xs font-medium text-[#8c93a7]">Searching addresses...</p> : null}
           {placePredictions.length > 0 ? (
-            <div className="mt-2 w-full rounded-[0.65rem] border border-[#d8dde8] bg-white py-1 shadow-[0_14px_34px_rgba(23,30,63,0.14)]">
+            <div className="mt-2 w-full rounded-[0.65rem] border border-brand-line bg-white py-1 shadow-[0_14px_34px_rgba(23,30,63,0.14)]">
               {placePredictions.map((prediction) => <button className="block w-full px-4 py-3 text-left text-xs font-semibold text-[#4f5980] hover:bg-[#f5f7fb]" key={prediction.placeId} onClick={() => onSelectPlace(prediction.placeId)} type="button">{prediction.description}</button>)}
             </div>
           ) : null}

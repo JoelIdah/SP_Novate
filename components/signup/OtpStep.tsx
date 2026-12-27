@@ -161,7 +161,7 @@ export function OtpStep({
           <input
             key={idx}
             autoFocus={idx === 0}
-            className="auth-code-input h-[3.1em] w-full rounded-[0.55em] border border-[#d8dde8] text-center text-[1.02em] font-semibold text-[#4f5980] outline-none"
+            className="auth-code-input h-[3.1em] w-full rounded-[0.55em] border border-brand-line text-center text-[1.02em] font-semibold text-[#4f5980] outline-none"
             data-invalid={Boolean(errorMessage)}
             inputMode="numeric"
             maxLength={1}

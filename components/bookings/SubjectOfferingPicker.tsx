@@ -103,7 +103,7 @@ export function SubjectOfferingPicker({ onSelect, selectedIndex, subjects }: Sub
           aria-controls={`${listId}-desktop`}
           aria-expanded={desktopOpen}
           aria-haspopup="listbox"
-          className="hidden min-h-[4.4rem] w-full items-center justify-between gap-3 rounded-xl border border-[#dfe3ed] bg-white px-3.5 py-2.5 text-left shadow-[0_2px_8px_rgba(31,40,74,0.04)] outline-none hover:border-[#bfc2e6] focus-visible:border-[#6b68e8] md:flex"
+          className="hidden min-h-[4.4rem] w-full items-center justify-between gap-3 rounded-xl border border-[#dfe3ed] bg-white px-3.5 py-2.5 text-left shadow-[0_2px_8px_rgba(31,40,74,0.04)] outline-none hover:border-[#bfc2e6] focus-visible:border-brand-accent md:flex"
           id="offering-selector"
           onClick={() => { setQuery(""); setDesktopOpen((current) => !current); }}
           type="button"
@@ -114,7 +114,7 @@ export function SubjectOfferingPicker({ onSelect, selectedIndex, subjects }: Sub
 
         <button
           aria-haspopup="dialog"
-          className="flex min-h-[4.4rem] w-full items-center justify-between gap-3 rounded-xl border border-[#dfe3ed] bg-white px-3.5 py-2.5 text-left shadow-[0_2px_8px_rgba(31,40,74,0.04)] outline-none hover:border-[#bfc2e6] focus-visible:border-[#6b68e8] md:hidden"
+          className="flex min-h-[4.4rem] w-full items-center justify-between gap-3 rounded-xl border border-[#dfe3ed] bg-white px-3.5 py-2.5 text-left shadow-[0_2px_8px_rgba(31,40,74,0.04)] outline-none hover:border-[#bfc2e6] focus-visible:border-brand-accent md:hidden"
           id="offering-selector-mobile"
           onClick={() => { setQuery(""); setMobileOpen(true); }}
           type="button"
@@ -154,7 +154,7 @@ export function SubjectOfferingPicker({ onSelect, selectedIndex, subjects }: Sub
 }
 
 function SearchField({ controls, onChange, query, searchRef }: { controls: string; onChange: (value: string) => void; query: string; searchRef?: React.RefObject<HTMLInputElement | null> }) {
-  return <label className="flex h-11 items-center gap-2 rounded-xl border border-[#dce1eb] bg-[#f8f9fc] px-3.5 focus-within:border-[#6b68e8] focus-within:ring-2 focus-within:ring-[#6b68e8]/10"><Search className="h-4 w-4 shrink-0 text-[#858da1]" /><input aria-controls={controls} aria-expanded="true" aria-label="Search tutor offerings" className="min-w-0 flex-1 bg-transparent text-sm text-[#3f475c] outline-none placeholder:text-[#9299a9]" onChange={(event) => onChange(event.target.value)} placeholder="Search subjects" ref={searchRef} role="combobox" value={query} /></label>;
+  return <label className="flex h-11 items-center gap-2 rounded-xl border border-[#dce1eb] bg-[#f8f9fc] px-3.5 focus-within:border-brand-accent focus-within:ring-2 focus-within:ring-brand-accent/10"><Search className="h-4 w-4 shrink-0 text-[#858da1]" /><input aria-controls={controls} aria-expanded="true" aria-label="Search tutor offerings" className="min-w-0 flex-1 bg-transparent text-sm text-[#3f475c] outline-none placeholder:text-[#9299a9]" onChange={(event) => onChange(event.target.value)} placeholder="Search subjects" ref={searchRef} role="combobox" value={query} /></label>;
 }
 
 function OfferingList({ className = "", filteredSubjects, id, onSelect, selectedIndex }: { className?: string; filteredSubjects: Array<{ subject: TutorSubject; index: number }>; id: string; onSelect: (index: number) => void; selectedIndex: number }) {

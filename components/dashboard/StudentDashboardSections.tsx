@@ -128,7 +128,7 @@ export function StudentDashboardMessagesSection() {
           return <Link className="flex items-center gap-3 px-4 py-3 transition hover:bg-[#fafaff]" href={{ pathname: "/students/chat", query: { conversation: conversation.conversation_public_id } }} key={conversation.conversation_public_id}>
             <Avatar alt={conversation.name} className="h-10 w-10 shrink-0 overflow-hidden rounded-full bg-[#17635d] text-xs text-white" initials={initials} src={conversation.profile_photo || undefined} />
             <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-[#3d455b]">{conversation.name}</p><p className="mt-0.5 truncate text-xs text-[#7a8297]">{conversation.last_message}</p></div>
-            <div className="flex shrink-0 flex-col items-end gap-1"><span className="text-[0.65rem] text-[#8a92a6]">{conversation.last_message_time}</span>{conversation.unread_count > 0 ? <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#6554d9] px-1 text-[0.6rem] font-bold text-white">{conversation.unread_count}</span> : null}</div>
+            <div className="flex shrink-0 flex-col items-end gap-1"><span className="text-[0.65rem] text-[#8a92a6]">{conversation.last_message_time}</span>{conversation.unread_count > 0 ? <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-primary px-1 text-[0.6rem] font-bold text-white">{conversation.unread_count}</span> : null}</div>
           </Link>;
         })}</div> : null}
       </div>

@@ -42,6 +42,15 @@ const openSauce = localFont({
   variable: "--font-open-sauce",
 });
 
+const openSauceSans = localFont({
+  display: "swap",
+  src: [
+    { path: "../public/marketing-landing/fonts/oss-600.woff2", weight: "600" },
+    { path: "../public/marketing-landing/fonts/oss-700.woff2", weight: "700" },
+  ],
+  variable: "--font-open-sauce-sans",
+});
+
 export const metadata: Metadata = {
   title: "SPnovate",
   description: "SPnovate sign-up experience",
@@ -53,7 +62,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${openSauce.variable} h-full antialiased`}>
+    <html lang="en" className={`${openSauce.variable} ${openSauceSans.variable} h-full antialiased`}>
       <body className="min-h-full bg-brand-surface text-brand-ink">
         <NotificationProvider>
           <LegacyAuthStorageCleanup />

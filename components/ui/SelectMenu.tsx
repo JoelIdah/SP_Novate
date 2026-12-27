@@ -119,7 +119,7 @@ export function SelectMenu({
       ref={rootRef}
     >
       {searchable ? (
-        <div className={`flex h-11 w-full items-center gap-2 rounded-lg border bg-white px-3.5 text-sm font-medium shadow-[0_1px_2px_rgba(25,32,56,0.04)] transition focus-within:ring-2 focus-within:ring-[#6d63ee]/15 ${disabled ? "cursor-not-allowed bg-[#f1f3f7] text-[#a4aabc]" : ""} ${invalid ? "border-brand-danger" : open ? "border-[#6d63ee]" : "border-[#d8dde8] hover:border-[#bfc5d3]"} ${buttonClassName}`}>
+        <div className={`flex h-11 w-full items-center gap-2 rounded-lg border bg-white px-3.5 text-sm font-medium shadow-[0_1px_2px_rgba(25,32,56,0.04)] transition focus-within:ring-2 focus-within:ring-brand-accent/15 ${disabled ? "cursor-not-allowed bg-[#f1f3f7] text-[#a4aabc]" : ""} ${invalid ? "border-brand-danger" : open ? "border-brand-accent" : "border-brand-line hover:border-[#bfc5d3]"} ${buttonClassName}`}>
           <Search className="h-4 w-4 shrink-0 text-[#8d94a6]" />
           <input
             aria-autocomplete="list"
@@ -184,7 +184,7 @@ export function SelectMenu({
           aria-expanded={open}
           aria-haspopup="listbox"
           aria-label={ariaLabel}
-          className={`flex h-11 w-full items-center justify-between gap-3 rounded-lg border bg-white px-3.5 text-left text-sm font-medium shadow-[0_1px_2px_rgba(25,32,56,0.04)] outline-none transition focus:border-[#6d63ee] focus:ring-2 focus:ring-[#6d63ee]/15 disabled:cursor-not-allowed disabled:bg-[#f1f3f7] disabled:text-[#a4aabc] ${invalid ? "border-brand-danger" : open ? "border-[#6d63ee]" : "border-[#d8dde8] hover:border-[#bfc5d3]"} ${buttonClassName}`}
+          className={`flex h-11 w-full items-center justify-between gap-3 rounded-lg border bg-white px-3.5 text-left text-sm font-medium shadow-[0_1px_2px_rgba(25,32,56,0.04)] outline-none transition focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/15 disabled:cursor-not-allowed disabled:bg-[#f1f3f7] disabled:text-[#a4aabc] ${invalid ? "border-brand-danger" : open ? "border-brand-accent" : "border-brand-line hover:border-[#bfc5d3]"} ${buttonClassName}`}
           disabled={disabled}
           onBlur={onBlur}
           onClick={() => (open ? setOpen(false) : openMenu())}

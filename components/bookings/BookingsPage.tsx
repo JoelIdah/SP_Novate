@@ -23,6 +23,7 @@ import { useTutorLocationSetup } from "../tutor/onboarding/useTutorLocationSetup
 import { getBookings, resolveBookingListStatuses, type BookingListItem, type BookingStatus } from "./bookings";
 import { bookingListApiStatus, bookingListStatusMatches, bookingStatusLabel, shortLocation } from "./bookingPresentation";
 import { getPaymentStatus, type PaymentStatus } from "./bookingScheduler";
+import { readDiscoveryJourney, saveDiscoveryJourney } from "./discoveryJourney";
 import {
   getCategories,
   getTutors,
@@ -114,6 +115,41 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
   const [bookingDate, setBookingDate] = useState("");
   const [selectedStatus, setSelectedStatus] = useState<BookingStatus | "">("");
   const [paymentConfirmation, setPaymentConfirmation] = useState<PaymentConfirmation | null>(null);
+  const returnScrollRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("return") !== "1") return;
+    const journey = readDiscoveryJourney();
+    url.searchParams.delete("return");
+    const timer = window.setTimeout(() => {
+      window.history.replaceState(window.history.state, "", url);
+      if (!journey) return;
+      setTutorQuery(journey.tutorQuery);
+      setDebouncedTutorQuery(journey.tutorQuery);
+      setLocationQuery(journey.locationQuery);
+      setCategory(journey.category);
+      setSubject(journey.subject);
+      setDays(journey.days);
+      setRating(journey.rating);
+      setDraftCategory(journey.category);
+      setDraftSubject(journey.subject);
+      setDraftDays(journey.days);
+      setDraftRating(journey.rating);
+      returnScrollRef.current = journey.scrollTop;
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (tutorsLoading || returnScrollRef.current === null) return;
+    const frame = window.requestAnimationFrame(() => {
+      const scroller = document.querySelector<HTMLElement>(".dashboard-main");
+      if (scroller) scroller.scrollTop = returnScrollRef.current ?? 0;
+      returnScrollRef.current = null;
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [tutorsLoading, tutorCards.length]);
 
   useEffect(() => {
     if (notice !== "booking_submitted") return;
@@ -440,6 +476,22 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
     router.replace(nextView === "manage" ? "/students/bookings?view=manage" : "/students/bookings", { scroll: false });
   };
 
+  const rememberTutor = (tutor: TutorCard) => {
+    saveDiscoveryJourney({
+      tutorId: tutor.publicId,
+      tutorName: tutor.name,
+      tutorPhoto: tutor.profilePhoto,
+      tutorRating: tutor.rating,
+      category,
+      subject,
+      days,
+      rating,
+      tutorQuery,
+      locationQuery,
+      scrollTop: document.querySelector<HTMLElement>(".dashboard-main")?.scrollTop ?? 0,
+    });
+  };
+
   return (
     <>
       <DashboardShell
@@ -476,7 +528,7 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
 
         {view === "explore" ? (
           <div>
-            <h1 className="text-[1.25em] font-bold tracking-tight text-[#2f3547] sm:text-[1.4em]">Find the right tutor for your goals</h1>
+            <h1 className="text-[1.25em] font-bold tracking-tight text-ui-title sm:text-[1.4em]">Find the right tutor for your goals</h1>
             <p className="mt-[0.4em] max-w-2xl text-[0.82em] leading-6 text-[#737c91]">Compare subjects, experience, ratings and location before you book.</p>
           </div>
         ) : null}
@@ -528,7 +580,7 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
         {view === "explore" ? (
             <div className="grid gap-[1.1em] xl:grid-cols-2 2xl:grid-cols-3">
           {serviceUnavailable ? <ErrorState className="col-span-full" message="Tutor discovery is temporarily unavailable. Your filters have been kept." onRetry={() => { setCategoriesUnavailable(false); setTutorsUnavailable(false); setTutorsRefreshKey((current) => current + 1); }} retrying={tutorsLoading || categoriesLoading} title="Tutors couldn’t load" /> : null}
-          {locationRequired ? <div className="col-span-full flex flex-col items-start gap-4 rounded-2xl border border-[#dfe3f5] bg-[linear-gradient(135deg,#f8f9ff_0%,#f1f3ff_100%)] px-5 py-6 sm:flex-row sm:items-center sm:justify-between" role="status"><div className="flex items-start gap-3"><span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-[#514bc8] shadow-sm"><LocateFixed className="h-5 w-5" /></span><div><h3 className="text-sm font-semibold text-[#30375a]">Set your location to find tutors near you</h3><p className="mt-1 max-w-xl text-xs leading-relaxed text-[#757e96]">Use your current location or search for an address to see accurate tutor distances.</p></div></div><button className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-[#232066] px-5 text-sm font-semibold text-white hover:bg-[#1c175f] sm:w-auto" onClick={() => setLocationModalOpen(true)} type="button"><MapPin className="h-4 w-4" />Set location</button></div> : null}
+          {locationRequired ? <div className="col-span-full flex flex-col items-start gap-4 rounded-2xl border border-[#dfe3f5] bg-[linear-gradient(135deg,#f8f9ff_0%,#f1f3ff_100%)] px-5 py-6 sm:flex-row sm:items-center sm:justify-between" role="status"><div className="flex items-start gap-3"><span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-[#514bc8] shadow-sm"><LocateFixed className="h-5 w-5" /></span><div><h3 className="text-sm font-semibold text-[#30375a]">Set your location to find tutors near you</h3><p className="mt-1 max-w-xl text-xs leading-relaxed text-[#757e96]">Use your current location or search for an address to see accurate tutor distances.</p></div></div><button className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-brand-primary px-5 text-sm font-semibold text-white hover:bg-brand-primary-hover sm:w-auto" onClick={() => setLocationModalOpen(true)} type="button"><MapPin className="h-4 w-4" />Set location</button></div> : null}
           {tutorsError ? <ErrorState className="col-span-full" message="We couldn’t show tutors matching your current search." onRetry={() => setTutorsRefreshKey((current) => current + 1)} retrying={tutorsLoading} title="Tutors couldn’t load" /> : null}
       {tutorsLoading && !locationRequired && !serviceUnavailable && tutorCards.length === 0 ? Array.from({ length: 4 }, (_, index) => <TutorCardSkeleton key={`tutor-skeleton-${index}`} />) : null}
           {visibleTutorCards.map((tutor) => (
@@ -536,7 +588,7 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
               key={tutor.publicId}
               className="tutor-result-enter flex min-h-[12em] flex-col rounded-2xl border border-[#e2e7f0] bg-white p-[1em] shadow-[0_8px_24px_rgba(31,40,74,0.04)] transition hover:-translate-y-0.5 hover:border-[#cfd5e7] hover:shadow-[0_12px_30px_rgba(31,40,74,0.08)]"
             >
-              <Link className="block flex-1 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#5753c5]" href={`/students/bookings/tutor-profile?tutorId=${encodeURIComponent(tutor.publicId)}`}>
+              <Link className="block flex-1 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#5753c5]" href={`/students/bookings/tutor-profile?tutorId=${encodeURIComponent(tutor.publicId)}&from=explore`} onClick={() => rememberTutor(tutor)}>
                 <div className="flex flex-col gap-[0.8em] sm:flex-row sm:items-start">
                   <div className="relative h-[3.6em] w-[3.6em] shrink-0">
                     <Avatar
@@ -586,7 +638,7 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
                 <Link aria-label={`Send ${tutor.name} a message`} className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-full border border-ui-border bg-white px-[0.95em] py-[0.55em] text-[0.72em] font-semibold text-ui-body hover:bg-[#f7f8fb] md:min-h-10" href={{ pathname: "/students/chat", query: { contact: tutor.publicId, name: tutor.name } }}>
                   Send message
                 </Link>
-                <Link className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full border border-brand-primary bg-brand-primary px-[0.95em] py-[0.55em] text-[0.72em] font-semibold text-white hover:bg-[#1c175f] md:min-h-10" href={`/students/bookings/tutor-profile?tutorId=${encodeURIComponent(tutor.publicId)}&book=1`}>
+                <Link className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full border border-brand-primary bg-brand-primary px-[0.95em] py-[0.55em] text-[0.72em] font-semibold text-white hover:bg-brand-primary-hover md:min-h-10" href={`/students/bookings/tutor-profile?tutorId=${encodeURIComponent(tutor.publicId)}&book=1&from=explore`} onClick={() => rememberTutor(tutor)}>
                   Book tutor
                 </Link>
               </div>
@@ -599,9 +651,9 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
         ) : (
           <section className="flex flex-col space-y-3 sm:space-y-4">
             <div className="flex items-center justify-between gap-3">
-              <h1 className="min-w-0 text-xl font-bold tracking-tight text-[#2f3547] sm:text-2xl">Manage bookings</h1>
+              <h1 className="min-w-0 text-xl font-bold tracking-tight text-ui-title sm:text-2xl">Manage bookings</h1>
               <button
-                className="hidden min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-[#232066] px-4 text-xs font-semibold text-white shadow-sm hover:bg-[#1c175f] sm:inline-flex"
+                className="hidden min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-brand-primary px-4 text-xs font-semibold text-white shadow-sm hover:bg-brand-primary-hover sm:inline-flex"
                 onClick={() => changeView("explore")}
                 type="button"
               >
@@ -658,7 +710,7 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="truncate text-[0.78em] font-semibold text-[#2f3547]">{row.tutor_name}</p>
+                      <p className="truncate text-[0.78em] font-semibold text-ui-title">{row.tutor_name}</p>
                       <p className="mt-0.5 truncate text-[0.64em] text-[#7a8299]">{row.subject} - {row.time}</p>
                     </div>
                     <div className="flex shrink-0 items-center gap-1.5">
@@ -719,7 +771,7 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
               <button className="h-11 flex-1 rounded-full bg-[#ececef] text-[0.82em] font-semibold text-[#4e576d]" onClick={() => setIsFilterOpen(false)} type="button">
                 Cancel
               </button>
-              <button className="h-11 flex-1 rounded-full bg-[#232066] text-[0.82em] font-semibold text-white" onClick={applyMobileFilters} type="button">
+              <button className="h-11 flex-1 rounded-full bg-brand-primary text-[0.82em] font-semibold text-white" onClick={applyMobileFilters} type="button">
                 Apply
               </button>
             </div>
@@ -757,7 +809,7 @@ function LocationRequiredModal({ onClose, onSaved }: { onClose: () => void; onSa
     return () => { document.body.style.overflow = previousOverflow; };
   }, []);
 
-  return <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#11152f]/50 px-3 py-4 backdrop-blur-[2px]" onClick={location.saving ? undefined : onClose}><section aria-labelledby="location-required-title" aria-modal="true" className="flex max-h-[calc(100dvh-2rem)] w-full max-w-[48rem] flex-col overflow-hidden rounded-2xl border border-[#e2e5f0] bg-white shadow-2xl" onClick={(event) => event.stopPropagation()} role="dialog"><header className="flex shrink-0 items-center justify-between border-b border-[#e7eaf1] px-4 py-3 sm:px-5"><div><h2 className="text-base font-bold text-[#282f42]" id="location-required-title">Set your location</h2><p className="mt-0.5 text-xs text-[#858da0]">Use your current location or search for an address.</p></div><button aria-label="Close location prompt" className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[#747d91] hover:bg-[#f3f4f8] disabled:opacity-50" disabled={location.saving} onClick={onClose} type="button"><X className="h-4 w-4" /></button></header><div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6">{location.view === "prompt" ? <StepTwoLocationPrompt locationError={location.error} onAllowLocation={location.requestCurrentLocation} onEnterAddress={() => location.openSearch()} requestingLocation={location.requestingLocation} /> : <StepTwoAddressConfirm addressForm={location.address} coordinates={location.coordinates} locationError={location.error} mode={location.view} placeId={location.placeId} onChangeLocation={location.goBack} onPlaceQueryChange={location.changeQuery} onSelectPlace={location.selectPlace} placePredictions={location.predictions} placeQuery={location.query} requestingPlaceSearch={location.requestingSearch} source={location.source} />}</div>{location.view !== "prompt" ? <footer className="flex shrink-0 justify-end gap-2 border-t border-[#e7eaf1] px-4 py-3 sm:px-5"><button className="min-h-10 rounded-full border border-[#d8dde8] px-4 text-sm font-semibold text-[#555e73]" disabled={location.saving} onClick={location.goBack} type="button">Back</button>{location.view !== "search" ? <button className="min-h-10 rounded-full bg-brand-primary px-5 text-sm font-semibold text-white disabled:bg-[#b8b6cf]" disabled={!location.ready || location.saving} onClick={() => void location.confirm()} type="button">{location.saving ? "Saving..." : "Confirm location"}</button> : null}</footer> : null}</section></div>;
+  return <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#11152f]/50 px-3 py-4 backdrop-blur-[2px]" onClick={location.saving ? undefined : onClose}><section aria-labelledby="location-required-title" aria-modal="true" className="flex max-h-[calc(100dvh-2rem)] w-full max-w-[48rem] flex-col overflow-hidden rounded-2xl border border-[#e2e5f0] bg-white shadow-2xl" onClick={(event) => event.stopPropagation()} role="dialog"><header className="flex shrink-0 items-center justify-between border-b border-[#e7eaf1] px-4 py-3 sm:px-5"><div><h2 className="text-base font-bold text-[#282f42]" id="location-required-title">Set your location</h2><p className="mt-0.5 text-xs text-[#858da0]">Use your current location or search for an address.</p></div><button aria-label="Close location prompt" className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[#747d91] hover:bg-[#f3f4f8] disabled:opacity-50" disabled={location.saving} onClick={onClose} type="button"><X className="h-4 w-4" /></button></header><div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6">{location.view === "prompt" ? <StepTwoLocationPrompt locationError={location.error} onAllowLocation={location.requestCurrentLocation} onEnterAddress={() => location.openSearch()} requestingLocation={location.requestingLocation} /> : <StepTwoAddressConfirm addressForm={location.address} coordinates={location.coordinates} locationError={location.error} mode={location.view} placeId={location.placeId} onChangeLocation={location.goBack} onPlaceQueryChange={location.changeQuery} onSelectPlace={location.selectPlace} placePredictions={location.predictions} placeQuery={location.query} requestingPlaceSearch={location.requestingSearch} source={location.source} />}</div>{location.view !== "prompt" ? <footer className="flex shrink-0 justify-end gap-2 border-t border-[#e7eaf1] px-4 py-3 sm:px-5"><button className="min-h-10 rounded-full border border-brand-line px-4 text-sm font-semibold text-[#555e73]" disabled={location.saving} onClick={location.goBack} type="button">Back</button>{location.view !== "search" ? <button className="min-h-10 rounded-full bg-brand-primary px-5 text-sm font-semibold text-white disabled:bg-[#b8b6cf]" disabled={!location.ready || location.saving} onClick={() => void location.confirm()} type="button">{location.saving ? "Saving..." : "Confirm location"}</button> : null}</footer> : null}</section></div>;
 }
 
 function TutorCardSkeleton() {
@@ -828,7 +880,7 @@ function DaysMultiSelect({ inlineMenu = false, onChange, value }: { inlineMenu?:
         <button
           aria-expanded={open}
           aria-haspopup="listbox"
-          className={`flex h-8 w-full items-center justify-between gap-2 rounded-lg border bg-white px-3 text-left text-xs font-medium shadow-[0_1px_2px_rgba(25,32,56,0.04)] ${open ? "border-[#6d63ee] ring-2 ring-[#6d63ee]/15" : "border-[#d8dde8] hover:border-[#bfc5d3]"}`}
+          className={`flex h-8 w-full items-center justify-between gap-2 rounded-lg border bg-white px-3 text-left text-xs font-medium shadow-[0_1px_2px_rgba(25,32,56,0.04)] ${open ? "border-brand-accent ring-2 ring-brand-accent/15" : "border-brand-line hover:border-[#bfc5d3]"}`}
           onClick={() => setOpen((current) => !current)}
           type="button"
         >

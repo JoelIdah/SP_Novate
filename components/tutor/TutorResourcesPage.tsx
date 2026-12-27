@@ -509,7 +509,7 @@ export default function TutorResourcesPage() {
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="truncate text-[0.78em] font-semibold text-[#2f3547]">
+                    <p className="truncate text-[0.78em] font-semibold text-ui-title">
                       {row.title}
                     </p>
                     <p className="mt-0.5 truncate text-[0.64em] text-[#7a8299]">
@@ -713,7 +713,7 @@ function ResourceActionsSheet({
           >
             Archive resource?
           </h2>
-          <p className="mt-2 text-center text-sm leading-relaxed text-[#6f7891]">
+          <p className="mt-2 text-center text-sm leading-relaxed text-ui-body">
             “{resource.title}” will move from Manage resources to the Archive
             tab.
           </p>
@@ -727,7 +727,7 @@ function ResourceActionsSheet({
           ) : null}
           <div className="mt-5 grid grid-cols-2 gap-2">
             <button
-              className="h-10 rounded-full bg-[#f0f1f4] text-sm font-semibold text-[#2f3547]"
+              className="h-10 rounded-full bg-[#f0f1f4] text-sm font-semibold text-ui-title"
               disabled={submitting}
               onClick={onClose}
               type="button"
@@ -759,7 +759,7 @@ function ResourceActionsSheet({
           <h2 className="text-lg font-semibold text-[#1f2537]">
             Edit resource
           </h2>
-          <p className="mt-1 text-xs text-[#6f7891]">
+          <p className="mt-1 text-xs text-ui-body">
             The file or link cannot be replaced when editing.
           </p>
         </div>
@@ -767,7 +767,7 @@ function ResourceActionsSheet({
           <div className="space-y-4">
             <Field label="Title">
               <input
-                className="h-10 w-full rounded-md border border-[#d7deeb] px-3 text-sm outline-none focus:border-[#6b68e8]"
+                className="h-10 w-full rounded-md border border-[#d7deeb] px-3 text-sm outline-none focus:border-brand-accent"
                 disabled={submitting}
                 onChange={(event) =>
                   setForm((current) => ({
@@ -849,7 +849,7 @@ function ResourceActionsSheet({
         </div>
         <div className="flex gap-2 border-t border-[#eceff5] px-4 py-3 xl:px-0">
           <button
-            className="h-10 flex-1 rounded-full bg-[#f0f1f4] text-sm font-semibold text-[#2f3547]"
+            className="h-10 flex-1 rounded-full bg-[#f0f1f4] text-sm font-semibold text-ui-title"
             disabled={submitting}
             onClick={onClose}
             type="button"
@@ -1080,7 +1080,7 @@ function CreateResourceSheet({
           <h2 className="text-[1.2rem] font-semibold text-[#1f2537]">
             Add Resources
           </h2>
-          <p className="mt-1 text-[0.82rem] text-[#6f7891]">
+          <p className="mt-1 text-[0.82rem] text-ui-body">
             Upload or link materials for your students
           </p>
         </div>
@@ -1090,7 +1090,7 @@ function CreateResourceSheet({
             <Field label="Title">
               <input
                 aria-invalid={touched.title && !titleValid}
-                className={`h-10 w-full rounded-md border px-3 text-[0.82rem] text-[#1f2537] outline-none focus:border-[#6b68e8] ${touched.title && !titleValid ? "border-brand-danger" : "border-[#d7deeb]"}`}
+                className={`h-10 w-full rounded-md border px-3 text-[0.82rem] text-[#1f2537] outline-none focus:border-brand-accent ${touched.title && !titleValid ? "border-brand-danger" : "border-[#d7deeb]"}`}
                 disabled={isSubmitting}
                 onBlur={() =>
                   setTouched((current) => ({ ...current, title: true }))
@@ -1169,7 +1169,7 @@ function CreateResourceSheet({
             ) : null}
             <Field label="Description">
               <textarea
-                className="h-28 w-full resize-none rounded-md border border-[#d7deeb] px-3 py-2 text-[0.82rem] outline-none placeholder:text-[#8f97aa] focus:border-[#6b68e8]"
+                className="h-28 w-full resize-none rounded-md border border-[#d7deeb] px-3 py-2 text-[0.82rem] outline-none placeholder:text-[#8f97aa] focus:border-brand-accent"
                 disabled={isSubmitting}
                 onChange={(event) =>
                   updateField("description", event.target.value)
@@ -1210,7 +1210,7 @@ function CreateResourceSheet({
               <Field label="Resource Link">
                 <input
                   aria-invalid={touched.linkUrl && !linkValid}
-                  className={`h-10 w-full rounded-md border px-3 text-[0.82rem] text-[#1f2537] outline-none focus:border-[#6b68e8] ${touched.linkUrl && !linkValid ? "border-brand-danger" : "border-[#d7deeb]"}`}
+                  className={`h-10 w-full rounded-md border px-3 text-[0.82rem] text-[#1f2537] outline-none focus:border-brand-accent ${touched.linkUrl && !linkValid ? "border-brand-danger" : "border-[#d7deeb]"}`}
                   disabled={isSubmitting}
                   onBlur={() =>
                     setTouched((current) => ({ ...current, linkUrl: true }))
@@ -1252,7 +1252,7 @@ function CreateResourceSheet({
                       : "Choose a video or document from your device"}
                   </span>
                 </span>
-                <p className="mt-1 text-[0.62rem] font-normal text-[#6f7891]">
+                <p className="mt-1 text-[0.62rem] font-normal text-ui-body">
                   MP4, MOV, WEBM, PDF, DOC, DOCX, PPT, or PPTX
                 </p>
                 {touched.file && !fileValid ? (
@@ -1280,7 +1280,7 @@ function CreateResourceSheet({
         <div className="border-t border-[#eceff5] px-4 py-3 xl:px-0">
           <div className="flex flex-col-reverse gap-2 md:flex-row md:items-center md:justify-end">
             <button
-              className="h-10 min-w-[10rem] rounded-full bg-[#f0f1f4] px-6 text-[0.78em] font-semibold text-[#2f3547] disabled:opacity-60"
+              className="h-10 min-w-[10rem] rounded-full bg-[#f0f1f4] px-6 text-[0.78em] font-semibold text-ui-title disabled:opacity-60"
               disabled={isSubmitting}
               onClick={handleClose}
               type="button"
@@ -1367,7 +1367,7 @@ function SuccessModal({
         >
           {isDraft ? "Draft saved" : "Resource published"}
         </h2>
-        <p className="mx-auto mt-2 max-w-[12rem] text-[0.74rem] leading-relaxed text-[#6f7891]">
+        <p className="mx-auto mt-2 max-w-[12rem] text-[0.74rem] leading-relaxed text-ui-body">
           {isDraft
             ? "You can return to finish and publish it later."
             : "Your resource is now available to students."}

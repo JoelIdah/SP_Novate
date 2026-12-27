@@ -138,6 +138,7 @@ export default function TutorOnboardingFlow() {
     useState("");
   const hasLoadedTutorPersonalDetails = useRef(false);
   const hasHandledStripeCallback = useRef(false);
+  const skipReviewFetchAfterStatusRedirect = useRef(false);
   const firstName = personalForm.firstName ?? sessionUser?.firstName ?? "";
   const lastName = personalForm.lastName ?? sessionUser?.lastName ?? "";
   const email = personalForm.email ?? sessionUser?.email ?? "";
@@ -243,9 +244,12 @@ export default function TutorOnboardingFlow() {
   });
   const displayName = firstName || "there";
   const hasSavedApplication = Boolean(
-    reviewData?.personal_details ||
-    reviewData?.identification ||
-    reviewData?.compensation,
+    reviewData &&
+    reviewData.tutor_status !== "not_started" &&
+    (reviewData.personal_details ||
+      reviewData.identification ||
+      reviewData.compensation ||
+      reviewData.location),
   );
 
   const markCompleted = (item: SetupStage) =>
@@ -504,6 +508,10 @@ export default function TutorOnboardingFlow() {
 
   useEffect(() => {
     if (stage !== "overview" && stage !== "review") return;
+    if (stage === "review" && skipReviewFetchAfterStatusRedirect.current) {
+      skipReviewFetchAfterStatusRedirect.current = false;
+      return;
+    }
     const controller = new AbortController();
     getTutorOnboardingReview(controller.signal)
       .then((data) => {
@@ -515,6 +523,7 @@ export default function TutorOnboardingFlow() {
           data.tutor_status === "approved" ||
           data.tutor_status === "rejected"
         ) {
+          skipReviewFetchAfterStatusRedirect.current = true;
           setStage("review");
         }
         const savedCountry = getOperatingCountry(data);
@@ -1069,9 +1078,22 @@ export default function TutorOnboardingFlow() {
       <section className="scrollbar-hover flex min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 lg:px-[var(--dashboard-gutter)] lg:py-3">
         {stage === "overview" ? (
           <div className="mx-auto flex w-full max-w-[34rem] flex-col items-center justify-center text-center">
-            {reviewLoading ? <p className="text-sm font-medium text-[#8a93a7]" role="status">Loading your saved application…</p> : null}
-            {!reviewLoading && reviewError ? <ErrorState message="We couldn’t load your saved tutor application. Try again to continue where you left off." onRetry={() => { setReviewLoading(true); setReviewError(""); setReviewRefreshKey((current) => current + 1); }} retrying={reviewLoading} title="Application couldn’t load" variant="page" /> : null}
-            {!reviewLoading && !reviewError ? <>
+            {reviewLoading ? (
+              <p className="text-sm font-medium text-[#8a93a7]" role="status">Loading your application…</p>
+            ) : reviewError ? (
+              <ErrorState
+                message="We couldn’t load your application. Please try again."
+                onRetry={() => {
+                  setReviewLoading(true);
+                  setReviewError("");
+                  setReviewRefreshKey((current) => current + 1);
+                }}
+                retrying={reviewLoading}
+                title="Application couldn’t load"
+                variant="page"
+              />
+            ) : (
+              <>
             <h1 className="text-2xl font-bold text-[#1d2331] sm:text-3xl">
               Welcome {displayName}!
             </h1>
@@ -1102,7 +1124,8 @@ export default function TutorOnboardingFlow() {
             >
               {hasSavedApplication ? "Resume application" : "Let's get started"}
             </button>
-            </> : null}
+              </>
+            )}
           </div>
         ) : stage === "review" ? (
           <div className="mx-auto w-full max-w-[75rem]">
@@ -1261,7 +1284,7 @@ export default function TutorOnboardingFlow() {
                     <label>
                       <FieldLabel>Phone number</FieldLabel>
                       <span
-                        className={`mt-1.5 flex h-11 rounded-lg border bg-white focus-within:border-[#6d63ee] ${validationVisible && !phoneValid ? "border-brand-danger" : "border-[#d8dde8]"}`}
+                        className={`mt-1.5 flex h-11 rounded-lg border bg-white focus-within:border-brand-accent ${validationVisible && !phoneValid ? "border-brand-danger" : "border-brand-line"}`}
                       >
                         <SelectMenu
                           ariaLabel="Phone country code"
@@ -1350,7 +1373,7 @@ export default function TutorOnboardingFlow() {
                           validationVisible &&
                           personalForm.experience.trim().length < 10
                         }
-                        className="mt-1.5 h-20 w-full resize-none rounded-lg border border-[#d8dde8] px-3.5 py-2.5 text-sm outline-none aria-[invalid=true]:border-brand-danger"
+                        className="mt-1.5 h-20 w-full resize-none rounded-lg border border-brand-line px-3.5 py-2.5 text-sm outline-none aria-[invalid=true]:border-brand-danger"
                         maxLength={500}
                         onChange={(e) =>
                           updatePersonal("experience", e.target.value)
@@ -1809,7 +1832,7 @@ export default function TutorOnboardingFlow() {
       {stage !== "overview" ? (
         <footer className="shrink-0 border-t border-[#e5e8f2] bg-white px-4 py-2 sm:px-[var(--dashboard-gutter)]">
           <div className="mx-auto flex w-full max-w-[var(--dashboard-max-width)] flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
-            <span className="w-fit shrink-0 rounded-full border border-[#6d63ee] px-2.5 py-1 text-xs font-semibold text-[#5b4ded]">
+            <span className="w-fit shrink-0 rounded-full border border-brand-accent px-2.5 py-1 text-xs font-semibold text-brand-primary">
               {showingStripeReturnStatus
                 ? "Stripe"
                 : applicationPending
@@ -1845,7 +1868,7 @@ export default function TutorOnboardingFlow() {
               {!showingStripeReturnStatus &&
               (stage !== "review" || (!applicationPending && !applicationApproved)) ? (
                 <button
-                  className="h-11 shrink-0 rounded-full border border-[#d8dde8] bg-white px-4 text-sm font-semibold sm:px-5"
+                  className="h-11 shrink-0 rounded-full border border-brand-line bg-white px-4 text-sm font-semibold sm:px-5"
                   onClick={() => {
                     if (returnToReview && stage !== "review") {
                       setReturnToReview(false);
@@ -1876,7 +1899,7 @@ export default function TutorOnboardingFlow() {
               ) : stripeStatusPending ? (
                 <>
                   <button
-                    className="h-11 rounded-full border border-[#d8dde8] bg-white px-4 text-sm font-semibold text-[#46506a] sm:px-5"
+                    className="h-11 rounded-full border border-brand-line bg-white px-4 text-sm font-semibold text-[#46506a] sm:px-5"
                     onClick={() => {
                       clearStripeCallbackParameter();
                       setStripeStatusPending(false);

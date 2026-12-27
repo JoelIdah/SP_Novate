@@ -538,7 +538,7 @@ export function ProfileSetupStep({
         <footer className="shrink-0 border-t border-[#e5e8f2] bg-white px-4 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:px-[var(--dashboard-gutter)]">
           <div className="mx-auto flex w-full max-w-[var(--dashboard-max-width)] flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-center gap-2 text-xs text-[#30384f]">
-              <span className="shrink-0 rounded-full border border-[#6d63ee] bg-white px-2 py-1 font-semibold text-[#5b4ded]">
+              <span className="shrink-0 rounded-full border border-brand-accent bg-white px-2 py-1 font-semibold text-brand-primary">
                 Step {activeStepIndex + 1}/2
               </span>
               <span aria-hidden className="text-[#7c8498]">

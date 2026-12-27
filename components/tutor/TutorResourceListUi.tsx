@@ -49,7 +49,7 @@ export function ResourceFeatureCard({
           {icon}
         </span>
         <div>
-          <h3 className="text-[0.86em] font-semibold text-[#2f3547]">{title}</h3>
+          <h3 className="text-[0.86em] font-semibold text-ui-title">{title}</h3>
           <p className="mt-1 text-[0.66em] leading-relaxed text-[#7a8299]">{text}</p>
         </div>
       </div>

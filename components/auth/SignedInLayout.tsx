@@ -31,6 +31,7 @@ export function SignedInLayout({
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [attempt, setAttempt] = useState(0);
   const [profile, setProfile] = useState<AuthenticatedProfile | null>(null);
+  const [checkedPath, setCheckedPath] = useState("");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -58,21 +59,14 @@ export function SignedInLayout({
         }
 
         let resolvedProfile = payload.data;
-        if (protectTutorArea) {
+        if (protectTutorArea && !pathname.startsWith("/tutor/onboarding")) {
           const reviewResponse = await fetch("/api/tutor/set-up/review", {
             headers: { Accept: "application/json" },
             cache: "no-store",
             signal: controller.signal,
-          }).catch((error: unknown) => {
-            if (controller.signal.aborted) throw error;
-            return null;
           });
-          if (reviewResponse?.status === 401) {
-            redirectToLoginForAuthentication();
-            return;
-          }
           let reviewStatus: TutorStatus | "" = "";
-          if (reviewResponse?.ok) {
+          if (reviewResponse.ok) {
             const reviewPayload = await reviewResponse.json().catch(() => null) as {
               status?: unknown;
               data?: { tutor_status?: unknown };
@@ -90,12 +84,8 @@ export function SignedInLayout({
           if (reviewStatus) {
             resolvedProfile = { ...resolvedProfile, tutor_status: reviewStatus };
           } else if (
-            !pathname.startsWith("/tutor/onboarding") &&
             resolvedProfile.tutor_status !== "pending" &&
-            resolvedProfile.tutor_status !== "approved" &&
-            resolvedProfile.tutor_status !== "in_progress" &&
-            resolvedProfile.tutor_status !== "rejected" &&
-            resolvedProfile.tutor_status !== "not_started"
+            resolvedProfile.tutor_status !== "approved"
           ) {
             setStatus("error");
             return;
@@ -104,6 +94,7 @@ export function SignedInLayout({
 
         setAuthSession(resolvedProfile);
         setProfile(resolvedProfile);
+        setCheckedPath(pathname);
         setStatus("ready");
       } catch (error: unknown) {
         if (error instanceof DOMException && error.name === "AbortError") return;
@@ -115,7 +106,7 @@ export function SignedInLayout({
     return () => controller.abort();
   }, [attempt, pathname, protectTutorArea]);
 
-  const redirectPath = profile && protectTutorArea
+  const redirectPath = profile && checkedPath === pathname && protectTutorArea
     ? pathname.startsWith("/tutor/onboarding") || profile.tutor_status === "approved"
       ? null
       : profile.tutor_status === "pending"
@@ -129,8 +120,8 @@ export function SignedInLayout({
     if (redirectPath) router.replace(redirectPath);
   }, [redirectPath, router]);
 
-  if (status === "ready" && !redirectPath) return <ChatConnection>{children}</ChatConnection>;
-  if (status === "loading") return null;
+  if (status === "ready" && checkedPath === pathname && !redirectPath) return <ChatConnection>{children}</ChatConnection>;
+  if (status !== "error") return null;
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-brand-surface px-6">

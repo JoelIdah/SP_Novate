@@ -38,7 +38,7 @@ export const stages = [
 ] as const;
 
 export const fieldClassName =
-  "mt-1.5 h-11 w-full rounded-lg border border-[#d8dde8] bg-white px-3.5 text-sm font-medium text-[#46506a] outline-none focus:border-[#6d63ee] focus:ring-2 focus:ring-[#6d63ee]/15 aria-[invalid=true]:border-brand-danger";
+  "mt-1.5 h-11 w-full rounded-lg border border-brand-line bg-white px-3.5 text-sm font-medium text-[#46506a] outline-none focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/15 aria-[invalid=true]:border-brand-danger";
 
 const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
 export const phoneCountries = getCountries()

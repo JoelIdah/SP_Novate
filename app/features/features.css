@@ -1,6 +1,6 @@
 .features-page {
-  --features-indigo: #403bb7;
-  --features-ink: #19174f;
+  --features-indigo: var(--brand-primary);
+  --features-ink: var(--brand-ink);
   background: #fff;
 }
 
@@ -10,7 +10,7 @@
   margin: 12px 12px 0;
   overflow: hidden;
   border-radius: 24px;
-  background: linear-gradient(135deg, #4440be 0%, #2c297f 52%, #17163f 100%);
+  background: linear-gradient(135deg, var(--brand-primary) 0%, #25227a 52%, #181745 100%);
   color: #fff;
 }
 

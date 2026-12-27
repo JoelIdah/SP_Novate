@@ -346,7 +346,7 @@ export function DashboardNavbar({ role, active = "Home" }: { role: DashboardRole
           </button>
 
           <button
-            className={`hidden min-h-10 items-center gap-2 rounded-lg border px-4 text-sm font-semibold shadow-sm transition-colors xl:inline-flex ${studentView ? "border-brand-primary bg-brand-primary text-white hover:border-[#1c175f] hover:bg-[#1c175f]" : "border-[#dde2ec] bg-white text-[#454d60] hover:border-[#cfd5e1] hover:bg-[#f8f9fb]"}`}
+            className={`hidden min-h-10 items-center gap-2 rounded-lg border px-4 text-sm font-semibold shadow-sm transition-colors xl:inline-flex ${studentView ? "border-brand-primary bg-brand-primary text-white hover:border-brand-primary-hover hover:bg-brand-primary-hover" : "border-[#dde2ec] bg-white text-[#454d60] hover:border-[#cfd5e1] hover:bg-[#f8f9fb]"}`}
             onClick={() => setIsSwitchModalOpen(true)}
             type="button"
           >
@@ -421,7 +421,7 @@ export function DashboardNavbar({ role, active = "Home" }: { role: DashboardRole
 
             <div className="shrink-0 border-t border-[#e8ebf2] px-4 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
               <button
-                className={`flex min-h-12 w-full items-center gap-3 rounded-xl border px-3.5 text-left text-sm font-semibold shadow-sm ${studentView ? "border-brand-primary bg-brand-primary text-white hover:bg-[#1c175f]" : "border-[#d8daf8] bg-brand-primary-soft text-brand-accent hover:bg-[#e7e9ff]"}`}
+                className={`flex min-h-12 w-full items-center gap-3 rounded-xl border px-3.5 text-left text-sm font-semibold shadow-sm ${studentView ? "border-brand-primary bg-brand-primary text-white hover:bg-brand-primary-hover" : "border-[#d8daf8] bg-brand-primary-soft text-brand-accent hover:bg-[#e7e9ff]"}`}
                 onClick={() => {
                   closeMenu();
                   setIsSwitchModalOpen(true);

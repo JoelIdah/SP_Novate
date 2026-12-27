@@ -1,9 +1,5 @@
 import type { Metadata } from "next";
-import { LandingPage } from "@/components/landing/LandingPage";
-import "./landing.css";
-import "./landing-sections.css";
-import "./landing-assets.css";
-import "./landing-motion.css";
+import { MarketingLandingPage } from "@/components/landing/MarketingLandingPage";
 
 export const metadata: Metadata = {
   title: "Find the right tutor | SPnovate",
@@ -11,6 +7,6 @@ export const metadata: Metadata = {
 };
 
 export default function Home() {
-  return <LandingPage />;
+  return <MarketingLandingPage />;
 }
 

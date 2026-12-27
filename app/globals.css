@@ -216,6 +216,96 @@ textarea:focus-visible {
   min-width: 0;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes dashboard-section-enter {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes dashboard-metric-enter {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes booking-explore-enter {
+    from { opacity: 0.75; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes booking-manage-enter {
+    from { opacity: 0.75; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes resource-manage-enter {
+    from { opacity: 0.75; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes resource-archive-enter {
+    from { opacity: 0.75; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes chat-message-enter {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes tutor-result-enter {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .dashboard-motion > section {
+    animation: dashboard-section-enter 420ms cubic-bezier(0.2, 0.75, 0.2, 1) both;
+  }
+
+  .dashboard-motion > section:nth-child(2) { animation-delay: 55ms; }
+  .dashboard-motion > section:nth-child(3) { animation-delay: 110ms; }
+  .dashboard-motion > section:nth-child(4) { animation-delay: 165ms; }
+
+  .dashboard-metric-value {
+    animation: dashboard-metric-enter 300ms ease-out both;
+  }
+
+  .booking-view-motion[data-booking-view="explore"] {
+    animation: booking-explore-enter 260ms ease-out both;
+  }
+
+  .booking-view-motion[data-booking-view="manage"] {
+    animation: booking-manage-enter 260ms ease-out both;
+  }
+
+  .resource-view-motion[data-resource-view="manage"] {
+    animation: resource-manage-enter 260ms ease-out both;
+  }
+
+  .resource-view-motion[data-resource-view="archive"] {
+    animation: resource-archive-enter 260ms ease-out both;
+  }
+
+  .chat-message-enter {
+    animation: chat-message-enter 220ms ease-out both;
+  }
+
+  .tutor-result-enter {
+    animation: tutor-result-enter 280ms ease-out both;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .dashboard-motion > section:nth-child(2) article {
+    transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+  }
+
+  .dashboard-motion > section:nth-child(2) article:hover {
+    transform: translateY(-2px);
+    border-color: #cacdf0;
+    box-shadow: 0 10px 24px rgb(45 39 127 / 10%);
+  }
+}
+
 .dashboard-home-fit .dashboard-main {
   overflow-y: auto;
   overflow-x: hidden;

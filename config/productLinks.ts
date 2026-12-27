@@ -1,3 +1,5 @@
+import { resolveAppEnvironment } from "./appEnvironment";
+
 const PRODUCT_LINKS_BY_ENVIRONMENT = {
   local: {
     novate: "http://localhost:3001",
@@ -15,17 +17,6 @@ const PRODUCT_LINKS_BY_ENVIRONMENT = {
     event: "https://event.spnovate.com",
   },
 } as const;
-
-type AppEnvironment = keyof typeof PRODUCT_LINKS_BY_ENVIRONMENT;
-
-const resolveAppEnvironment = (): AppEnvironment => {
-  const value = process.env.NEXT_PUBLIC_APP_ENV?.trim();
-  if (value === "local" || value === "staging" || value === "production") {
-    return value;
-  }
-
-  throw new Error("NEXT_PUBLIC_APP_ENV must be local, staging, or production.");
-};
 
 export const APP_ENV = resolveAppEnvironment();
 export const PRODUCT_LINKS = PRODUCT_LINKS_BY_ENVIRONMENT[APP_ENV];

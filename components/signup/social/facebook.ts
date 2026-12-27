@@ -1,3 +1,5 @@
+import { SOCIAL_AUTH_CONFIG } from "@/config/socialAuth";
+
 type FacebookAuthResponse = {
   status?: string;
   authResponse?: {
@@ -25,7 +27,7 @@ export function isFacebookSdkReady() {
 export function initializeFacebookSdk() {
   if (facebookInitialized) return;
 
-  const appId = process.env.NEXT_PUBLIC_FACEBOOK_APP_ID;
+  const appId = SOCIAL_AUTH_CONFIG.facebookAppId;
   if (!appId) return;
 
   const fb = (window as FacebookWindow).FB;
@@ -42,7 +44,7 @@ export function initializeFacebookSdk() {
 }
 
 export function startFacebookAuth(options: { onToken: (token: string) => void; onError: (message: string) => void }) {
-  const appId = process.env.NEXT_PUBLIC_FACEBOOK_APP_ID;
+  const appId = SOCIAL_AUTH_CONFIG.facebookAppId;
   if (!appId) {
     options.onError("Facebook sign-in is temporarily unavailable.");
     return;

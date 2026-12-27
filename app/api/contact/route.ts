@@ -1,4 +1,5 @@
 import { isContactTopic } from "@/config/contactTopics";
+import { RESEND_CONFIG } from "@/config/resend";
 import { callResend, escapeHtml, isEmail } from "@/lib/resend";
 
 export async function POST(request: Request) {
@@ -23,8 +24,8 @@ export async function POST(request: Request) {
     return Response.json({ message: "Please complete every field with valid information." }, { status: 400 });
   }
 
-  const from = process.env.RESEND_FROM_EMAIL?.trim();
-  const to = process.env.RESEND_CONTACT_TO_EMAIL?.trim();
+  const from = RESEND_CONFIG.fromEmail;
+  const to = RESEND_CONFIG.contactToEmail;
 
   if (!from || !to) {
     return Response.json({ message: "Messaging is being configured. Please try again shortly." }, { status: 503 });

@@ -1,5 +1,7 @@
 "use client";
 
+import { SOCIAL_AUTH_CONFIG } from "@/config/socialAuth";
+
 type GoogleCredentialResponse = {
   credential?: string;
 };
@@ -52,7 +54,7 @@ function getOrCreateGoogleButtonHost() {
 
 export function startGoogleAuth(options: { onToken: (token: string) => void; onError: (message: string) => void }) {
   latestHandlers = options;
-  const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+  const googleClientId = SOCIAL_AUTH_CONFIG.googleClientId;
 
   if (!googleClientId) {
     options.onError("Google sign-in is temporarily unavailable.");

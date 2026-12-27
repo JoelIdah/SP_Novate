@@ -3,6 +3,8 @@
 import Script from "next/script";
 import { useState } from "react";
 
+import { SOCIAL_AUTH_CONFIG } from "@/config/socialAuth";
+
 import { FacebookIcon, GoogleIcon } from "../icons";
 import { initializeFacebookSdk, isFacebookSdkReady } from "./facebook";
 import { isGoogleSdkReady } from "./google";
@@ -20,10 +22,10 @@ export function SocialAuthButtons({
   onFacebookClick: () => void;
 }) {
   const [googleReadiness, setGoogleReadiness] = useState<ProviderReadiness>(
-    process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ? "loading" : "unavailable",
+    SOCIAL_AUTH_CONFIG.googleClientId ? "loading" : "unavailable",
   );
   const [facebookReadiness, setFacebookReadiness] = useState<ProviderReadiness>(
-    process.env.NEXT_PUBLIC_FACEBOOK_APP_ID ? "loading" : "unavailable",
+    SOCIAL_AUTH_CONFIG.facebookAppId ? "loading" : "unavailable",
   );
 
   const googleDisabled =
@@ -42,7 +44,7 @@ export function SocialAuthButtons({
         strategy="afterInteractive"
         onReady={() => {
           setGoogleReadiness(
-            process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID && isGoogleSdkReady()
+            SOCIAL_AUTH_CONFIG.googleClientId && isGoogleSdkReady()
               ? "ready"
               : "unavailable",
           );
@@ -55,7 +57,7 @@ export function SocialAuthButtons({
         onReady={() => {
           initializeFacebookSdk();
           setFacebookReadiness(
-            process.env.NEXT_PUBLIC_FACEBOOK_APP_ID && isFacebookSdkReady()
+            SOCIAL_AUTH_CONFIG.facebookAppId && isFacebookSdkReady()
               ? "ready"
               : "unavailable",
           );

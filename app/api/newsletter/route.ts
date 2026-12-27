@@ -1,3 +1,4 @@
+import { RESEND_CONFIG } from "@/config/resend";
 import { callResend, isEmail } from "@/lib/resend";
 
 export async function POST(request: Request) {
@@ -18,7 +19,7 @@ export async function POST(request: Request) {
     return Response.json({ message: "Enter a valid email address." }, { status: 400 });
   }
 
-  const segmentId = process.env.RESEND_NEWSLETTER_SEGMENT_ID?.trim();
+  const segmentId = RESEND_CONFIG.newsletterSegmentId;
   if (!segmentId) {
     return Response.json({ message: "Newsletter signup is being configured." }, { status: 503 });
   }

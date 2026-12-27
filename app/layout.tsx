@@ -43,8 +43,8 @@ const openSauce = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "SP Novate",
-  description: "SP Novate sign-up experience",
+  title: "SPnovate",
+  description: "SPnovate sign-up experience",
 };
 
 export default function RootLayout({

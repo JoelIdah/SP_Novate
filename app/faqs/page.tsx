@@ -7,8 +7,8 @@ import "../landing-motion.css";
 import "../public-pages.css";
 
 export const metadata: Metadata = {
-  title: "Frequently asked questions | SP Novate",
-  description: "Answers about finding tutors, booking lessons, payments, cancellations and becoming an SP Novate tutor.",
+  title: "Frequently asked questions | SPnovate",
+  description: "Answers about finding tutors, booking lessons, payments, cancellations and becoming an SPnovate tutor.",
 };
 
 export default function Page() {

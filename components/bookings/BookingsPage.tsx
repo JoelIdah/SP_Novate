@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { CalendarPlus, Check, ChevronDown, ChevronRight, ClipboardList, Compass, LoaderCircle, LocateFixed, MapPin, Search, Star, X } from "lucide-react";
 
 import { StudentDashboardNavbar } from "../dashboard/StudentDashboardNavbar";
+import { useRealtimeConnection } from "../chat/ChatConnection";
 import { DashboardShell } from "../layout/DashboardShell";
 import { Avatar } from "../ui/Avatar";
 import ResponsiveSheet from "../ui/ResponsiveSheet";
@@ -19,8 +20,8 @@ import { InfiniteScrollTrigger } from "../ui/InfiniteScrollTrigger";
 import { StepTwoAddressConfirm } from "../signup/profile-setup/StepTwoAddressConfirm";
 import { StepTwoLocationPrompt } from "../signup/profile-setup/StepTwoLocationPrompt";
 import { useTutorLocationSetup } from "../tutor/onboarding/useTutorLocationSetup";
-import { getBookings, type BookingListItem, type BookingStatus } from "./bookings";
-import { bookingStatusLabel, shortLocation } from "./bookingPresentation";
+import { getBookings, resolveBookingListStatuses, type BookingListItem, type BookingStatus } from "./bookings";
+import { bookingListApiStatus, bookingListStatusMatches, bookingStatusLabel, shortLocation } from "./bookingPresentation";
 import { getPaymentStatus, type PaymentStatus } from "./bookingScheduler";
 import {
   getCategories,
@@ -48,9 +49,10 @@ type BookingView = "explore" | "manage";
 type PaymentConfirmation = { reference: string; status: PaymentStatus | "checking" | "missing" | "error" };
 
 function bookingStatusColor(status: BookingStatus) {
-  if (status === "completed" || status === "awaiting_approval" || status === "accepted") return "bg-[#36a269]";
+  if (status === "completed" || status === "accepted") return "bg-[#36a269]";
   if (status === "ongoing") return "bg-[#9a5cff]";
-  if (status === "cancelled" || status === "rejected") return "bg-[#d35b5b]";
+  if (status === "cancelled" || status === "rejected" || status === "declined" || status === "closed_with_missed_sessions") return "bg-[#d35b5b]";
+  if (status === "makeup_proposed" || status === "makeup_pending") return "bg-[#d6a91f]";
   return "bg-[#e7c754]";
 }
 
@@ -74,6 +76,7 @@ function mapTutor(item: TutorSearchResult): TutorCard {
 
 export default function BookingsPage({ initialView = "explore", notice }: { initialView?: BookingView; notice?: string }) {
   const router = useRouter();
+  const { lastRealtimeEvent } = useRealtimeConnection();
   const { notify } = useNotifications();
   const [view, setView] = useState<BookingView>(initialView);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -262,8 +265,10 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
       setBookingsLoading(true);
       setBookingsError("");
       try {
-        const result = await getBookings({ date: bookingDate || undefined, page: bookingsPage, pageSize: 20, status: selectedStatus || undefined }, controller.signal);
-        setBookings((current) => bookingsPage === 1 ? result.data : [...current, ...result.data]);
+        const result = await getBookings({ date: bookingDate || undefined, page: bookingsPage, pageSize: 20, status: bookingListApiStatus(selectedStatus) }, controller.signal);
+        const resolvedRows = await resolveBookingListStatuses(result.data, controller.signal);
+        if (controller.signal.aborted) return;
+        setBookings((current) => bookingsPage === 1 ? resolvedRows : [...current, ...resolvedRows]);
         setBookingsTotalPages(result.total_pages);
       } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError") return;
@@ -279,6 +284,7 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
 
   useEffect(() => {
     if (view !== "manage" || bookingsPage !== 1) return;
+    const controller = new AbortController();
     let disposed = false;
     let refreshing = false;
 
@@ -286,9 +292,10 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
       if (refreshing || document.visibilityState !== "visible") return;
       refreshing = true;
       try {
-        const result = await getBookings({ date: bookingDate || undefined, page: 1, pageSize: 20, status: selectedStatus || undefined });
+        const result = await getBookings({ date: bookingDate || undefined, page: 1, pageSize: 20, status: bookingListApiStatus(selectedStatus) }, controller.signal);
+        const resolvedRows = await resolveBookingListStatuses(result.data, controller.signal);
         if (disposed) return;
-        setBookings(result.data);
+        setBookings(resolvedRows);
         setBookingsTotalPages(result.total_pages);
       } catch {
       } finally {
@@ -300,9 +307,16 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
     window.addEventListener("focus", refreshOnFocus);
     return () => {
       disposed = true;
+      controller.abort();
       window.removeEventListener("focus", refreshOnFocus);
     };
   }, [bookingDate, bookingsPage, selectedStatus, view]);
+
+  useEffect(() => {
+    if (view !== "manage" || !lastRealtimeEvent || !["session.cover.proposed", "session.cover.responded"].includes(lastRealtimeEvent.event)) return;
+    const timer = window.setTimeout(() => { setBookingsPage(1); setBookingsRefreshKey((current) => current + 1); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [lastRealtimeEvent, view]);
 
   const categoryOptions = useMemo(() => categories.map((item) => item.department).filter(Boolean), [categories]);
   const serviceUnavailable = categoriesUnavailable || tutorsUnavailable;
@@ -326,12 +340,16 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
     [subject, category, days, rating, tutorQuery, locationQuery]
   );
   const hasBookingFilters = Boolean(bookingDate || selectedStatus);
+  const visibleBookings = bookings.filter((booking) => bookingListStatusMatches(booking.status, selectedStatus));
   const bookingStatusOptions = [
     { label: "All bookings", value: "All" },
     { label: "Pending", value: "pending" },
-    { label: "Accepted", value: "awaiting_approval" },
+    { label: "Accepted", value: "accepted" },
     { label: "In progress", value: "ongoing" },
     { label: "Completed", value: "completed" },
+    { label: "Make-up available", value: "makeup_pending" },
+    { label: "Make-up proposed", value: "makeup_proposed" },
+    { label: "Closed after missed session", value: "closed_with_missed_sessions" },
     { label: "Declined", value: "rejected" },
     { label: "Cancelled", value: "cancelled" },
   ];
@@ -590,12 +608,12 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
               </button>
             </div>
 
-            <TableFilters className="[&>div]:flex-1 [&>div>button]:w-full sm:[&>div]:flex-none sm:[&>div>button]:w-auto" date={bookingDate} filters={[{ label: "Status", value: selectedStatus || "All", options: bookingStatusOptions, onChange: (value) => { setSelectedStatus(value === "All" ? "" : value); setBookingsPage(1); } }]} onDateChange={(value) => { setBookingDate(value); setBookingsPage(1); }} />
+            <TableFilters className="[&>div]:flex-1 [&>div>button]:w-full sm:[&>div]:flex-none sm:[&>div>button]:w-auto" date={bookingDate} filters={[{ label: "Status", value: selectedStatus || "All", options: bookingStatusOptions, onChange: (value) => { setBookingsLoading(true); setSelectedStatus(value === "All" ? "" : value); setBookingsPage(1); } }]} onDateChange={(value) => { setBookingsLoading(true); setBookingDate(value); setBookingsPage(1); }} />
 
             {bookingsError ? <ErrorState message="We couldn’t show your bookings right now." onRetry={() => setBookingsRefreshKey((current) => current + 1)} retrying={bookingsLoading} title="Bookings couldn’t load" /> : null}
             {bookingsLoading && bookingsPage === 1 ? <p className="py-4 text-center text-sm text-[#7a8299]" role="status">Loading bookings...</p> : null}
 
-            {!bookingsLoading && bookings.length ? <DataTableShell>
+            {!bookingsLoading && visibleBookings.length ? <DataTableShell>
                 <table className="w-full min-w-[920px] border-collapse text-left text-[0.74em] text-[#5f667b]">
                   <thead className="bg-[#f2f5fa] text-[#676f85]">
                     <tr>
@@ -605,7 +623,7 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
                     </tr>
                   </thead>
                   <tbody>
-                    {bookings.map((row) => (
+                    {visibleBookings.map((row) => (
                       <tr
                         key={row.public_id}
                         className="cursor-pointer border-t border-[#edf0f6] hover:bg-[#fafbff]"
@@ -629,8 +647,8 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
                 </table>
             </DataTableShell> : null}
 
-            {!bookingsLoading && bookings.length ? <div className="space-y-1.5 pb-6 md:hidden">
-              {bookings.map((row) => (
+            {!bookingsLoading && visibleBookings.length ? <div className="space-y-1.5 pb-6 md:hidden">
+              {visibleBookings.map((row) => (
                 <Link
                   key={row.public_id}
                   className="block rounded-lg border border-[#e6eaf3] bg-white px-2.5 py-2"
@@ -655,7 +673,7 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
                 </Link>
               ))}
             </div> : null}
-            {!bookingsLoading && !bookingsError && bookings.length === 0 ? (
+            {!bookingsLoading && !bookingsError && visibleBookings.length === 0 && bookingsPage >= bookingsTotalPages ? (
               <div className="flex min-h-40 flex-col items-center justify-center rounded-2xl border border-dashed border-[#d9deea] bg-[#fafbfe] px-5 py-7 text-center">
                 <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#eeefff] text-[#5b56cf]"><CalendarPlus className="h-5 w-5" /></span>
                 <h2 className="mt-3 text-sm font-semibold text-[#3d4660]">{hasBookingFilters ? "No matching bookings" : "No bookings yet"}</h2>

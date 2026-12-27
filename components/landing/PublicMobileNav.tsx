@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 const mobileLinks = [
   { href: "/features", label: "Features" },
   { href: "/pricing", label: "Pricing" },
-  { href: "/about", label: "About SP Novate" },
+  { href: "/about", label: "About SPnovate" },
   { href: "/faqs", label: "FAQs" },
   { href: "/contact", label: "Contact" },
   { href: "/login", label: "Sign in" },

@@ -1,7 +1,7 @@
 "use client";
 
 import { isRecord, RequestError, requestJson } from "../auth/request";
-import type { BookingNextSession, BookingSessionAction } from "./sessions";
+import { bookingListOutcomeFromSessions, getBookingSessions, type BookingNextSession, type BookingSessionAction } from "./sessions";
 
 export type PaymentOption = "full" | "per_session";
 export type BookingStatus = string;
@@ -58,6 +58,9 @@ export type BookingPage = {
 };
 
 export type BookingDetails = {
+  accept_deadline?: {
+    state: "waiting" | "accepted" | "expired" | "closed";
+  } | null;
   can_rate?: boolean;
   has_rated?: boolean;
   rating_submitted?: boolean;
@@ -99,6 +102,27 @@ export type BookingDetails = {
     rating: number;
   };
 };
+
+function timelineReached(details: BookingDetails, label: string) {
+  const expected = label.toLowerCase();
+  return details.timeline.some((step) => step.reached && step.label.toLowerCase() === expected);
+}
+
+export function bookingStatusFromDetails(details: BookingDetails, fallbackStatus = ""): BookingStatus {
+  const backendStatus = details.status?.trim().toLowerCase() ?? "";
+
+  if (timelineReached(details, "Declined") || timelineReached(details, "Rejected")) return "rejected";
+  if (timelineReached(details, "Cancelled")) return "cancelled";
+  if (["cancelled", "rejected", "declined", "expired"].includes(backendStatus)) return backendStatus === "declined" ? "rejected" : backendStatus;
+  if (timelineReached(details, "Completed") && timelineReached(details, "Session Started")) return "completed";
+  if (timelineReached(details, "Session Started")) return "ongoing";
+  if (timelineReached(details, "Accepted") || details.accept_deadline?.state === "accepted") return "accepted";
+  if (details.accept_deadline?.state === "waiting") return "pending";
+  if (details.accept_deadline?.state === "expired") return "expired";
+  if (backendStatus) return backendStatus;
+  if (details.estimate.payment_status === "paid") return "pending";
+  return fallbackStatus;
+}
 
 export type RatingInput = {
   achieved_goal: "yes" | "partially" | "no";
@@ -158,6 +182,31 @@ export async function getBookings(query: { date?: string; page: number; pageSize
 
 export async function getBookingDetails(bookingId: string, signal?: AbortSignal) {
   return dataFrom(await requestJson(`/api/student/bookings/${encodeURIComponent(bookingId)}`, { signal }), 200, "We couldn’t load this booking. Please try again.") as BookingDetails;
+}
+
+export async function resolveBookingListStatuses(rows: BookingListItem[], signal?: AbortSignal) {
+  const resolved = rows.map((row) => ({ ...row }));
+  const ambiguousIndices = resolved.flatMap((row, index) => ["awaiting_approval", "completed", "makeup_pending", "makeup_proposed"].includes(row.status) ? [index] : []);
+  let nextIndex = 0;
+
+  const worker = async () => {
+    while (!signal?.aborted && nextIndex < ambiguousIndices.length) {
+      const rowIndex = ambiguousIndices[nextIndex++];
+      try {
+        const row = resolved[rowIndex];
+        const status = ["completed", "makeup_pending", "makeup_proposed"].includes(row.status)
+          ? bookingListOutcomeFromSessions(await getBookingSessions("student", row.public_id, signal)) ?? row.status
+          : bookingStatusFromDetails(await getBookingDetails(row.public_id, signal), row.status);
+        if (signal?.aborted) return;
+        row.status = status;
+      } catch {
+        // Keep the list status when details cannot be loaded.
+      }
+    }
+  };
+
+  await Promise.all(Array.from({ length: Math.min(4, ambiguousIndices.length) }, () => worker()));
+  return resolved;
 }
 
 export async function cancelBooking(bookingId: string, reason?: string) {

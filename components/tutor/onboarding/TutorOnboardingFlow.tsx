@@ -1069,6 +1069,9 @@ export default function TutorOnboardingFlow() {
       <section className="scrollbar-hover flex min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 lg:px-[var(--dashboard-gutter)] lg:py-3">
         {stage === "overview" ? (
           <div className="mx-auto flex w-full max-w-[34rem] flex-col items-center justify-center text-center">
+            {reviewLoading ? <p className="text-sm font-medium text-[#8a93a7]" role="status">Loading your saved application…</p> : null}
+            {!reviewLoading && reviewError ? <ErrorState message="We couldn’t load your saved tutor application. Try again to continue where you left off." onRetry={() => { setReviewLoading(true); setReviewError(""); setReviewRefreshKey((current) => current + 1); }} retrying={reviewLoading} title="Application couldn’t load" variant="page" /> : null}
+            {!reviewLoading && !reviewError ? <>
             <h1 className="text-2xl font-bold text-[#1d2331] sm:text-3xl">
               Welcome {displayName}!
             </h1>
@@ -1099,6 +1102,7 @@ export default function TutorOnboardingFlow() {
             >
               {hasSavedApplication ? "Resume application" : "Let's get started"}
             </button>
+            </> : null}
           </div>
         ) : stage === "review" ? (
           <div className="mx-auto w-full max-w-[75rem]">
@@ -1119,7 +1123,7 @@ export default function TutorOnboardingFlow() {
                 <div className="mt-6 w-full rounded-xl border border-[#dfe3ec] bg-[#f8f9fc] px-4 py-3.5 text-left">
                   <p className="text-sm font-semibold text-[#35405a]">What happens next?</p>
                   <p className="mt-1 text-xs leading-5 text-[#737d94]">
-                    Your application is awaiting admin review. You can continue using SP Novate as a student while you wait. We will update your tutor application status when a decision has been made.
+                    Your application is awaiting admin review. You can continue using SPnovate as a student while you wait. We will update your tutor application status when a decision has been made.
                   </p>
                 </div>
               </div>

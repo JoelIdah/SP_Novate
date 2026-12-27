@@ -8,8 +8,8 @@ import "../landing-motion.css";
 import "../public-pages.css";
 
 export const metadata: Metadata = {
-  title: "Contact SP Novate",
-  description: "Contact SP Novate for booking, payment, tutor, school partnership and press enquiries.",
+  title: "Contact SPnovate",
+  description: "Contact SPnovate for booking, payment, tutor, school partnership and press enquiries.",
 };
 
 export default async function Page({ searchParams }: PageProps<"/contact">) {

@@ -25,16 +25,19 @@ export function bookingStatusLabel(status: string, accepted = false) {
     case "pending_payment":
       return "Payment pending";
     case "awaiting_approval":
-      return "Accepted · waiting to start";
+      return "Awaiting tutor response";
     case "ongoing":
       return "In progress";
     case "completed":
       return "Completed";
     case "makeup_pending":
       return "Make-up available";
+    case "makeup_proposed":
+      return "Make-up proposed · awaiting response";
     case "closed_with_missed_sessions":
       return "Closed · session missed";
     case "rejected":
+    case "declined":
       return "Declined";
     case "cancelled":
       return "Cancelled";
@@ -43,6 +46,17 @@ export function bookingStatusLabel(status: string, accepted = false) {
     default:
       return titleCase(status);
   }
+}
+
+export function bookingListApiStatus(filter: string) {
+  return ["pending", "accepted", "completed", "makeup_pending", "makeup_proposed", "closed_with_missed_sessions"].includes(filter) ? undefined : filter || undefined;
+}
+
+export function bookingListStatusMatches(status: string, filter: string) {
+  if (filter === "pending") return status === "pending" || status === "awaiting_approval";
+  if (filter === "accepted") return status === "accepted";
+  if (["completed", "makeup_pending", "makeup_proposed", "closed_with_missed_sessions"].includes(filter)) return status === filter;
+  return true;
 }
 
 export function sortWeekdays(days: string[]) {

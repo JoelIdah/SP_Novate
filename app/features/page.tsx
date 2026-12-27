@@ -7,8 +7,8 @@ import "../landing-motion.css";
 import "./features.css";
 
 export const metadata: Metadata = {
-  title: "How SP Novate works | SP Novate",
-  description: "See how SP Novate helps students find tutors, book securely and manage learning in one place.",
+  title: "How SPnovate works | SPnovate",
+  description: "See how SPnovate helps students find tutors, book securely and manage learning in one place.",
 };
 
 export default function Features() {

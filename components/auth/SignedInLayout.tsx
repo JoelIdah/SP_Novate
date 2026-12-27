@@ -63,9 +63,16 @@ export function SignedInLayout({
             headers: { Accept: "application/json" },
             cache: "no-store",
             signal: controller.signal,
+          }).catch((error: unknown) => {
+            if (controller.signal.aborted) throw error;
+            return null;
           });
+          if (reviewResponse?.status === 401) {
+            redirectToLoginForAuthentication();
+            return;
+          }
           let reviewStatus: TutorStatus | "" = "";
-          if (reviewResponse.ok) {
+          if (reviewResponse?.ok) {
             const reviewPayload = await reviewResponse.json().catch(() => null) as {
               status?: unknown;
               data?: { tutor_status?: unknown };
@@ -83,8 +90,12 @@ export function SignedInLayout({
           if (reviewStatus) {
             resolvedProfile = { ...resolvedProfile, tutor_status: reviewStatus };
           } else if (
+            !pathname.startsWith("/tutor/onboarding") &&
             resolvedProfile.tutor_status !== "pending" &&
-            resolvedProfile.tutor_status !== "approved"
+            resolvedProfile.tutor_status !== "approved" &&
+            resolvedProfile.tutor_status !== "in_progress" &&
+            resolvedProfile.tutor_status !== "rejected" &&
+            resolvedProfile.tutor_status !== "not_started"
           ) {
             setStatus("error");
             return;
@@ -102,7 +113,7 @@ export function SignedInLayout({
 
     void loadProfile();
     return () => controller.abort();
-  }, [attempt, protectTutorArea]);
+  }, [attempt, pathname, protectTutorArea]);
 
   const redirectPath = profile && protectTutorArea
     ? pathname.startsWith("/tutor/onboarding") || profile.tutor_status === "approved"
@@ -124,7 +135,7 @@ export function SignedInLayout({
   return (
     <main className="flex min-h-screen items-center justify-center bg-brand-surface px-6">
       <section className="max-w-md text-center" role="alert">
-        <h1 className="text-xl font-semibold text-brand-ink">{protectTutorArea ? "We couldn’t confirm your tutor status" : "SP Novate is temporarily unavailable"}</h1>
+        <h1 className="text-xl font-semibold text-brand-ink">{protectTutorArea ? "We couldn’t confirm your tutor status" : "SPnovate is temporarily unavailable"}</h1>
         <p className="mt-2 text-sm text-slate-600">
           {protectTutorArea ? "Your tutor application could not be checked right now. Try again instead of restarting onboarding." : "We could not verify your session. Your account area has not been opened."}
         </p>

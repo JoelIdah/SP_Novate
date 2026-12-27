@@ -8,28 +8,28 @@ const steps = [
     title: "Tell us what you want to learn",
     description: "Search by subject, field, location, availability and rating to find tutors who fit your goals.",
     image: "/features/find-tutor.webp",
-    alt: "Search filters and tutor results on SP Novate",
+    alt: "Search filters and tutor results on SPnovate",
   },
   {
     number: "02",
     title: "Book and pay securely",
     description: "Choose your schedule and see the full cost before you confirm. Tutors are paid only after the session is completed.",
     image: "/features/book-session.webp",
-    alt: "SP Novate session booking and secure payment screen",
+    alt: "SPnovate session booking and secure payment screen",
   },
   {
     number: "03",
     title: "Learn and keep track",
     description: "Follow every session booked, completed and pending, message your tutor and revisit demo videos and resources between lessons.",
     image: "/features/learn-track.webp",
-    alt: "SP Novate student dashboard with bookings, messages and learning resources",
+    alt: "SPnovate student dashboard with bookings, messages and learning resources",
   },
   {
     number: "04",
     title: "Teach and get paid",
     description: "Tutors set up their subjects, accept the booking requests that suit them and get paid securely after each session.",
     image: "/features/teach-paid.webp",
-    alt: "SP Novate tutor booking requests dashboard",
+    alt: "SPnovate tutor booking requests dashboard",
   },
 ];
 
@@ -48,7 +48,7 @@ export function FeaturesPage() {
     <section className="features-hero">
       <PublicHeader featuresCurrent/>
       <div className="features-hero-copy">
-        <h1>How SP Novate works</h1>
+        <h1>How SPnovate works</h1>
         <p>One place for students to find the right tutor, and for tutors to grow their teaching.</p>
       </div>
     </section>

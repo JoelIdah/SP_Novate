@@ -36,9 +36,9 @@ export async function POST(request: Request) {
       from,
       to: [to],
       reply_to: email,
-      subject: `SP Novate enquiry: ${topic}`,
+      subject: `SPnovate enquiry: ${topic}`,
       text: `Name: ${name}\nEmail: ${email}\nTopic: ${topic}\n\n${message}`,
-      html: `<h2>New SP Novate enquiry</h2><p><strong>Name:</strong> ${escapeHtml(name)}</p><p><strong>Email:</strong> ${escapeHtml(email)}</p><p><strong>Topic:</strong> ${escapeHtml(topic)}</p><p>${escapeHtml(message).replace(/\n/g, "<br>")}</p>`,
+      html: `<h2>New SPnovate enquiry</h2><p><strong>Name:</strong> ${escapeHtml(name)}</p><p><strong>Email:</strong> ${escapeHtml(email)}</p><p><strong>Topic:</strong> ${escapeHtml(topic)}</p><p>${escapeHtml(message).replace(/\n/g, "<br>")}</p>`,
     });
 
     if (!response.ok) {

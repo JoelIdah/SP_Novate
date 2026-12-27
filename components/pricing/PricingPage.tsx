@@ -44,7 +44,7 @@ export function PricingPage() {
       <PublicHeader pricingCurrent/>
       <div className="pricing-hero-copy">
         <h1>Clear pricing, no surprises</h1>
-        <p>Joining SP Novate is free. You only pay for the sessions you book.</p>
+        <p>Joining SPnovate is free. You only pay for the sessions you book.</p>
       </div>
     </section>
 

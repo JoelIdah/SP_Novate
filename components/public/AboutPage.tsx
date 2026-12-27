@@ -10,9 +10,9 @@ const values = [
 ];
 
 const products = [
-  ["SP Novate", "Find, book and learn with verified tutors.", "/", "You’re here"],
-  ["SP Meet", "Calm, secure video meetings for teams and classrooms.", PRODUCT_LINKS.meet, "Visit SP Meet"],
-  ["SP Event", "Create events, sell tickets and stream live.", PRODUCT_LINKS.event, "Visit SP Event"],
+  ["SPnovate", "Find, book and learn with verified tutors.", "/", "You’re here"],
+  ["SPmeet", "Calm, secure video meetings for teams and classrooms.", PRODUCT_LINKS.meet, "Visit SPmeet"],
+  ["SPevent", "Create events, sell tickets and stream live.", PRODUCT_LINKS.event, "Visit SPevent"],
 ];
 
 export function AboutPage() {
@@ -22,13 +22,13 @@ export function AboutPage() {
       <PublicHeader aboutCurrent/>
       <div className="public-hero-copy">
         <h1>Learning, made personal</h1>
-        <p>SP Novate connects students with qualified tutors near them, so great teaching is easier to find.</p>
+        <p>SPnovate connects students with qualified tutors near them, so great teaching is easier to find.</p>
       </div>
     </section>
 
     <section className="about-mission" aria-labelledby="mission-title">
       <span className="public-chip" data-reveal="up">Our mission</span>
-      <h2 id="mission-title" data-reveal="up">We believe everyone deserves a great teacher. SP Novate makes it simple to find one, book them and keep learning.</h2>
+      <h2 id="mission-title" data-reveal="up">We believe everyone deserves a great teacher. SPnovate makes it simple to find one, book them and keep learning.</h2>
     </section>
 
     <section className="about-values" aria-labelledby="values-title">
@@ -44,7 +44,7 @@ export function AboutPage() {
     <section className="about-family" aria-labelledby="family-title">
       <span className="public-chip" data-reveal="up">The SP family</span>
       <h2 id="family-title" data-reveal="up">Part of something bigger</h2>
-      <p data-reveal="up">SP Novate sits alongside two sister products, built with the same care.</p>
+      <p data-reveal="up">SPnovate sits alongside two sister products, built with the same care.</p>
       <div className="public-card-grid about-product-grid">
         {products.map(([title, description, href, action], index) => <article data-reveal="up" style={{ transitionDelay: `${index * 60}ms` }} key={title}>
           <h3>{title}</h3><p>{description}</p><Link href={href}>{action}</Link>

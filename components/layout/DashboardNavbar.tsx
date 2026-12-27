@@ -304,8 +304,8 @@ export function DashboardNavbar({ role, active = "Home" }: { role: DashboardRole
   return (
     <header className="dashboard-header sticky top-0 z-50 border-b border-[#dfe4ee] bg-white shadow-[0_2px_12px_rgba(31,40,74,0.06)]">
       <div className="mx-auto grid min-h-[var(--topbar-h)] w-full max-w-[var(--dashboard-max-width)] grid-cols-[auto_1fr_auto] items-center gap-3 px-[var(--dashboard-gutter)] xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] xl:gap-6">
-        <Link className="col-start-1 flex h-11 w-fit items-center rounded-lg" href={config.homeHref} aria-label="SP Novate dashboard">
-          <Image alt="SP Novate" className="h-9 w-9 xl:h-11 xl:w-11" height={88} priority src="/logo/logo.png" width={88} />
+        <Link className="col-start-1 flex h-11 w-fit items-center rounded-lg" href={config.homeHref} aria-label="SPnovate dashboard">
+          <Image alt="SPnovate" className="h-9 w-9 xl:h-11 xl:w-11" height={88} priority src="/logo/logo.png" width={88} />
         </Link>
 
         <nav aria-label={`${role} navigation`} className="navbar-scroll col-start-2 hidden self-stretch xl:flex xl:items-center xl:justify-center xl:gap-1.5 2xl:gap-2.5">

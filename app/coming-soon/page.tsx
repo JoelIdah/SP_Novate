@@ -9,7 +9,7 @@ export default function ComingSoonPage() {
         <AuthCardHeader showPrompt={false} title="Coming soon" />
         <div className="mx-auto w-full max-w-[24em] text-center">
           <p className="mt-[0.7em] text-[0.82em] font-medium leading-relaxed text-[#7a8398]">
-            Direct access to SP Novate is temporarily unavailable while this experience is still in development.
+            Direct access to SPnovate is temporarily unavailable while this experience is still in development.
           </p>
           <AuthPrimaryLink className="mt-[1.2em] px-[1.2em]" href="/login">
             Back to login

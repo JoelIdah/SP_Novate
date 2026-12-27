@@ -82,7 +82,7 @@ export async function GET(request: Request) {
       <input type="hidden" name="token" value="${escapeHtml(token)}">
       <input type="hidden" name="state" value="${escapeHtml(state)}">
       <input type="hidden" name="next" value="${escapeHtml(resolveSafeNextPath(requestUrl.searchParams.get("next")))}">
-      <noscript><button type="submit">Continue to SP Meet</button></noscript>
+      <noscript><button type="submit">Continue to SPmeet</button></noscript>
     </form>
     <script nonce="${nonce}">document.getElementById("sso-return").submit();</script>
   </body>

@@ -15,8 +15,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRealtimeConnection } from "../chat/ChatConnection";
 import ResponsiveSheet from "../ui/ResponsiveSheet";
 import { useNotifications } from "../ui/Notifications";
+import { RequestError } from "../auth/request";
 import {
   bookingOutcomeFromSessions,
+  coverProposalSessions,
   getBookingSessions,
   proposeCoverSessions,
   respondToCoverSession,
@@ -45,6 +47,19 @@ const refreshEvents = new Set([
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function proposedSessionsKey(role: BookingRole, bookingId: string) {
+  return `sp-novate:proposed-makeups:${role}:${bookingId}`;
+}
+
+function readProposedSessionIds(role: BookingRole, bookingId: string): Set<string> {
+  try {
+    const value: unknown = JSON.parse(window.localStorage.getItem(proposedSessionsKey(role, bookingId)) || "[]");
+    return new Set(Array.isArray(value) ? value.filter((id): id is string => typeof id === "string") : []);
+  } catch {
+    return new Set();
+  }
 }
 
 function statusClasses(session: BookingSession) {
@@ -82,12 +97,14 @@ function sessionAvailabilityMessage(reason: string, opensAt?: string) {
 
 export function BookingSessionsPanel({
   bookingId,
+  durationHours,
   nextSession: detailsNextSession,
   onScheduleChange,
   role,
   sessionAction,
 }: {
   bookingId: string;
+  durationHours?: number;
   nextSession?: BookingNextSession | null;
   onScheduleChange?: (schedule: BookingSessions) => void;
   role: BookingRole;
@@ -102,7 +119,13 @@ export function BookingSessionsPanel({
   const [refreshKey, setRefreshKey] = useState(0);
   const [liveState, setLiveState] = useState<LiveState>({ kind: "idle" });
   const [incomingProposalIds, setIncomingProposalIds] = useState<Set<string>>(new Set());
+  const [locallyProposedIds, setLocallyProposedIds] = useState<Set<string> | null>(null);
   const sessionActionPendingRef = useRef(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setLocallyProposedIds(readProposedSessionIds(role, bookingId)), 0);
+    return () => window.clearTimeout(timer);
+  }, [bookingId, role]);
 
   const load = useCallback(async (signal?: AbortSignal) => {
     try {
@@ -169,8 +192,8 @@ export function BookingSessionsPanel({
     } else if (lastRealtimeEvent.event === "session.start.missed" || lastRealtimeEvent.event === "session.ended") {
       sessionActionPendingRef.current = false;
       setLiveState({ kind: "idle" });
-    } else if (lastRealtimeEvent.event === "session.cover.proposed" && data && Array.isArray(data.sessions)) {
-      const ids = data.sessions
+    } else if (lastRealtimeEvent.event === "session.cover.proposed") {
+      const ids = (data && Array.isArray(data.sessions) ? data.sessions : [])
         .filter(isRecord)
         .map((session) => session.public_id)
         .filter((id): id is string => typeof id === "string");
@@ -178,7 +201,7 @@ export function BookingSessionsPanel({
       notify({
         title: "Make-up session proposed",
         message: "Review the proposed date in your booked sessions.",
-        tone: "info",
+        tone: "warning",
       });
     } else if (lastRealtimeEvent.event === "error" && sessionActionPendingRef.current) {
       sessionActionPendingRef.current = false;
@@ -228,9 +251,11 @@ export function BookingSessionsPanel({
   const scheduleOutcome = schedule ? bookingOutcomeFromSessions(schedule) : null;
   const uncoveredMissed = schedule ? Math.max(0, schedule.missed - schedule.covered) : 0;
   const proposedSessions = schedule?.sessions.filter((session) => session.status === "proposed") ?? [];
-  const hasIncomingProposal = proposedSessions.some((session) =>
-    session.can_respond === true || incomingProposalIds.has(session.public_id) || Boolean(session.proposed_by && session.proposed_by !== role),
-  );
+  const canRespondToProposal = (session: BookingSession) =>
+    session.status === "proposed" && locallyProposedIds !== null && !locallyProposedIds.has(session.public_id) &&
+    (session.can_respond === true || incomingProposalIds.has(session.public_id) ||
+      (session.can_respond !== false && (!session.proposed_by || session.proposed_by !== role)));
+  const hasIncomingProposal = proposedSessions.some(canRespondToProposal);
   const hasRefundEligibleSession = schedule?.sessions.some((session) => session.refund_eligible) ?? false;
   const canProposeMakeup = Boolean(schedule?.cover_window.open && schedule.cover_window.coverable > 0 && proposedSessions.length === 0);
   const sessionActionsAvailable = scheduleOutcome === null;
@@ -281,12 +306,17 @@ export function BookingSessionsPanel({
         {!loading && !schedule ? <div className="rounded-xl border border-[#f0d2ce] bg-[#fff8f7] p-4 text-sm text-[#8f4949]"><p>{error}</p><button className="mt-3 inline-flex h-9 items-center gap-2 rounded-full border border-[#e5c7c3] px-4 text-xs font-semibold" onClick={() => setRefreshKey((current) => current + 1)} type="button"><RotateCcw className="h-3.5 w-3.5" />Try again</button></div> : null}
         {schedule ? <div className="space-y-3">
           <Stats schedule={schedule} />
-          {schedule.cover_window.open && schedule.cover_window.coverable > 0 ? <CoverForm autoFocus bookingId={bookingId} count={schedule.cover_window.coverable} onProposed={() => void load()} role={role} /> : null}
+          {schedule.cover_window.open && schedule.cover_window.coverable > 0 ? <CoverForm autoFocus bookingId={bookingId} count={schedule.cover_window.coverable} durationHours={durationHours} missedSessions={schedule.sessions} onProposed={(ids) => {
+            const next = new Set([...readProposedSessionIds(role, bookingId), ...ids]);
+            try { window.localStorage.setItem(proposedSessionsKey(role, bookingId), JSON.stringify([...next])); } catch { /* Storage may be unavailable. */ }
+            setLocallyProposedIds(next);
+            void load();
+          }} role={role} /> : null}
           <div className="flex items-center justify-between pt-1"><h3 className="text-xs font-bold uppercase tracking-[0.12em] text-[#747d91]">Session history</h3><span className="text-[0.68rem] text-[#8b93a4]">{total} total</span></div>
           <ol className="space-y-2">
             {schedule.sessions.map((session) => <SessionRow
               bookingId={bookingId}
-              canRespond={session.can_respond === true || incomingProposalIds.has(session.public_id) || Boolean(session.proposed_by && session.proposed_by !== role)}
+              canRespond={schedule.cover_window.open && canRespondToProposal(session)}
               key={session.public_id}
               onResponded={() => { setIncomingProposalIds((current) => { const next = new Set(current); next.delete(session.public_id); return next; }); void load(); }}
               role={role}
@@ -317,6 +347,7 @@ function SessionRow({ bookingId, canRespond, onResponded, role, session }: { boo
   const { notify } = useNotifications();
   const [responding, setResponding] = useState<"accept" | "decline" | null>(null);
   const [error, setError] = useState("");
+  const [notAllowed, setNotAllowed] = useState(false);
   const respond = async (accept: boolean) => {
     setResponding(accept ? "accept" : "decline"); setError("");
     try {
@@ -325,17 +356,18 @@ function SessionRow({ bookingId, canRespond, onResponded, role, session }: { boo
       onResponded();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Your response could not be recorded.");
+      if (reason instanceof RequestError && reason.status === 403) setNotAllowed(true);
     } finally { setResponding(null); }
   };
 
   return <li className={`rounded-xl border p-3 ${session.is_next ? "border-[#cfd5f6] bg-[#fbfbff]" : "border-[#e5e8f0] bg-white"}`}>
     <div className="flex items-start gap-3"><span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#f2f2fc] text-[#5753c5]"><CalendarClock className="h-4 w-4" /></span><div className="min-w-0 flex-1"><div className="flex flex-wrap items-start justify-between gap-2"><div><p className="text-xs font-bold text-[#343b50]">{session.kind === "makeup" ? "Make-up" : `Session ${session.number}`}</p><p className="mt-1 text-xs text-[#6f788c]">{session.date} · {session.time}</p></div><span className={`rounded-full px-2.5 py-1 text-[0.62rem] font-bold capitalize ${statusClasses(session)}`}>{sessionLabel(session)}</span></div>{session.kind === "makeup" && session.covers_session ? <p className="mt-2 text-[0.68rem] text-[#7c8497]">Covers missed session {session.covers_session}</p> : null}{session.missed_by ? <p className="mt-1 text-[0.68rem] text-[#7c8497]">Missed by {session.missed_by === "both" ? "both participants" : session.missed_by}</p> : null}{session.refund_eligible ? <p className="mt-1 text-[0.68rem] font-semibold text-[#a05b32]">Refund eligible if this session is not covered</p> : null}</div></div>
-    {canRespond && session.status === "proposed" ? <div className="mt-3 flex gap-2 border-t border-[#eceef4] pt-3"><button className="h-9 flex-1 rounded-full border border-[#d9dde8] text-xs font-semibold text-[#60687b] disabled:opacity-50" disabled={responding !== null} onClick={() => void respond(false)} type="button">{responding === "decline" ? "Declining…" : "Decline"}</button><button className="h-9 flex-1 rounded-full bg-[#232066] text-xs font-semibold text-white disabled:opacity-50" disabled={responding !== null} onClick={() => void respond(true)} type="button">{responding === "accept" ? "Accepting…" : "Accept"}</button></div> : null}
+    {canRespond && !notAllowed && session.status === "proposed" ? <div className="mt-3 flex gap-2 border-t border-[#eceef4] pt-3"><button className="h-9 flex-1 rounded-full border border-[#d9dde8] text-xs font-semibold text-[#60687b] disabled:opacity-50" disabled={responding !== null} onClick={() => void respond(false)} type="button">{responding === "decline" ? "Declining…" : "Decline"}</button><button className="h-9 flex-1 rounded-full bg-[#232066] text-xs font-semibold text-white disabled:opacity-50" disabled={responding !== null} onClick={() => void respond(true)} type="button">{responding === "accept" ? "Accepting…" : "Accept"}</button></div> : null}
     {error ? <p className="mt-2 text-xs text-[#a44343]" role="alert">{error}</p> : null}
   </li>;
 }
 
-function CoverForm({ autoFocus = false, bookingId, count, onProposed, role }: { autoFocus?: boolean; bookingId: string; count: number; onProposed: () => void; role: BookingRole }) {
+function CoverForm({ autoFocus = false, bookingId, count, durationHours, missedSessions, onProposed, role }: { autoFocus?: boolean; bookingId: string; count: number; durationHours?: number; missedSessions: BookingSession[]; onProposed: (sessionIds: string[]) => void; role: BookingRole }) {
   const { notify } = useNotifications();
   const [dates, setDates] = useState<string[]>(() => Array.from({ length: count }, () => ""));
   const [submitting, setSubmitting] = useState(false);
@@ -345,10 +377,10 @@ function CoverForm({ autoFocus = false, bookingId, count, onProposed, role }: { 
     if (!selectedDates.length) return;
     setSubmitting(true); setError("");
     try {
-      await proposeCoverSessions(role, bookingId, selectedDates);
+      const proposal = await proposeCoverSessions(role, bookingId, coverProposalSessions(selectedDates, missedSessions, durationHours ?? 0));
       setDates(Array.from({ length: count }, () => ""));
       notify({ title: "Make-up proposed", message: "The other participant has been asked to agree to the proposed date.", tone: "success" });
-      onProposed();
+      onProposed(proposal.sessions.map((session) => session.public_id));
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "The make-up sessions could not be proposed.");
     } finally { setSubmitting(false); }

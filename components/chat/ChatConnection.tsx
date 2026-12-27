@@ -205,12 +205,12 @@ function ChatConnectionRoot({ children }: { children: ReactNode }) {
             const subject = typeof payload.data.subject === "string" ? ` for ${payload.data.subject}` : "";
             notify({ duration: 0, href: bookingHref, message: `${name} is ready to begin${subject}.`, title: "Session ready to join" });
           } else if (!viewingBooking && payload.event === "session.cover.proposed") {
-            notify({ href: bookingHref, message: "Review the proposed make-up date in the booked sessions.", title: "Make-up session proposed" });
+            notify({ duration: 0, href: bookingHref, message: "Review the proposed make-up date in the booked sessions.", title: "Make-up session proposed", tone: "warning" });
           } else if (!viewingBooking && payload.event === "session.cover.responded") {
             notify({ href: bookingHref, message: payload.data.accepted === true ? "The proposed make-up session was accepted." : "The proposed make-up session was declined.", title: "Make-up response received" });
           } else if (payload.event === "session.start.confirmed") {
             const meetingUrl = typeof payload.data.meeting_url === "string" ? payload.data.meeting_url : bookingHref;
-            notify({ duration: 0, href: meetingUrl, message: meetingUrl && meetingUrl !== bookingHref ? "Open SP Meet to continue." : "The session is now active.", title: "Session started", tone: "success" });
+            notify({ duration: 0, href: meetingUrl, message: meetingUrl && meetingUrl !== bookingHref ? "Open SPmeet to continue." : "The session is now active.", title: "Session started", tone: "success" });
           } else if (!viewingBooking && payload.event === "session.ended") {
             notify({ href: bookingHref, message: "The session has ended. Open the booking to view the updated schedule.", title: "Session ended", tone: "success" });
           }

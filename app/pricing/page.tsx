@@ -7,8 +7,8 @@ import "../landing-motion.css";
 import "./pricing.css";
 
 export const metadata: Metadata = {
-  title: "Pricing | SP Novate",
-  description: "Clear SP Novate pricing for students and tutors, with every cost shown before booking.",
+  title: "Pricing | SPnovate",
+  description: "Clear SPnovate pricing for students and tutors, with every cost shown before booking.",
 };
 
 export default function Pricing() {

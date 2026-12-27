@@ -7,8 +7,8 @@ import "../landing-motion.css";
 import "../public-pages.css";
 
 export const metadata: Metadata = {
-  title: "About SP Novate | Personal tutoring, made simple",
-  description: "Learn how SP Novate helps students find verified tutors and keep learning moving.",
+  title: "About SPnovate | Personal tutoring, made simple",
+  description: "Learn how SPnovate helps students find verified tutors and keep learning moving.",
 };
 
 export default function Page() {

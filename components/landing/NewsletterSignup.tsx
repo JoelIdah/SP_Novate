@@ -48,6 +48,6 @@ export function NewsletterSignup() {
       <button type="submit" disabled={state === "submitting"}>{state === "submitting" ? "Joining…" : "Subscribe"}</button>
     </form>
     <p className={`landing-newsletter-status is-${state}`} aria-live="polite">{message}</p>
-    <p className="landing-newsletter-consent">By subscribing, you agree to receive SP Novate updates. Unsubscribe anytime. See our <Link href={PRIVACY_POLICY_HREF}>Privacy policy</Link>.</p>
+    <p className="landing-newsletter-consent">By subscribing, you agree to receive SPnovate updates. Unsubscribe anytime. See our <Link href={PRIVACY_POLICY_HREF}>Privacy policy</Link>.</p>
   </div>;
 }

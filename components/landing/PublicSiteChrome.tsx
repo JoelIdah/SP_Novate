@@ -45,15 +45,15 @@ const footerLinkGroups = [
   {
     title: "SP Products",
     links: [
-      { label: "SP Novate", href: "/" },
-      { label: "SP Event", href: PRODUCT_LINKS.event },
-      { label: "SP Meet", href: PRODUCT_LINKS.meet },
+      { label: "SPnovate", href: "/" },
+      { label: "SPevent", href: PRODUCT_LINKS.event },
+      { label: "SPmeet", href: PRODUCT_LINKS.meet },
     ],
   },
 ];
 
 export function PublicBrand() {
-  return <Link className="landing-brand" href="/" aria-label="SP Novate home"><Image src="/logo/logo.png" width={96} height={96} alt="SP Novate" priority /></Link>;
+  return <Link className="landing-brand" href="/" aria-label="SPnovate home"><Image src="/logo/logo.png" width={96} height={96} alt="SPnovate" priority /></Link>;
 }
 
 export function PublicHeader({ featuresCurrent = false, pricingCurrent = false, aboutCurrent = false }: { featuresCurrent?: boolean; pricingCurrent?: boolean; aboutCurrent?: boolean }) {
@@ -61,7 +61,7 @@ export function PublicHeader({ featuresCurrent = false, pricingCurrent = false, 
     <div className="landing-nav-left">
       <Link href="/features" aria-current={featuresCurrent ? "page" : undefined}>Features</Link>
       <Link href="/pricing" aria-current={pricingCurrent ? "page" : undefined}>Pricing</Link>
-      <Link href="/about" aria-current={aboutCurrent ? "page" : undefined}>About SP Novate</Link>
+      <Link href="/about" aria-current={aboutCurrent ? "page" : undefined}>About SPnovate</Link>
     </div>
     <PublicBrand/>
     <div className="landing-nav-right"><Link className="landing-nav-sign-in" href="/login">Sign in</Link><Link className="landing-nav-cta" href="/signup">Find a tutor</Link><PublicMobileNav/></div>
@@ -77,12 +77,12 @@ export function PublicFooter() {
     <div className="landing-footer-grid">
       <div className="landing-footer-brand" data-reveal="up">
         <div className="landing-footer-brand-intro">
-          <Link className="landing-brand" href="/" aria-label="SP Novate home"><Image src="/logo/footer-logo.svg" width={376} height={376} alt="SP Novate" loading="eager" unoptimized /></Link>
+          <Link className="landing-brand" href="/" aria-label="SPnovate home"><Image src="/logo/footer-logo.svg" width={376} height={376} alt="SPnovate" loading="eager" unoptimized /></Link>
           <p>Connecting students with verified tutors for online and in-person lessons. Find, book, learn and pay in one place.</p>
         </div>
         <div className="landing-footer-brand-actions">
           <Link className="landing-footer-contact" href="/contact">Contact us</Link>
-          <div className="landing-footer-socials" aria-label="SP Novate social channels">
+          <div className="landing-footer-socials" aria-label="SPnovate social channels">
             {socialIcons.map(icon => <a href={icon.href} aria-label={icon.label} target="_blank" rel="noreferrer" key={icon.label}><Image src={icon.src} width={14} height={14} alt="" loading="eager" unoptimized /></a>)}
           </div>
         </div>
@@ -106,6 +106,6 @@ export function PublicFooter() {
         </nav>
       </div>
     </div>
-    <div className="landing-footer-bottom"><span>© {new Date().getFullYear()} SP Novate. All rights reserved.</span><div><a href={TERMS_OF_USE_HREF}>Terms of use</a><a href={PRIVACY_POLICY_HREF}>Privacy policy</a></div></div>
+    <div className="landing-footer-bottom"><span>© {new Date().getFullYear()} SPnovate. All rights reserved.</span><div><a href={TERMS_OF_USE_HREF}>Terms of use</a><a href={PRIVACY_POLICY_HREF}>Privacy policy</a></div></div>
   </footer>;
 }

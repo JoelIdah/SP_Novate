@@ -73,6 +73,32 @@ export type ProposedSession = {
   time: string;
 };
 
+export type CoverProposalSession = { date: string; from: string; to: string };
+
+function hasUpcomingMakeup(schedule: BookingSessions) {
+  return schedule.sessions.some((session) =>
+    session.kind === "makeup" && ["scheduled", "awaiting_join", "active"].includes(session.status));
+}
+
+export function coverProposalSessions(dates: string[], missedSessions: BookingSession[], durationHours: number): CoverProposalSession[] {
+  if (!Number.isFinite(durationHours) || durationHours <= 0) throw new Error("The booked session duration is unavailable. Please try again later.");
+  const durationMinutes = Math.round(durationHours * 60);
+  const missed = missedSessions.filter((session) => session.status === "missed" && !session.covered);
+  if (dates.length > missed.length) throw new Error("There are more make-up dates than missed sessions.");
+
+  return dates.map((date, index) => {
+    const match = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec(missed[index].time.trim());
+    if (!match) throw new Error("The booked session time is unavailable. Please try again later.");
+    const hour = Number(match[1]) % 12 + (match[3].toUpperCase() === "PM" ? 12 : 0);
+    const minute = Number(match[2]);
+    const start = hour * 60 + minute;
+    const end = start + durationMinutes;
+    if (hour > 23 || minute > 59 || end > 24 * 60) throw new Error("The booked session time cannot be used for a make-up date.");
+    const format = (totalMinutes: number) => `${String(Math.floor(totalMinutes / 60)).padStart(2, "0")}:${String(totalMinutes % 60).padStart(2, "0")}`;
+    return { date, from: format(start), to: format(end) };
+  });
+}
+
 function responseData(payload: unknown, expectedCode: number, errorMessage: string) {
   if (!isRecord(payload) || payload.status !== "success" || payload.code !== expectedCode || !("data" in payload)) {
     throw new Error(errorMessage);
@@ -89,10 +115,18 @@ export function bookingOutcomeFromSessions(schedule: BookingSessions): BookingSe
 
   const uncoveredMissed = Math.max(0, schedule.missed - schedule.covered);
   if (uncoveredMissed > 0) {
+    if (hasUpcomingMakeup(schedule)) return null;
     return schedule.cover_window.open ? "makeup_pending" : "closed_with_missed_sessions";
   }
 
   return schedule.done + schedule.covered >= schedule.total_sessions ? "completed" : null;
+}
+
+export function bookingListOutcomeFromSessions(schedule: BookingSessions) {
+  if (hasUpcomingMakeup(schedule)) return "accepted";
+  const outcome = bookingOutcomeFromSessions(schedule);
+  if (outcome === "makeup_pending" && schedule.sessions.some((session) => session.status === "proposed")) return "makeup_proposed";
+  return outcome;
 }
 
 export async function getBookingSessions(role: BookingRole, bookingId: string, signal?: AbortSignal) {
@@ -103,12 +137,12 @@ export async function getBookingSessions(role: BookingRole, bookingId: string, s
   ) as BookingSessions;
 }
 
-export async function proposeCoverSessions(role: BookingRole, bookingId: string, dates: string[]) {
+export async function proposeCoverSessions(role: BookingRole, bookingId: string, sessions: CoverProposalSession[]) {
   return responseData(
     await requestJson(`${basePath(role, bookingId)}/cover`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ dates }),
+      body: JSON.stringify({ sessions }),
     }),
     201,
     "We couldn’t propose those make-up sessions. Please try again.",

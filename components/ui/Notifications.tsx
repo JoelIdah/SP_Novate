@@ -1,10 +1,10 @@
 "use client";
 
-import { CheckCircle2, CircleAlert, Info, X } from "lucide-react";
+import { CheckCircle2, CircleAlert, Clock3, Info, X, XCircle } from "lucide-react";
 import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-export type NotificationTone = "success" | "error" | "info";
+export type NotificationTone = "success" | "error" | "info" | "warning" | "declined";
 
 type NotificationInput = {
   duration?: number;
@@ -37,6 +37,10 @@ function NotificationToast({ item, onDismiss }: { item: NotificationItem; onDism
 
   const config = item.tone === "success"
     ? { Icon: CheckCircle2, border: "border-[#bfe8d5]", icon: "bg-[#e8f8f0] text-[#16835d]", fallbackTitle: "Done" }
+    : item.tone === "warning"
+      ? { Icon: Clock3, border: "border-[#ecd9a2]", icon: "bg-[#fff6df] text-[#8a6814]", fallbackTitle: "Action needed" }
+    : item.tone === "declined"
+      ? { Icon: XCircle, border: "border-[#f0c9ce]", icon: "bg-[#fff0f2] text-[#b13f59]", fallbackTitle: "Booking declined" }
     : item.tone === "error"
       ? { Icon: CircleAlert, border: "border-red-200", icon: "bg-red-50 text-red-600", fallbackTitle: "Something went wrong" }
       : { Icon: Info, border: "border-[#cfd8f4]", icon: "bg-[#eef1ff] text-[#5552c8]", fallbackTitle: "For your information" };

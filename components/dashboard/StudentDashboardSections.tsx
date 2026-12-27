@@ -141,7 +141,7 @@ export function StudentDashboardResourcesSection() {
     <div>
       <h2 className="mb-3 text-base font-semibold text-[#3f4860]">Resource &amp; Support</h2>
       <div className="grid gap-4 lg:grid-cols-3">
-        <DashboardResourceCard description="Watch this intro video to learn how SP Novate works." markerClassName="bg-[#f3c53d]" title="Watch our demo video" toneClassName="border-[#c5dbed] bg-[#e5f2ff]" />
+        <DashboardResourceCard description="Watch this intro video to learn how SPnovate works." markerClassName="bg-[#f3c53d]" title="Watch our demo video" toneClassName="border-[#c5dbed] bg-[#e5f2ff]" />
         <DashboardResourceCard description="Watch this intro video to learn more about our tutors." markerClassName="bg-[#caa33a]" title="Learn about our tutors" toneClassName="border-[#e6decf] bg-[#f7f2e8]" />
         <DashboardResourceCard description="Watch this intro video to learn about our finder's fee." markerClassName="bg-[#9aa3b6]" title="What is a finder's fee" toneClassName="border-[#dfe4ed] bg-[#eef2f7]" />
       </div>

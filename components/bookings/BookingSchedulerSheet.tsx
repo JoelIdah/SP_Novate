@@ -61,8 +61,23 @@ function monthLabel(value: string) {
     .format(new Date(Date.UTC(year, month - 1, 1)));
 }
 
+function isoDate(value: string): string | null {
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+  const named = /^([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})$/.exec(value.trim());
+  const monthNames = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+  const year = iso ? Number(iso[1]) : named ? Number(named[3]) : NaN;
+  const month = iso ? Number(iso[2]) : named ? monthNames.indexOf(named[1].toLowerCase()) + 1 : NaN;
+  const day = iso ? Number(iso[3]) : named ? Number(named[2]) : NaN;
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (!Number.isFinite(year) || month < 1 || month > 12 || !Number.isFinite(day) ||
+      date.getUTCFullYear() !== year || date.getUTCMonth() + 1 !== month || date.getUTCDate() !== day) return null;
+  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
 function dateLabel(value: string) {
-  const [year, month, day] = value.split("-").map(Number);
+  const normalized = isoDate(value);
+  if (!normalized) return value;
+  const [year, month, day] = normalized.split("-").map(Number);
   return new Intl.DateTimeFormat(undefined, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
     .format(new Date(Date.UTC(year, month - 1, day)));
 }
@@ -87,10 +102,11 @@ function formatMoney(amount: number, currency: string) {
 }
 
 function conflictMessage(conflict: BookingConflict) {
-  const time = [conflict.from, conflict.to].filter(Boolean).join("–");
+  const time = conflict.time || [conflict.from, conflict.to].filter(Boolean).join("–");
   const when = [conflict.date ? dateLabel(conflict.date) : "", time].filter(Boolean).join(" at ");
   const reason = conflict.message || (conflict.reason ? titleCase(conflict.reason) : "This time is unavailable");
-  return when ? `${when}: ${reason}` : reason;
+  const detail = when ? `${when}: ${reason}` : reason;
+  return conflict.session ? `Session ${conflict.session} — ${detail}` : detail;
 }
 
 export function BookingSchedulerSheet({ initialSubjectIndex, onClose, open, profile }: Props) {
@@ -261,15 +277,20 @@ export function BookingSchedulerSheet({ initialSubjectIndex, onClose, open, prof
       if (result.payment_reference?.trim()) {
         window.sessionStorage.setItem("spnovate_pending_booking_payment_reference", result.payment_reference.trim());
       }
-      if (result.checkout_url.trim()) {
-        const checkout = new URL(result.checkout_url);
+      const checkoutUrl = typeof result.checkout_url === "string" ? result.checkout_url.trim() : "";
+      if (checkoutUrl) {
+        const checkout = new URL(checkoutUrl);
         if (!["https:", "http:"].includes(checkout.protocol)) throw new Error("The secure payment link is invalid. Please try again.");
         window.location.assign(checkout.toString());
         return;
       }
-      router.push(result.booking_public_id
-        ? `/students/bookings/manage/${encodeURIComponent(result.booking_public_id)}?notice=booking_submitted`
-        : "/students/bookings?view=manage&notice=booking_submitted");
+      if (result.used_saved_payment_method === true) {
+        router.push(result.payment_reference?.trim()
+          ? "/students/bookings?view=manage&notice=booking_submitted"
+          : "/students/bookings?view=manage&notice=saved_payment_pending");
+        return;
+      }
+      throw new Error("The booking was created, but the server did not provide a checkout link. Check Manage bookings before trying again.");
     } catch (reason) {
       if (reason instanceof RequestError && reason.status === 409 && isRecord(reason.data) && Array.isArray(reason.data.conflicts)) {
         setConflicts(reason.data.conflicts as BookingConflict[]);
@@ -346,7 +367,7 @@ export function BookingSchedulerSheet({ initialSubjectIndex, onClose, open, prof
       {!estimate && sessions.length ? <p className="mb-2 text-center text-[0.68rem] font-medium text-[#68718a]" role="status">{sessions.length} session{sessions.length === 1 ? "" : "s"} selected · Review to see the exact cost</p> : null}
       <div className="flex gap-3">
       <button className="h-10 flex-1 rounded-full border border-[#e0e3ea] bg-[#f7f7f8] text-xs font-semibold text-[#4e576d]" disabled={creating} onClick={estimate ? () => { setEstimate(null); setError(""); } : onClose} type="button">{estimate ? "Back" : "Cancel"}</button>
-      <button className="h-10 flex-1 rounded-full bg-brand-primary px-4 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:bg-[#aaaec4]" disabled={estimate ? creating : !complete || loadingEstimate} onClick={() => void (estimate ? submit() : review())} type="button">{estimate ? creating ? "Opening payment…" : "Continue to payment" : loadingEstimate ? "Checking schedule…" : "Review booking"}</button>
+      <button className="h-10 flex-1 rounded-full bg-brand-primary px-4 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:bg-[#aaaec4]" disabled={estimate ? creating : !complete || loadingEstimate} onClick={() => void (estimate ? submit() : review())} type="button">{estimate ? creating ? "Processing booking…" : "Confirm and pay" : loadingEstimate ? "Checking schedule…" : "Review booking"}</button>
       </div>
     </footer>
   </ResponsiveSheet>;
@@ -372,7 +393,7 @@ function SelectedTimePanel({ conflicts, daySlots, duration, durationOptions, loa
   selectedDate: string;
   sessions: SelectedBookingSession[];
 }) {
-  const conflictDates = new Set(conflicts.map((item) => item.date).filter(Boolean));
+  const conflictDates = new Set(conflicts.map((item) => item.date ? isoDate(item.date) : null).filter(Boolean));
   return <div className="min-h-[18rem] p-3">
     {selectedDate ? <button className="mb-3 inline-flex min-h-9 items-center gap-1 rounded-md border border-[#e1e4ec] bg-white px-2.5 text-[0.68rem] font-semibold text-[#565f73] lg:hidden" onClick={onCancelSelection} type="button"><ChevronLeft className="h-3.5 w-3.5" />Back to calendar</button> : null}
     <div className="flex items-center gap-2 text-xs font-semibold text-[#4b5366]"><Clock3 className="h-3.5 w-3.5 text-[#6561c5]" />Selected time</div>
@@ -418,7 +439,7 @@ function calendarLabel(date: string, day?: AvailabilityDay) {
 
 function EstimateReview({ estimate, timezone }: { estimate: ScheduledBookingEstimate; timezone?: string }) {
   const currency = estimate.estimate.currency || estimate.summary.currency;
-  return <div className="space-y-3"><section className="rounded-2xl bg-[#29256f] px-4 py-4 text-white"><p className="text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-white/65">Amount due now</p><p className="mt-1 text-3xl font-bold">{formatMoney(estimate.estimate.amount_due_now, currency)}</p><p className="mt-2 text-xs text-white/70">Full schedule total: {formatMoney(estimate.estimate.total, currency)}</p></section><Card className="p-4"><div className="flex items-center justify-between gap-3"><h3 className="text-sm font-bold text-[#3f465b]">Exact schedule</h3><span className="text-[0.65rem] text-[#858da0]">{timezone || "Tutor timezone"}</span></div><ol className="mt-3 divide-y divide-[#edf0f5]">{estimate.sessions.map((session) => <li className="py-3 text-xs" key={`${session.number}-${session.starts_at}`}><div className="flex items-start justify-between gap-3"><div><p className="font-bold text-[#3f465b]">{session.date}</p><p className="mt-1 text-[#737c91]">{session.from}–{session.to} · {formatDuration(session.hours)}</p></div><span className="font-bold text-[#4e49bd]">{formatMoney(session.amount, currency)}</span></div></li>)}</ol></Card><Card className="p-4"><h3 className="text-sm font-bold text-[#3f465b]">Cost breakdown</h3><div className="mt-3 space-y-2 text-xs text-[#687086]"><Cost label="Tutor fee" value={formatMoney(estimate.estimate.tutor_fee, currency)} /><Cost label="Finder’s fee" value={formatMoney(estimate.estimate.finders_fee, currency)} /><Cost label="VAT" value={formatMoney(estimate.estimate.vat, currency)} /><Cost label="Subtotal" value={formatMoney(estimate.estimate.subtotal, currency)} /><div className="border-t border-[#e2e6ef] pt-2"><Cost bold label="Full booking total" value={formatMoney(estimate.estimate.total, currency)} /></div></div></Card><div className="flex gap-2 rounded-xl border border-[#dfe3f4] bg-[#f7f8ff] p-3 text-xs leading-5 text-[#626b82]"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#5955c9]" /><p>Your schedule is rechecked when you continue. The booking is confirmed for teaching after payment and tutor approval.</p></div></div>;
+  return <div className="space-y-3"><section className="rounded-2xl bg-[#29256f] px-4 py-4 text-white"><p className="text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-white/65">Amount due now</p><p className="mt-1 text-3xl font-bold">{formatMoney(estimate.estimate.amount_due_now, currency)}</p><p className="mt-2 text-xs text-white/70">Full schedule total: {formatMoney(estimate.estimate.total, currency)}</p></section><Card className="p-4"><div className="flex items-center justify-between gap-3"><h3 className="text-sm font-bold text-[#3f465b]">Exact schedule</h3><span className="text-[0.65rem] text-[#858da0]">{timezone || "Tutor timezone"}</span></div><ol className="mt-3 divide-y divide-[#edf0f5]">{estimate.sessions.map((session) => <li className="py-3 text-xs" key={`${session.number}-${session.starts_at}`}><div className="flex items-start justify-between gap-3"><div><p className="font-bold text-[#3f465b]">{session.date}</p><p className="mt-1 text-[#737c91]">{session.from}–{session.to} · {formatDuration(session.hours)}</p></div><span className="font-bold text-[#4e49bd]">{formatMoney(session.amount, currency)}</span></div></li>)}</ol></Card><Card className="p-4"><h3 className="text-sm font-bold text-[#3f465b]">Cost breakdown</h3><div className="mt-3 space-y-2 text-xs text-[#687086]"><Cost label="Tutor fee" value={formatMoney(estimate.estimate.tutor_fee, currency)} /><Cost label="Finder’s fee" value={formatMoney(estimate.estimate.finders_fee, currency)} /><Cost label="VAT" value={formatMoney(estimate.estimate.vat, currency)} /><Cost label="Subtotal" value={formatMoney(estimate.estimate.subtotal, currency)} /><div className="border-t border-[#e2e6ef] pt-2"><Cost bold label="Full booking total" value={formatMoney(estimate.estimate.total, currency)} /></div></div></Card><div className="flex gap-2 rounded-xl border border-[#dfe3f4] bg-[#f7f8ff] p-3 text-xs leading-5 text-[#626b82]"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#5955c9]" /><p>Confirm and pay may charge a saved payment method immediately. Otherwise, you’ll be sent to checkout. Your booking is confirmed for teaching only after payment confirmation and tutor approval.</p></div></div>;
 }
 
 function Cost({ bold, label, value }: { bold?: boolean; label: string; value: string }) {

@@ -91,6 +91,8 @@ export type BookingConflict = {
   from?: string;
   message?: string;
   reason?: string;
+  session?: number;
+  time?: string;
   to?: string;
 };
 
@@ -150,7 +152,7 @@ export type ScheduledBookingEstimate = {
 export type CreatedScheduledBooking = {
   amount_charged: number;
   booking_public_id?: string;
-  checkout_url: string;
+  checkout_url?: string;
   payment_reference?: string;
   reservation_expires_at?: string;
   used_saved_payment_method?: boolean;

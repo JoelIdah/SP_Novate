@@ -13,7 +13,7 @@ import {
   StudentDashboardResourcesSection,
 } from "./StudentDashboardSections";
 import { getStudentDashboardStats, type StudentDashboardStats } from "./studentDashboard";
-import { getBookings, type BookingListItem } from "../bookings/bookings";
+import { getBookings, resolveBookingListStatuses, type BookingListItem } from "../bookings/bookings";
 
 export default function StudentDashboardPage() {
   const [stats, setStats] = useState<StudentDashboardStats | null>(null);
@@ -43,8 +43,10 @@ export default function StudentDashboardPage() {
   useEffect(() => {
     const controller = new AbortController();
     getBookings({ page: 1, pageSize: 3 }, controller.signal)
-      .then((result) => {
-        setBookings(result.data);
+      .then(async (result) => {
+        const resolvedBookings = await resolveBookingListStatuses(result.data, controller.signal);
+        if (controller.signal.aborted) return;
+        setBookings(resolvedBookings);
         setBookingsError("");
       })
       .catch((error: unknown) => {

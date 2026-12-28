@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { DashboardActionCard, DashboardResourceCard, DashboardSectionHeader } from "./DashboardPatterns";
 import type { StudentDashboardStats } from "./studentDashboard";
 import type { BookingListItem, BookingStatus } from "../bookings/bookings";
+import { bookingStatusLabel } from "../bookings/bookingPresentation";
 import { useChatConnection } from "../chat/ChatConnection";
 import { Avatar } from "../ui/Avatar";
 import { ErrorState } from "../ui/ErrorState";
@@ -57,7 +58,7 @@ export function StudentDashboardLearningOverviewSection({ stats, error, loading,
 }
 
 function bookingStatusClasses(status: BookingStatus) {
-  if (status === "completed") return "bg-[#eaf8ef] text-[#20784d]";
+  if (status === "completed" || status === "accepted") return "bg-[#eaf8ef] text-[#20784d]";
   if (status === "ongoing") return "bg-[#f1eafe] text-[#7542b8]";
   if (status === "cancelled") return "bg-[#fff0ee] text-[#a44343]";
   return "bg-[#fff7dc] text-[#8a6913]";
@@ -98,7 +99,7 @@ export function StudentDashboardBookingsSection({
                   <p className="mt-1 text-xs text-[#8a92a6]">{booking.date} · {booking.time} · {booking.duration}</p>
                 </div>
                 <span className={`w-fit rounded-full px-2.5 py-1 text-[0.68rem] font-semibold ${bookingStatusClasses(booking.status)}`}>
-                  {booking.status}
+                  {bookingStatusLabel(booking.status)}
                 </span>
               </Link>
             ))}

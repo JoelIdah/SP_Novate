@@ -14,6 +14,7 @@ import { DataTableShell } from "../ui/DataTableShell";
 import { ErrorState } from "../ui/ErrorState";
 import { Notice } from "../ui/Notice";
 import { useNotifications } from "../ui/Notifications";
+import { useSessionUser } from "../auth/authSession";
 import { SelectMenu } from "../ui/SelectMenu";
 import { TableFilters } from "../ui/TableFilters";
 import { InfiniteScrollTrigger } from "../ui/InfiniteScrollTrigger";
@@ -77,6 +78,7 @@ function mapTutor(item: TutorSearchResult): TutorCard {
 
 export default function BookingsPage({ initialView = "explore", notice }: { initialView?: BookingView; notice?: string }) {
   const router = useRouter();
+  const sessionUser = useSessionUser();
   const { lastRealtimeEvent } = useRealtimeConnection();
   const { notify } = useNotifications();
   const [view, setView] = useState<BookingView>(initialView);
@@ -265,7 +267,9 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
           },
           controller.signal,
         );
-        const nextTutors = tutorPage.data.map(mapTutor);
+        const nextTutors = tutorPage.data
+          .filter((tutor) => tutor.public_id.trim() !== sessionUser?.publicId)
+          .map(mapTutor);
         setTutorCards((current) => {
           if (tutorsPage === 1) return nextTutors;
           const combined = [...current, ...nextTutors];
@@ -292,7 +296,7 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
     };
     void loadTutors();
     return () => controller.abort();
-  }, [category, days, debouncedTutorQuery, rating, subject, tutorsPage, tutorsRefreshKey, view]);
+  }, [category, days, debouncedTutorQuery, rating, sessionUser?.publicId, subject, tutorsPage, tutorsRefreshKey, view]);
 
   useEffect(() => {
     if (view !== "manage") return;
@@ -525,6 +529,7 @@ export default function BookingsPage({ initialView = "explore", notice }: { init
         </div>
 
         {paymentConfirmation ? <PaymentConfirmationNotice confirmation={paymentConfirmation} /> : null}
+        {notice === "saved_payment_pending" ? <Notice className="text-xs" tone="info">The server reports that it started payment with a saved method. Payment confirmation is pending; check this booking’s status before trying again.</Notice> : null}
 
         {view === "explore" ? (
           <div>

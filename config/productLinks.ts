@@ -8,7 +8,7 @@ const PRODUCT_LINKS_BY_ENVIRONMENT = {
   },
   staging: {
     novate: "https://sp-novate.vercel.app",
-    meet: "https://meet.solutionsplatforms.com",
+    meet: "https://sp-meet.vercel.app",
     event: "https://sp-event.vercel.app",
   },
   production: {

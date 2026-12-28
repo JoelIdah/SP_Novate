@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
-import { redirectToLoginForAuthentication, setAuthSession } from "./authSession";
+import { redirectToLoginForAuthentication, setAuthSession, useSignOutInProgress } from "./authSession";
 import {
   isAuthenticatedProfile,
   type AuthenticatedProfile,
@@ -28,6 +28,7 @@ export function SignedInLayout({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const signingOut = useSignOutInProgress();
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [attempt, setAttempt] = useState(0);
   const [profile, setProfile] = useState<AuthenticatedProfile | null>(null);
@@ -120,6 +121,7 @@ export function SignedInLayout({
     if (redirectPath) router.replace(redirectPath);
   }, [redirectPath, router]);
 
+  if (signingOut) return <main className="flex min-h-screen items-center justify-center bg-brand-surface text-sm font-medium text-brand-ink" role="status">Signing out…</main>;
   if (status === "ready" && checkedPath === pathname && !redirectPath) return <ChatConnection>{children}</ChatConnection>;
   if (status !== "error") return null;
 

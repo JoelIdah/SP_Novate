@@ -169,6 +169,7 @@ function ChatConnectionRoot({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
+    if (!sessionUser?.publicId) return;
     let stopped = false;
     let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
 

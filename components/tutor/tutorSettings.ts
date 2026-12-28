@@ -1,6 +1,7 @@
 "use client";
 
 import { isRecord, RequestError, requestJson } from "../auth/request";
+import { fetchAuthenticatedProfile } from "../auth/profile";
 
 export type TutorAccount = {
   country?: string;
@@ -70,11 +71,28 @@ function jsonRequest(method: "POST" | "PATCH", body: unknown): RequestInit {
 }
 
 export async function getTutorAccount(signal?: AbortSignal) {
-  return dataFrom(await requestJson("/api/tutor/settings/account", { signal }), "We couldn’t load your account details. Please try again.") as TutorAccount;
+  const account = dataFrom(await requestJson("/api/tutor/settings/account", { signal }), "We couldn’t load your account details. Please try again.") as TutorAccount;
+  try {
+    const profile = await fetchAuthenticatedProfile();
+    return { ...account, profile_photo: profile.profile_photo || account.profile_photo };
+  } catch {
+    return account;
+  }
 }
 
 export async function updateTutorAccount(input: Record<string, unknown>) {
-  await requestJson("/api/tutor/settings/account", jsonRequest("PATCH", input));
+  const body = new FormData();
+  for (const [key, value] of Object.entries(input)) {
+    if (Array.isArray(value)) body.set(key, JSON.stringify(value));
+    else if (typeof value === "string" && value.trim()) body.set(key, value);
+  }
+  await requestJson("/api/tutor/settings/account", { method: "PATCH", body });
+}
+
+export async function updateTutorProfilePhoto(photo: File) {
+  const body = new FormData();
+  body.set("profile_photo", photo, photo.name);
+  await requestJson("/api/tutor/settings/account", { method: "PATCH", body });
 }
 
 export async function getTutorSubjects(signal?: AbortSignal) {

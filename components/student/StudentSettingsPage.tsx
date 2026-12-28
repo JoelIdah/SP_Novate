@@ -15,7 +15,8 @@ import { Avatar } from "../ui/Avatar";
 import { ErrorState } from "../ui/ErrorState";
 import { Notice } from "../ui/Notice";
 import { useNotifications } from "../ui/Notifications";
-import { updateStudentProfile, type StudentProfileUpdate } from "./studentSettings";
+import { ProfilePhotoPicker } from "../ui/ProfilePhotoPicker";
+import { updateStudentProfile, updateStudentProfilePhoto, type StudentProfileUpdate } from "./studentSettings";
 
 type Draft = {
   bio: string;
@@ -54,6 +55,7 @@ export default function StudentSettingsPage() {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [locationOpen, setLocationOpen] = useState(false);
   const [error, setError] = useState("");
 
@@ -147,6 +149,32 @@ export default function StudentSettingsPage() {
     }
   };
 
+  const saveProfilePhoto = async (photo: File): Promise<boolean> => {
+    if (uploadingPhoto) return false;
+    setUploadingPhoto(true);
+    setError("");
+    try {
+      await updateStudentProfilePhoto(photo);
+      let updated = await loadProfile();
+      for (const delay of [500, 1200] as const) {
+        if (updated.profile_photo) break;
+        await new Promise((resolve) => setTimeout(resolve, delay));
+        updated = await loadProfile();
+      }
+      if (!updated.profile_photo) {
+        setError("The server accepted the upload, but your profile response contains no photo URL.");
+        return false;
+      }
+      notify({ message: "Your profile photo has been saved.", title: "Photo updated", tone: "success" });
+      return true;
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Your profile photo could not be updated.");
+      return false;
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
+
   const name = profile ? `${profile.first_name} ${profile.last_name}`.trim() : "";
 
   return (
@@ -167,7 +195,7 @@ export default function StudentSettingsPage() {
               <div className="space-y-5">
                 <Card action={<EditButton onClick={openEditor} />} title="Personal information">
                   <div className="flex items-center gap-3">
-                    <Avatar alt={name} className="h-16 w-16 overflow-hidden rounded-xl bg-brand-primary text-xl text-white" initials={name.charAt(0).toUpperCase()} src={profile.profile_photo || undefined} />
+                    <Avatar alt={name} className="h-16 w-16 overflow-hidden rounded-full bg-brand-primary text-xl text-white" initials={name.charAt(0).toUpperCase()} src={profile.profile_photo || undefined} />
                     <div className="min-w-0"><p className="truncate font-semibold text-ui-title">{name}</p><p className="truncate text-sm text-ui-body">{profile.email}</p></div>
                   </div>
                   <dl className="mt-6 grid gap-4 sm:grid-cols-2">
@@ -182,6 +210,7 @@ export default function StudentSettingsPage() {
               </div>
               {editing ? (
                 <Editor onCancel={() => { setEditing(false); setError(""); }} onSave={() => void saveProfile()} saving={saving}>
+                  <ProfilePhotoPicker currentPhoto={profile.profile_photo || ""} name={name} onPhoto={saveProfilePhoto} uploading={uploadingPhoto} />
                   <Field label="First name" onChange={(value) => setDraft((current) => ({ ...current, firstName: value }))} value={draft.firstName} />
                   <Field label="Middle name" onChange={(value) => setDraft((current) => ({ ...current, middleName: value }))} value={draft.middleName} />
                   <Field label="Last name" onChange={(value) => setDraft((current) => ({ ...current, lastName: value }))} value={draft.lastName} />

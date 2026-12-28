@@ -68,16 +68,16 @@ export async function forwardWithSession(
 
   try {
     const contentType = request.headers.get("content-type");
+    const isMultipart = contentType?.toLowerCase().startsWith("multipart/form-data") ?? false;
+    const hasBody = request.method !== "GET" && request.method !== "HEAD";
     const response = await fetch(`${backendUrl}${backendPath}${new URL(request.url).search}`, {
       method: request.method,
       headers: {
         Accept: "application/json",
         Authorization: `Bearer ${token}`,
-        ...(contentType ? { "Content-Type": contentType } : {}),
+        ...(!isMultipart && contentType ? { "Content-Type": contentType } : {}),
       },
-      body: request.method === "GET" || request.method === "HEAD"
-        ? undefined
-        : await request.arrayBuffer(),
+      body: hasBody ? (isMultipart ? await request.formData() : await request.arrayBuffer()) : undefined,
       cache: "no-store",
     });
     const result = new NextResponse(await response.text(), {

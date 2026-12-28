@@ -12,6 +12,7 @@ import { ErrorState } from "../ui/ErrorState";
 import { useNotifications } from "../ui/Notifications";
 import { SelectMenu, type SelectMenuOption } from "../ui/SelectMenu";
 import { TutorNavbar } from "./TutorNavbar";
+import { ProfilePhotoPicker } from "../ui/ProfilePhotoPicker";
 import {
   TutorSubjectsPanel,
   type SubjectCategory,
@@ -25,6 +26,7 @@ import {
   getTutorKyc,
   getTutorSubjects,
   updateTutorAccount,
+  updateTutorProfilePhoto,
   updateTutorKyc,
   updateTutorSubject,
   type TutorAccount,
@@ -96,6 +98,7 @@ export default function TutorSettingsPage({ initialTab = "account" }: { initialT
   const [kycEditing, setKycEditing] = useState(false);
   const [locationOpen, setLocationOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const tutorCurrency = resolveTutorCurrency(account, kyc, subjects);
 
   const loadSubjects = async (signal?: AbortSignal) => setSubjects(await getTutorSubjects(signal));
@@ -153,6 +156,31 @@ export default function TutorSettingsPage({ initialTab = "account" }: { initialT
     finally { setSaving(false); }
   };
 
+  const saveProfilePhoto = async (photo: File): Promise<boolean> => {
+    if (!["image/jpeg", "image/png", "image/webp"].includes(photo.type)) {
+      notify({ message: "Choose a JPG, PNG, or WebP image.", tone: "error" });
+      return false;
+    }
+    setUploadingPhoto(true);
+    try {
+      await updateTutorProfilePhoto(photo);
+      const updated = await getTutorAccount();
+      setAccount(updated);
+      setAuthSession({ email: updated.email, first_name: updated.first_name, last_name: updated.last_name, profile_photo: updated.profile_photo, public_id: sessionUser?.publicId, role: sessionUser?.role || undefined, tutor_status: sessionUser?.tutorStatus || undefined });
+      if (!updated.profile_photo) {
+        notify({ message: "The upload request succeeded, but the API still returns no profile photo.", tone: "error" });
+        return false;
+      }
+      notify({ title: "Photo updated", message: "Your profile photo has been saved.", tone: "success" });
+      return true;
+    } catch (error) {
+      notify({ message: error instanceof Error ? error.message : "Your profile photo could not be updated.", tone: "error" });
+      return false;
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
+
   const openNewSubject = () => { setSubjectDraft(emptySubject); setEditingSubjectId(""); setSubjectEditorOpen(true); };
   const openSubject = (subject: TutorSubject) => {
     if (!subject.public_id) return;
@@ -190,7 +218,7 @@ export default function TutorSettingsPage({ initialTab = "account" }: { initialT
       <div className="w-full">
         <div className="border-b border-[#e7eaf1] bg-[#f4f6fa] px-[var(--dashboard-gutter)] py-2.5"><nav aria-label="Tutor settings" className="navbar-scroll mx-auto flex w-full max-w-[74rem] justify-start gap-1.5 overflow-x-auto sm:justify-center"><Tab active={activeTab === "account"} icon={<Settings2 />} label="Account settings" onClick={() => setActiveTab("account")} /><Tab active={activeTab === "subjects"} icon={<BookOpenCheck />} label="Subjects" onClick={() => setActiveTab("subjects")} /><Tab active={activeTab === "kyc"} icon={<FileCheck2 />} label="KYC" onClick={() => setActiveTab("kyc")} /></nav></div>
         <div className="px-[var(--dashboard-gutter)] py-6"><div className="mx-auto w-full max-w-[74rem]">
-          {activeTab === "account" ? <AccountPanel account={account} draft={accountDraft} editing={accountEditing} error={accountError} loading={accountLoading} onCancel={() => setAccountEditing(false)} onChange={(field, value) => setAccountDraft((current) => ({ ...current, [field]: value }))} onEdit={openAccount} onLocation={() => setLocationOpen(true)} onRetry={() => void retryAccount()} onSave={() => void saveAccount()} saving={saving} /> : null}
+          {activeTab === "account" ? <AccountPanel account={account} draft={accountDraft} editing={accountEditing} error={accountError} loading={accountLoading} onCancel={() => setAccountEditing(false)} onChange={(field, value) => setAccountDraft((current) => ({ ...current, [field]: value }))} onEdit={openAccount} onLocation={() => setLocationOpen(true)} onPhoto={saveProfilePhoto} uploadingPhoto={uploadingPhoto} onRetry={() => void retryAccount()} onSave={() => void saveAccount()} saving={saving} /> : null}
           {activeTab === "subjects" ? <TutorSubjectsPanel bookingRules={bookingRules} categories={categories} currency={tutorCurrency} draft={subjectDraft} editingId={editingSubjectId} editorOpen={subjectEditorOpen} error={subjectsError} loading={subjectsLoading} onCancel={() => setSubjectEditorOpen(false)} onChange={(field, value) => setSubjectDraft((current) => ({ ...current, [field]: value, ...(field === "department" ? { subject: "" } : {}) }))} onEdit={openSubject} onNew={openNewSubject} onRetry={() => void retrySubjects()} onSave={() => void saveSubject()} onToggleDay={(day) => setSubjectDraft((current) => ({ ...current, days: current.days.includes(day) ? current.days.filter((item) => item !== day) : [...current.days, day] }))} saving={saving} subjects={subjects} /> : null}
           {activeTab === "kyc" ? <KycPanel draft={kycDraft} editing={kycEditing} error={kycError} kyc={kyc} loading={kycLoading} onCancel={() => setKycEditing(false)} onChange={(field, value) => setKycDraft((current) => ({ ...current, [field]: value }))} onEdit={openKyc} onFiles={(documents) => setKycDraft((current) => ({ ...current, documents }))} onRetry={() => void retryKyc()} onSave={() => void saveKyc()} saving={saving} /> : null}
         </div></div>
@@ -200,11 +228,11 @@ export default function TutorSettingsPage({ initialTab = "account" }: { initialT
   );
 }
 
-function AccountPanel({ account, draft, editing, error, loading, onCancel, onChange, onEdit, onLocation, onRetry, onSave, saving }: { account: TutorAccount | null; draft: AccountDraft; editing: boolean; error: string; loading: boolean; onCancel: () => void; onChange: (field: keyof AccountDraft, value: string) => void; onEdit: () => void; onLocation: () => void; onRetry: () => void; onSave: () => void; saving: boolean }) {
+function AccountPanel({ account, draft, editing, error, loading, onCancel, onChange, onEdit, onLocation, onPhoto, onRetry, onSave, saving, uploadingPhoto }: { account: TutorAccount | null; draft: AccountDraft; editing: boolean; error: string; loading: boolean; onCancel: () => void; onChange: (field: keyof AccountDraft, value: string) => void; onEdit: () => void; onLocation: () => void; onPhoto: (photo: File) => Promise<boolean>; onRetry: () => void; onSave: () => void; saving: boolean; uploadingPhoto: boolean }) {
   if (loading) return <Loading text="Loading account settings..." />;
   if (error) return <ErrorState message="We couldn’t show your account settings right now." onRetry={onRetry} title="Account settings couldn’t load" variant="page" />;
   const name = account ? `${account.first_name} ${account.last_name}`.trim() : "";
-  return <div className={`mx-auto grid max-w-[68rem] items-start gap-5 ${editing ? "lg:grid-cols-[minmax(0,1fr)_minmax(22rem,0.85fr)]" : "max-w-[44rem]"}`}><div className="space-y-5"><Card title="Account details" action={<EditButton onClick={onEdit} />}><div className="flex items-center gap-3"><Avatar alt={name} className="h-16 w-16 overflow-hidden rounded-xl bg-brand-primary text-xl text-white" initials={name.slice(0, 1)} src={account?.profile_photo || undefined} /><div><p className="font-semibold text-ui-title">{name || "Not provided"}</p><p className="text-sm text-ui-body">{account?.email}</p></div></div><dl className="mt-6 grid gap-4 sm:grid-cols-2"><Detail label="Phone number" value={account?.phone_number} /><Detail label="Occupation" value={account?.occupation} /><Detail label="Qualifications" value={account?.qualifications.join(", ")} /></dl></Card><Card title="Location" action={<button className="min-h-9 rounded-full bg-brand-primary px-3.5 text-xs font-semibold text-white" onClick={onLocation} type="button">Update location</button>}>{account?.location ? <div className="flex items-start gap-3"><MapPin className="mt-0.5 h-4 w-4 text-brand-accent" /><div><p className="text-sm font-semibold text-ui-title">{account.location.address}</p><p className="mt-1 text-xs text-ui-body">{account.location.latitude}, {account.location.longitude}</p></div></div> : <p className="text-sm text-ui-body">No saved location.</p>}</Card></div>{editing ? <Editor title="Account details" onCancel={onCancel} onSave={onSave} saving={saving}><Field label="First name" onChange={(value) => onChange("firstName", value)} value={draft.firstName} /><Field label="Middle name" onChange={(value) => onChange("middleName", value)} value={draft.middleName} /><Field label="Last name" onChange={(value) => onChange("lastName", value)} value={draft.lastName} /><Field label="Email" onChange={(value) => onChange("email", value)} type="email" value={draft.email} /><Field disabled label="Phone number" onChange={(value) => onChange("phone", value)} type="tel" value={draft.phone} /><Field label="Occupation" onChange={(value) => onChange("occupation", value)} value={draft.occupation} /><Field label="Qualifications" onChange={(value) => onChange("qualifications", value)} value={draft.qualifications} /><Field label="DBS certificate number (UK only)" onChange={(value) => onChange("dbsNumber", value)} value={draft.dbsNumber} /></Editor> : null}</div>;
+  return <div className={`mx-auto grid max-w-[68rem] items-start gap-5 ${editing ? "lg:grid-cols-[minmax(0,1fr)_minmax(22rem,0.85fr)]" : "max-w-[44rem]"}`}><div className="space-y-5"><Card title="Account details" action={<EditButton onClick={onEdit} />}><div className="flex items-center gap-3"><Avatar alt={name} className="h-16 w-16 overflow-hidden rounded-full bg-brand-primary text-xl text-white" initials={name.slice(0, 1)} src={account?.profile_photo || undefined} /><div><p className="font-semibold text-ui-title">{name || "Not provided"}</p><p className="text-sm text-ui-body">{account?.email}</p></div></div><dl className="mt-6 grid gap-4 sm:grid-cols-2"><Detail label="Phone number" value={account?.phone_number} /><Detail label="Occupation" value={account?.occupation} /><Detail label="Qualifications" value={account?.qualifications.join(", ")} /></dl></Card><Card title="Location" action={<button className="min-h-9 rounded-full bg-brand-primary px-3.5 text-xs font-semibold text-white" onClick={onLocation} type="button">Update location</button>}>{account?.location ? <div className="flex items-start gap-3"><MapPin className="mt-0.5 h-4 w-4 text-brand-accent" /><div><p className="text-sm font-semibold text-ui-title">{account.location.address}</p><p className="mt-1 text-xs text-ui-body">{account.location.latitude}, {account.location.longitude}</p></div></div> : <p className="text-sm text-ui-body">No saved location.</p>}</Card></div>{editing ? <Editor title="Account details" onCancel={onCancel} onSave={onSave} saving={saving}><ProfilePhotoPicker currentPhoto={account?.profile_photo || ""} name={name} onPhoto={onPhoto} uploading={uploadingPhoto} /><Field label="First name" onChange={(value) => onChange("firstName", value)} value={draft.firstName} /><Field label="Middle name" onChange={(value) => onChange("middleName", value)} value={draft.middleName} /><Field label="Last name" onChange={(value) => onChange("lastName", value)} value={draft.lastName} /><Field label="Email" onChange={(value) => onChange("email", value)} type="email" value={draft.email} /><Field disabled label="Phone number" onChange={(value) => onChange("phone", value)} type="tel" value={draft.phone} /><Field label="Occupation" onChange={(value) => onChange("occupation", value)} value={draft.occupation} /><Field label="Qualifications" onChange={(value) => onChange("qualifications", value)} value={draft.qualifications} /><Field label="DBS certificate number (UK only)" onChange={(value) => onChange("dbsNumber", value)} value={draft.dbsNumber} /></Editor> : null}</div>;
 }
 
 function KycPanel({ draft, editing, error, kyc, loading, onCancel, onChange, onEdit, onFiles, onRetry, onSave, saving }: { draft: KycDraft; editing: boolean; error: string; kyc: TutorKyc | null; loading: boolean; onCancel: () => void; onChange: (field: "idNumber" | "idType", value: string) => void; onEdit: () => void; onFiles: (files: File[]) => void; onRetry: () => void; onSave: () => void; saving: boolean }) {

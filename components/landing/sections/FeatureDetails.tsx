@@ -35,7 +35,7 @@ export function FeatureDetails() {
                     </p>
                   </div>
                   <div className="crd p2" style={{"--i": "1", "left": "4.6em", "top": "10.4em", "width": "17.500em", "display": "flex", "gap": ".9em", "alignItems": "center"} as CSSProperties}>
-                    <img alt="" loading="lazy" src="/marketing-landing/img/iniobong.webp" style={{"width": "3.4em", "height": "3.4em", "borderRadius": ".8em"} as CSSProperties} />
+                    <img alt="" loading="lazy" src="/landing/img/iniobong.webp" style={{"width": "3.4em", "height": "3.4em", "borderRadius": ".8em"} as CSSProperties} />
                     <span>
                       <b>
                         Iniobong Udo
@@ -45,7 +45,7 @@ export function FeatureDetails() {
                     </span>
                   </div>
                   <div className="crd p2" style={{"--i": "2", "left": "2.4em", "top": "16.2em", "width": "17.500em", "display": "flex", "gap": ".9em", "alignItems": "center"} as CSSProperties}>
-                    <img alt="" loading="lazy" src="/marketing-landing/img/tutor.webp" style={{"width": "3.4em", "height": "3.4em", "borderRadius": ".8em"} as CSSProperties} />
+                    <img alt="" loading="lazy" src="/landing/img/tutor.webp" style={{"width": "3.4em", "height": "3.4em", "borderRadius": ".8em"} as CSSProperties} />
                     <span>
                       <b>
                         Oluyinka Emmanuel
@@ -90,7 +90,7 @@ export function FeatureDetails() {
                 <div className="art">
                   <div className="crd p2" style={{"left": "2.4em", "top": "3.2em", "width": "19em"} as CSSProperties}>
                     <div style={{"display": "flex", "gap": ".9em", "alignItems": "center"} as CSSProperties}>
-                      <img alt="" loading="lazy" src="/marketing-landing/img/tutor.webp" style={{"width": "3.8em", "height": "3.8em", "borderRadius": ".9em"} as CSSProperties} />
+                      <img alt="" loading="lazy" src="/landing/img/tutor.webp" style={{"width": "3.8em", "height": "3.8em", "borderRadius": ".9em"} as CSSProperties} />
                       <span>
                         <b style={{"fontSize": "1.1em"} as CSSProperties}>
                           Oluyinka Emmanuel

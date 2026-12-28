@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- Keep the supplied landing page image elements and dimensions. */
 import Link from "next/link";
 
-export function MarketingNavigation() {
+export function LandingNavigation() {
   return (
     <nav aria-label="Main" className="nav first" id="nav">
       <div className="bar0">
@@ -41,7 +41,7 @@ export function MarketingNavigation() {
           </ul>
         </div>
         <Link className="home" href="/">
-          <img alt="SPnovate home" src="/marketing-landing/img/sp-novate.svg" />
+          <img alt="SPnovate home" src="/landing/img/sp-novate.svg" />
         </Link>
         <div className="side end">
           <a className="sign" href="/login">

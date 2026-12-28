@@ -1,16 +1,3 @@
-import type { Metadata } from "next";
-import { AboutPage } from "@/components/public/AboutPage";
-import "../landing.css";
-import "../landing-sections.css";
-import "../landing-assets.css";
-import "../landing-motion.css";
-import "../public-pages.css";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "About SPnovate | Personal tutoring, made simple",
-  description: "Learn how SPnovate helps students find verified tutors and keep learning moving.",
-};
-
-export default function Page() {
-  return <AboutPage/>;
-}
+export default function About() { redirect("/#all-features"); }

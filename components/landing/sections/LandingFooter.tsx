@@ -3,20 +3,21 @@ import type { CSSProperties } from "react";
 import { PRODUCT_LINKS } from "@/config/productLinks";
 import Link from "next/link";
 
-export function MarketingFooter() {
+export function LandingFooter() {
   return (
     <footer className="foot2" id="foot">
-      <img alt="" loading="lazy" src="/marketing-landing/img/leaf-light.svg" />
+      <img alt="" loading="lazy" src="/landing/img/leaf-light.svg" />
       <div>
         <div className="fmain">
           <div className="fid">
-            <img alt="SPnovate" src="/marketing-landing/img/logo-white.svg" />
+            <img alt="SPnovate" src="/landing/img/logo-white.svg" />
             <p>
               Connecting students with verified tutors for online and 
               <br className="dbr" />
               in-person lessons. Find, book, learn and pay in one place.
             </p>
-            <ul className="soc">
+            <a className="footer-contact" href="#contact">Contact us</a>
+            <ul className="soc" aria-label="SPnovate social channels">
               <li>
                 <a aria-label="YouTube" href="https://youtube.com/@spnovate?si=7RNu_3nu-A9OdFKm">
                   <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -47,6 +48,7 @@ export function MarketingFooter() {
                   </svg>
                 </a>
               </li>
+              <li><a aria-label="X" href="https://x.com/spnovateltd?s=11&t=hMWl7xLEeF-ZK_riRtcqbA" target="_blank" rel="noopener noreferrer"><img src="/landing/img/x.svg" alt="" width="18" height="18" /></a></li>
             </ul>
           </div>
           <nav aria-label="Footer" className="fcols">
@@ -115,7 +117,7 @@ export function MarketingFooter() {
                   </a>
                 </li>
                 <li>
-                  <a href="/about">
+                  <a href="#all-features">
                     About
                   </a>
                 </li>
@@ -125,7 +127,7 @@ export function MarketingFooter() {
                   </a>
                 </li>
                 <li>
-                  <a href="/contact">
+                  <a href="#contact">
                     Contact
                   </a>
                 </li>
@@ -156,9 +158,7 @@ export function MarketingFooter() {
           </nav>
         </div>
         <div className="flast">
-          <p>
-            © 2026 SPnovate. All rights reserved.
-          </p>
+          <p>&copy; {new Date().getFullYear()} SPnovate. All rights reserved.</p>
           <ul>
             <li>
               <a href="/legal/spnovate-privacy-policy-ng-uk.pdf">

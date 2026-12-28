@@ -45,8 +45,8 @@ const openSauce = localFont({
 const openSauceSans = localFont({
   display: "swap",
   src: [
-    { path: "../public/marketing-landing/fonts/oss-600.woff2", weight: "600" },
-    { path: "../public/marketing-landing/fonts/oss-700.woff2", weight: "700" },
+    { path: "../public/landing/fonts/oss-600.woff2", weight: "600" },
+    { path: "../public/landing/fonts/oss-700.woff2", weight: "700" },
   ],
   variable: "--font-open-sauce-sans",
 });

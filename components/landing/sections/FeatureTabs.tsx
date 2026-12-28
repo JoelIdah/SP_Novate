@@ -80,7 +80,7 @@ export function FeatureTabs() {
       </div>
       <div aria-hidden="true" className="win2" id="win2">
         <div className="scr" id="x0">
-          <img alt="" height="1676" loading="lazy" src="/marketing-landing/img/screen-explore.webp" width="2592" />
+          <img alt="" height="1676" loading="lazy" src="/landing/img/screen-explore.webp" width="2592" />
           <div className="spot fsel" id="s1" style={{"--x": "269", "--y": "569", "--w": "476", "--h": "63"} as CSSProperties}>
             Mathematics
           </div>
@@ -114,7 +114,7 @@ export function FeatureTabs() {
           </div>
           <div className="spot tcard" style={{"--x": "219", "--y": "867", "--w": "1055", "--h": "393"} as CSSProperties}>
             <div>
-              <img alt="" src="/marketing-landing/img/tutor.webp" />
+              <img alt="" src="/landing/img/tutor.webp" />
               <span>
                 <b>
                   Oluyinka Emmanuel
@@ -152,7 +152,7 @@ export function FeatureTabs() {
           </div>
           <div className="spot tcard" style={{"--x": "1312", "--y": "867", "--w": "1055", "--h": "393"} as CSSProperties}>
             <div>
-              <img alt="" src="/marketing-landing/img/iniobong.webp" />
+              <img alt="" src="/landing/img/iniobong.webp" />
               <span>
                 <b>
                   Iniobong Udo
@@ -187,7 +187,7 @@ export function FeatureTabs() {
           </div>
           <div className="spot tcard" style={{"--x": "219", "--y": "1298", "--w": "1055", "--h": "393"} as CSSProperties}>
             <div>
-              <img alt="" src="/marketing-landing/img/enzo.webp" />
+              <img alt="" src="/landing/img/enzo.webp" />
               <span>
                 <b>
                   Enzo Bassey
@@ -222,7 +222,7 @@ export function FeatureTabs() {
           </div>
           <div className="spot tcard" style={{"--x": "1312", "--y": "1298", "--w": "1055", "--h": "393"} as CSSProperties}>
             <div>
-              <img alt="" src="/marketing-landing/img/sandra.webp" />
+              <img alt="" src="/landing/img/sandra.webp" />
               <span>
                 <b>
                   Sandra Bello
@@ -263,7 +263,7 @@ export function FeatureTabs() {
           </div>
         </div>
         <div className="scr" id="x1">
-          <img alt="" height="1676" loading="lazy" src="/marketing-landing/img/screen-profile.webp" width="2592" />
+          <img alt="" height="1676" loading="lazy" src="/landing/img/screen-profile.webp" width="2592" />
           <div className="spot veil" id="ve" style={{"--x": "0", "--y": "0", "--w": "2592", "--h": "1676"} as CSSProperties}>
           </div>
           <div className="spot side2" id="sd" style={{"--x": "1690", "--y": "24", "--w": "878", "--h": "1480"} as CSSProperties}>
@@ -271,7 +271,7 @@ export function FeatureTabs() {
               Book a session
             </h3>
             <div className="who2">
-              <img alt="" src="/marketing-landing/img/tutor.webp" />
+              <img alt="" src="/landing/img/tutor.webp" />
               <span>
                 <b>
                   Oluyinka Emmanuel
@@ -355,7 +355,7 @@ export function FeatureTabs() {
           </div>
         </div>
         <div className="scr" id="x2">
-          <img alt="" height="1676" loading="lazy" src="/marketing-landing/img/screen-resources.webp" width="2592" />
+          <img alt="" height="1676" loading="lazy" src="/landing/img/screen-resources.webp" width="2592" />
           <div className="spot ltab" id="lt0" style={{"--x": "270", "--y": "216", "--w": "152", "--h": "60"} as CSSProperties}>
             Videos
           </div>
@@ -478,7 +478,7 @@ export function FeatureTabs() {
           </div>
         </div>
         <div className="scr" id="x3">
-          <img alt="" height="1676" loading="lazy" src="/marketing-landing/img/screen-tutor.webp" width="2592" />
+          <img alt="" height="1676" loading="lazy" src="/landing/img/screen-tutor.webp" width="2592" />
           <div className="spot num4" style={{"--x": "257", "--y": "802", "--w": "200", "--h": "62"} as CSSProperties}>
             96%
           </div>

@@ -7,13 +7,13 @@ const F=[['Find a tutor','Search by subject, time and distance'],['Verified tuto
 const S=[['SPmeet','Calm, consent-first video meetings','sp-meet'],['SPevent','Sell tickets and stream your event','sp-event']];
 const word=t=>`<b><span class="real">${t}</span><span class="fx" aria-hidden="true"></span></b>`;
 const featureStrip={'Find a tutor':0,'Verified tutors':1,'Easy booking':2,'Clear costs':3,'Protected payments':4,'Chat and resources':6};
-const destination=t=>t==='SPmeet'?document.querySelector('.marketing-landing').dataset.meetHref:t==='SPevent'?document.querySelector('.marketing-landing').dataset.eventHref:t==='SPnovate'?'/':t==='Sign in'?'/login':t==='About'?'/about':t==='Contact'?'/contact':t==='See every feature'?'#all-features':'/signup';
-const links=(a,from=0)=>`<div class="links">${a.map(([t,d,img],i)=>`<a class="link" href="${Object.hasOwn(featureStrip,t)?'#all-features':destination(t)}" ${Object.hasOwn(featureStrip,t)?`data-strip="${featureStrip[t]}"`:''} style="--r:${from+(i>>1)}">${img?`<img src="/marketing-landing/img/${img}.svg" alt="">`:''}${word(t)}<small>${d}</small></a>`).join('')}</div>`;
+const destination=t=>t==='SPmeet'?document.querySelector('.landing').dataset.meetHref:t==='SPevent'?document.querySelector('.landing').dataset.eventHref:t==='SPnovate'?'/':t==='Sign in'?'/login':t==='About'?'#all-features':t==='Contact'?'#contact':t==='See every feature'?'#all-features':'/signup';
+const links=(a,from=0)=>`<div class="links">${a.map(([t,d,img],i)=>`<a class="link" href="${Object.hasOwn(featureStrip,t)?'#all-features':destination(t)}" ${Object.hasOwn(featureStrip,t)?`data-strip="${featureStrip[t]}"`:''} style="--r:${from+(i>>1)}">${img?`<img src="/landing/img/${img}.svg" alt="">`:''}${word(t)}<small>${d}</small></a>`).join('')}</div>`;
 const go='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';
-const feat=(img,t,d,n,mark)=>`<a class="feat" href="${destination(t)}" style="--n:${n}"><img${mark?' class="mark"':''} src="/marketing-landing/img/${img}" alt=""><span>${word(t)}<small>${d}</small></span>${go}</a>`;
-const views={features:`<h2>Built for students and tutors</h2>${links(F)}${feat('tutor.webp','See every feature','From the first search to the last session',3)}<div class="quick top"><a href="/about">About</a><a href="#faq">FAQ</a></div>`,
+const feat=(img,t,d,n,mark)=>`<a class="feat" href="${destination(t)}" style="--n:${n}"><img${mark?' class="mark"':''} src="/landing/img/${img}" alt=""><span>${word(t)}<small>${d}</small></span>${go}</a>`;
+const views={features:`<h2>Built for students and tutors</h2>${links(F)}${feat('tutor.webp','See every feature','From the first search to the last session',3)}<div class="quick top"><a href="#faq">FAQ</a></div>`,
  products:`<h2>More from SP</h2>${links(S)}${feat('logo-white.svg','SPnovate','You’re here. Find, book and pay for verified tutors',1,1)}`,
- all:`<h2>Features</h2>${links(F)}<h2>More from SP</h2>${links(S,3)}<div class="quick"><a href="#pricing">Pricing</a><a href="/about">About</a><a href="#faq">FAQ</a><a href="/login">Sign in</a></div>`};
+ all:`<h2>Features</h2>${links(F)}<h2>More from SP</h2>${links(S,3)}<div class="quick"><a href="#pricing">Pricing</a><a href="#faq">FAQ</a><a href="/login">Sign in</a></div>`};
 const panel=$('panel');for(const k in views){const v=document.createElement('div');v.className='view';v.id='v-'+k;v.innerHTML=views[k];panel.append(v)}
 
 /* menu */

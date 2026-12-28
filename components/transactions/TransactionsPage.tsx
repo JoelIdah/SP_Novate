@@ -1,4 +1,6 @@
 "use client";
+import { sessionTypeLabel } from "@/lib/sessionType";
+
 
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowLeft, BanknoteArrowDown, CheckCircle2, Copy, EllipsisVertical, Landmark, Wallet } from "lucide-react";
@@ -244,7 +246,7 @@ export default function TransactionsPage({ role }: { role: TransactionRole }) {
               </DetailsBlock>
               <DetailsBlock title="Booking summary">
                 <DetailRow label="Department" value={details.summary.department} />
-                <DetailRow label="Session type" value={words(details.summary.session_type)} />
+                <DetailRow label="Session type" value={sessionTypeLabel(details.summary.session_type)} />
                 <DetailRow label="Number of weeks" value={number(details.summary.number_of_weeks)} />
                 <DetailRow label="Session duration" value={sessionDuration(details.summary)} />
                 <DetailRow label="Payment option" value={words(details.summary.payment_option)} />

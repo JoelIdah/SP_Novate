@@ -1,11 +1,11 @@
 /* eslint-disable @next/next/no-img-element -- Keep the supplied landing page image elements and dimensions. */
 import type { CSSProperties } from "react";
 
-export function MarketingHero() {
+export function LandingHero() {
   return (
     <header className="hero" id="hero">
       <div className="clip">
-        <img alt="" className="leaf" src="/marketing-landing/img/leaf-hero.svg" />
+        <img alt="" className="leaf" src="/landing/img/leaf-hero.svg" />
       </div>
       <div className="words">
         <h1>
@@ -31,8 +31,8 @@ export function MarketingHero() {
       <div className="stage">
         <div aria-label="The SPnovate student dashboard, with sessions booked, completed and ongoing, a list of bookings and messages from tutors." className="win" role="img">
           <div aria-hidden="true" className="box">
-            <img alt="" className="wide" height="1676" src="/marketing-landing/img/screen-student.webp" width="2592" />
-            <img alt="" className="small" height="1804" src="/marketing-landing/img/screen-phone.webp" width="880" />
+            <img alt="" className="wide" height="1676" src="/landing/img/screen-student.webp" width="2592" />
+            <img alt="" className="small" height="1804" src="/landing/img/screen-phone.webp" width="880" />
             <div className="wide">
               <div className="at stat" data-k="booked" style={{"--x": "220", "--y": "500", "--w": "495", "--h": "166", "--i": "0"} as CSSProperties}>
                 <b>
@@ -106,7 +106,7 @@ export function MarketingHero() {
                 </span>
               </div>
               <div className="at msg" style={{"--x": "1360", "--y": "874", "--w": "986", "--h": "112", "--i": "2"} as CSSProperties}>
-                <img alt="" src="/marketing-landing/img/tutor.webp" />
+                <img alt="" src="/landing/img/tutor.webp" />
                 <span>
                   <b>
                     Oluyinka Emmanuel
@@ -118,7 +118,7 @@ export function MarketingHero() {
                 </i>
               </div>
               <div className="at msg" style={{"--x": "1360", "--y": "986", "--w": "986", "--h": "112", "--i": "3"} as CSSProperties}>
-                <img alt="" src="/marketing-landing/img/iniobong.webp" />
+                <img alt="" src="/landing/img/iniobong.webp" />
                 <span>
                   <b>
                     Iniobong Udo
@@ -130,7 +130,7 @@ export function MarketingHero() {
                 </i>
               </div>
               <div className="at msg" style={{"--x": "1360", "--y": "1098", "--w": "986", "--h": "112", "--i": "4"} as CSSProperties}>
-                <img alt="" src="/marketing-landing/img/enzo.webp" />
+                <img alt="" src="/landing/img/enzo.webp" />
                 <span>
                   <b>
                     Enzo Bassey

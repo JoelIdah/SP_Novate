@@ -7,6 +7,7 @@ import { ErrorState } from "../ui/ErrorState";
 import ResponsiveSheet from "../ui/ResponsiveSheet";
 import { SelectMenu, type SelectMenuOption } from "../ui/SelectMenu";
 import type { TutorBookingRules, TutorSubject } from "./tutorSettings";
+import { sessionTypeLabel } from "@/lib/sessionType";
 
 export type SubjectDraft = {
   days: string[];
@@ -41,7 +42,7 @@ type Props = {
 };
 
 const weekDays = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
-const sessionTypes: SelectMenuOption[] = [{ label: "Private", value: "private" }, { label: "Online", value: "online" }];
+const sessionTypes: SelectMenuOption[] = [{ label: "Online", value: "online" }, { label: "Onsite", value: "private" }];
 const levels: SelectMenuOption[] = [{ label: "Beginner", value: "beginner" }, { label: "Intermediate", value: "intermediate" }, { label: "Advanced", value: "advanced" }, { label: "Any level", value: "any_level" }];
 const periods: SelectMenuOption[] = [1, 2, 3, 4].map((hours) => ({ label: `${hours} hour${hours === 1 ? "" : "s"}`, value: String(hours) }));
 
@@ -178,7 +179,7 @@ function SubjectsList({ onEdit, subjects }: { onEdit: (subject: TutorSubject) =>
     {subjects.map((subject, index) => {
       const teachingDays = teachingDaysText(subject.days ?? []);
       return <article className="relative grid grid-cols-2 gap-4 border-b border-ui-border px-4 py-4 last:border-b-0 sm:grid-cols-3 lg:grid-cols-[minmax(15rem,1.55fr)_minmax(9rem,0.8fr)_minmax(8rem,0.7fr)_minmax(14rem,1.2fr)_5rem] lg:items-center lg:px-5" key={subject.public_id ?? `${subject.department}-${subject.subject}-${index}`}>
-        <div className="col-span-2 min-w-0 pr-20 sm:col-span-3 lg:col-span-1 lg:pr-0"><h2 className="truncate text-sm font-bold text-ui-title">{subject.subject}</h2><p className="mt-0.5 truncate text-xs text-ui-body">{subject.department} · {words(subject.session_type)} · {words(subject.level)}</p></div>
+        <div className="col-span-2 min-w-0 pr-20 sm:col-span-3 lg:col-span-1 lg:pr-0"><h2 className="truncate text-sm font-bold text-ui-title">{subject.subject}</h2><p className="mt-0.5 truncate text-xs text-ui-body">{subject.department} · {sessionTypeLabel(subject.session_type)} · {words(subject.level)}</p></div>
         <ListValue label="Rate" value={`${formatRate(subject.rate_hourly, subjectCurrency(subject))} / hour`} />
         <ListValue label="Max duration" value={`${subject.period} hour${subject.period === 1 ? "" : "s"}`} />
         <div className="col-span-2 min-w-0 sm:col-span-3 lg:col-span-1"><p className="mb-1 text-[0.68rem] font-semibold uppercase tracking-[0.06em] text-[#8a92a5] lg:hidden">Teaching days</p><p className="text-sm font-semibold leading-5 text-[#41495e]">{teachingDays}</p></div>
@@ -298,7 +299,7 @@ function ReviewStep({ bookingRules, currency, draft, onStepChange }: EditorProps
           <ReviewItem label="Department" value={draft.department} />
           <ReviewItem label="Subject" value={draft.subject} />
           <ReviewItem label="Teaching level" value={words(draft.level)} />
-          <ReviewItem label="Session type" value={words(draft.sessionType)} />
+          <ReviewItem label="Session type" value={sessionTypeLabel(draft.sessionType)} />
           <ReviewItem label="Hourly rate" value={`${formatRate(Number(draft.rateHourly), currency)} / hour`} />
           <ReviewItem label="Maximum duration" value={`${draft.period} hour${draft.period === "1" ? "" : "s"}`} />
         </dl>

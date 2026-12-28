@@ -1,4 +1,6 @@
 "use client";
+import { sessionTypeLabel } from "@/lib/sessionType";
+
 
 import {
   CalendarDays,
@@ -49,7 +51,7 @@ export function SubjectOfferingPicker({ onSelect, selectedIndex, subjects }: Sub
   const normalizedQuery = query.trim().toLowerCase();
   const filteredSubjects = subjects
     .map((subject, index) => ({ subject, index }))
-    .filter(({ subject }) => !normalizedQuery || [subject.subject, subject.department, subject.level, subject.session_type]
+    .filter(({ subject }) => !normalizedQuery || [subject.subject, subject.department, subject.level, sessionTypeLabel(subject.session_type)]
       .some((value) => value.toLowerCase().includes(normalizedQuery)));
 
   useEffect(() => {
@@ -108,7 +110,7 @@ export function SubjectOfferingPicker({ onSelect, selectedIndex, subjects }: Sub
           onClick={() => { setQuery(""); setDesktopOpen((current) => !current); }}
           type="button"
         >
-          <span className="min-w-0"><span className="block truncate text-sm font-bold text-[#353c51]">{selectedSubject.subject}</span><span className="mt-0.5 block truncate text-[0.68rem] font-medium text-[#8a92a6]">{selectedSubject.department} · {titleCase(selectedSubject.level)} · {titleCase(selectedSubject.session_type)}</span></span>
+          <span className="min-w-0"><span className="block truncate text-sm font-bold text-[#353c51]">{selectedSubject.subject}</span><span className="mt-0.5 block truncate text-[0.68rem] font-medium text-[#8a92a6]">{selectedSubject.department} · {titleCase(selectedSubject.level)} · {sessionTypeLabel(selectedSubject.session_type)}</span></span>
           <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-primary-soft text-brand-accent"><ChevronDown className={`h-4 w-4 transition-transform ${desktopOpen ? "rotate-180" : ""}`} /></span>
         </button>
 
@@ -119,7 +121,7 @@ export function SubjectOfferingPicker({ onSelect, selectedIndex, subjects }: Sub
           onClick={() => { setQuery(""); setMobileOpen(true); }}
           type="button"
         >
-          <span className="min-w-0"><span className="block truncate text-sm font-bold text-[#353c51]">{selectedSubject.subject}</span><span className="mt-0.5 block truncate text-[0.68rem] font-medium text-[#8a92a6]">{selectedSubject.department} · {titleCase(selectedSubject.level)} · {titleCase(selectedSubject.session_type)}</span></span>
+          <span className="min-w-0"><span className="block truncate text-sm font-bold text-[#353c51]">{selectedSubject.subject}</span><span className="mt-0.5 block truncate text-[0.68rem] font-medium text-[#8a92a6]">{selectedSubject.department} · {titleCase(selectedSubject.level)} · {sessionTypeLabel(selectedSubject.session_type)}</span></span>
           <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-primary-soft text-brand-accent"><ChevronDown className="h-4 w-4" /></span>
         </button>
 
@@ -162,7 +164,7 @@ function OfferingList({ className = "", filteredSubjects, id, onSelect, selected
     <div className={`max-h-[20rem] overflow-y-auto overscroll-contain p-2 ${className}`} id={id} role="listbox">
       {filteredSubjects.map(({ subject, index }) => {
         const selected = index === selectedIndex;
-        return <button aria-selected={selected} className={`flex min-h-[3.75rem] w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left ${selected ? "bg-brand-primary-soft" : "hover:bg-[#f6f7fa]"}`} key={subjectKey(subject, index)} onClick={() => onSelect(index)} role="option" type="button"><span className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${selected ? "bg-brand-primary text-white" : "bg-[#eef1f6] text-[#70798f]"}`}>{subject.subject.charAt(0).toUpperCase()}</span><span className="min-w-0 flex-1"><span className={`block truncate text-sm font-bold ${selected ? "text-brand-primary" : "text-[#3e465a]"}`}>{subject.subject}</span><span className="mt-0.5 block truncate text-[0.66rem] font-medium text-[#8a92a6]">{subject.department} · {titleCase(subject.session_type)}</span></span><span className="shrink-0 text-right"><span className={`block text-xs font-bold ${selected ? "text-brand-accent" : "text-[#596277]"}`}>{formatRate(subject)}/hr</span>{selected ? <Check className="ml-auto mt-1 h-3.5 w-3.5 text-brand-accent" /> : null}</span></button>;
+        return <button aria-selected={selected} className={`flex min-h-[3.75rem] w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left ${selected ? "bg-brand-primary-soft" : "hover:bg-[#f6f7fa]"}`} key={subjectKey(subject, index)} onClick={() => onSelect(index)} role="option" type="button"><span className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${selected ? "bg-brand-primary text-white" : "bg-[#eef1f6] text-[#70798f]"}`}>{subject.subject.charAt(0).toUpperCase()}</span><span className="min-w-0 flex-1"><span className={`block truncate text-sm font-bold ${selected ? "text-brand-primary" : "text-[#3e465a]"}`}>{subject.subject}</span><span className="mt-0.5 block truncate text-[0.66rem] font-medium text-[#8a92a6]">{subject.department} · {sessionTypeLabel(subject.session_type)}</span></span><span className="shrink-0 text-right"><span className={`block text-xs font-bold ${selected ? "text-brand-accent" : "text-[#596277]"}`}>{formatRate(subject)}/hr</span>{selected ? <Check className="ml-auto mt-1 h-3.5 w-3.5 text-brand-accent" /> : null}</span></button>;
       })}
       {!filteredSubjects.length ? <div className="px-4 py-10 text-center"><p className="text-sm font-semibold text-[#596277]">No matching subjects</p><p className="mt-1 text-xs text-[#8a92a6]">Try a different subject or department.</p></div> : null}
     </div>

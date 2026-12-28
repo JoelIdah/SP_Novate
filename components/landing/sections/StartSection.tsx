@@ -3,7 +3,7 @@
 export function StartSection() {
   return (
     <section aria-labelledby="start-h" className="cta2" id="start">
-      <img alt="" loading="lazy" src="/marketing-landing/img/leaf-light.svg" />
+      <img alt="" loading="lazy" src="/landing/img/leaf-light.svg" />
       <h2 id="start-h">
         <span>
           Learning, made simple.

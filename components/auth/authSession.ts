@@ -13,6 +13,8 @@ export type SessionUser = {
   tutorStatus: TutorStatus | "";
 };
 
+
+
 type SessionUserInput = {
   email?: string;
   first_name?: string;

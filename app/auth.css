@@ -32,7 +32,7 @@
 .auth-text-input:focus,
 .auth-input-shell:focus-within,
 .auth-code-input:focus {
-  border-color: #6b68e8 !important;
+  border-color: var(--brand-accent) !important;
   outline: none !important;
   outline-offset: 0 !important;
 }
@@ -57,7 +57,7 @@
 .profile-setup-field:focus,
 .profile-setup-field:focus-visible,
 .profile-setup-phone-shell:focus-within {
-  border-color: #6b68e8 !important;
+  border-color: var(--brand-accent) !important;
   outline: none !important;
   outline-offset: 0 !important;
   box-shadow: none !important;

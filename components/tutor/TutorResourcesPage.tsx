@@ -7,13 +7,11 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { createPortal } from "react-dom";
 import {
   Archive,
   BookOpen,
   Boxes,
   Check,
-  EllipsisVertical,
   Info,
   Lightbulb,
   Upload,
@@ -25,119 +23,38 @@ import { requestJson } from "../auth/request";
 import { DashboardShell } from "../layout/DashboardShell";
 import { DataToolbar } from "../ui/DataToolbar";
 import { DataTableShell } from "../ui/DataTableShell";
+import { ErrorState } from "../ui/ErrorState";
+import { InfiniteScrollTrigger } from "../ui/InfiniteScrollTrigger";
+import { useNotifications } from "../ui/Notifications";
 import { SelectMenu } from "../ui/SelectMenu";
 import { TableFilters } from "../ui/TableFilters";
-import { StatusIndicator, type StatusTone } from "../ui/StatusIndicator";
+import { StatusIndicator } from "../ui/StatusIndicator";
 import { TutorNavbar } from "./TutorNavbar";
-
-type ResourceTab = "manage" | "archive";
-type ResourceType = "Videos" | "Links" | "Docs.";
-type ResourceStatus = "Published" | "Draft";
-type CreateResourceType = "video" | "link" | "docs";
-type CreateResourceStatus = "draft" | "published";
-type ResourceDeliveryMethod = "upload" | "link";
-
-type CreateResourceForm = {
-  title: string;
-  deliveryMethod: ResourceDeliveryMethod;
-  department: string;
-  subject: string;
-  description: string;
-  linkUrl: string;
-};
-
-const initialCreateResourceForm: CreateResourceForm = {
-  title: "",
-  deliveryMethod: "upload",
-  department: "",
-  subject: "",
-  description: "",
-  linkUrl: "",
-};
-
-type ResourceRow = {
-  publicId: string;
-  title: string;
-  type: ResourceType;
-  department: string;
-  subject: string;
-  date: string;
-  status: ResourceStatus;
-  isArchived: boolean;
-  archivedBy: string;
-  description: string;
-  linkUrl: string;
-};
-
-type ResourceRecord = {
-  public_id?: string;
-  created_at?: string;
-  date?: string;
-  updated_at?: string;
-  department: string;
-  duration?: string;
-  description?: string;
-  is_archived?: boolean;
-  link_url?: string;
-  status?: CreateResourceStatus;
-  archived_by?: string;
-  subject: string;
-  title: string;
-  type: CreateResourceType;
-};
-
-type ResourcesResponse = {
-  code?: number;
-  data?: {
-    data?: ResourceRecord[];
-    page?: number;
-    page_size?: number;
-    total?: number;
-    total_pages?: number;
-  };
-  message?: string;
-  status?: string;
-};
-
-type ResourceCategory = {
-  public_id: string;
-  department: string;
-  subjects: Array<{ category_id: number; subject: string }>;
-};
-
-type CategoriesResponse = {
-  data?: ResourceCategory[];
-  message?: string;
-};
-
-const displayType: Record<CreateResourceType, ResourceType> = {
-  video: "Videos",
-  link: "Links",
-  docs: "Docs.",
-};
-
-const displayStatus: Record<CreateResourceStatus, ResourceStatus> = {
-  published: "Published",
-  draft: "Draft",
-};
-
-function formatResourceDate(value: string) {
-  const date = new Date(value);
-  return Number.isNaN(date.valueOf())
-    ? value
-    : new Intl.DateTimeFormat("en-GB", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      }).format(date);
-}
-
-const statusTone: Record<ResourceStatus, StatusTone> = {
-  Published: "success",
-  Draft: "info",
-};
+import {
+  ResourceFeatureCard as FeatureCard,
+  ResourceMoreMenu,
+  ResourceTabButton as TabButton,
+} from "./TutorResourceListUi";
+import {
+  displayStatus,
+  displayType,
+  formatResourceDate,
+  initialCreateResourceForm,
+  statusTone,
+  type CategoriesResponse,
+  type CreateResourceForm,
+  type CreateResourceStatus,
+  type CreateResourceType,
+  type ResourceCategory,
+  type ResourceRow,
+  type ResourcesResponse,
+  type ResourceStatus,
+  type ResourceTab,
+  type ResourceType,
+} from "./tutorResources";
 
 export default function TutorResourcesPage() {
+  const { notify } = useNotifications();
   const [activeTab, setActiveTab] = useState<ResourceTab>("manage");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [successStatus, setSuccessStatus] =
@@ -318,7 +235,7 @@ export default function TutorResourcesPage() {
   return (
     <>
       <DashboardShell navbar={<TutorNavbar active="Resources" />}>
-        <section className="w-full py-4 md:py-5">
+        <section className="resource-view-motion w-full py-4 md:py-5" data-resource-view={activeTab}>
           <div className="flex flex-wrap items-center gap-3 border-b border-[#e4e8f2] pb-4">
             <TabButton
               active={activeTab === "manage"}
@@ -460,21 +377,7 @@ export default function TutorResourcesPage() {
             }
           />
 
-          {resourcesError ? (
-            <div
-              className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-[#f0d6b5] bg-[#fff9f1] px-3 py-2 text-xs font-medium text-[#8b5a20]"
-              role="alert"
-            >
-              <span>{resourcesError}</span>
-              <button
-                className="shrink-0 font-semibold underline"
-                onClick={() => void loadResources()}
-                type="button"
-              >
-                Try again
-              </button>
-            </div>
-          ) : null}
+          {resourcesError ? <ErrorState className="mt-3" message="We couldn’t show your resources right now. Your filters have been kept." onRetry={() => void loadResources()} retrying={resourcesLoading} title="Resources couldn’t load" /> : null}
 
           <DataTableShell className="mt-4" onReachEnd={loadNextPage}>
             <table className="w-full min-w-[840px] border-collapse text-left text-[0.74em] text-[#5f667b]">
@@ -606,7 +509,7 @@ export default function TutorResourcesPage() {
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="truncate text-[0.78em] font-semibold text-[#2f3547]">
+                    <p className="truncate text-[0.78em] font-semibold text-ui-title">
                       {row.title}
                     </p>
                     <p className="mt-0.5 truncate text-[0.64em] text-[#7a8299]">
@@ -676,6 +579,11 @@ export default function TutorResourcesPage() {
             setResourceActionMode(null);
           }}
           onChanged={() => {
+            notify({
+              message: resourceActionMode === "archive" ? "The resource has been moved to your archive." : "The resource details have been updated.",
+              title: resourceActionMode === "archive" ? "Resource archived" : "Resource updated",
+              tone: "success",
+            });
             setSelectedResource(null);
             setResourceActionMode(null);
             setRefreshKey((current) => current + 1);
@@ -691,195 +599,6 @@ export default function TutorResourcesPage() {
         }}
         status={successStatus}
       />
-    </>
-  );
-}
-
-function TabButton({
-  active,
-  icon,
-  label,
-  onClick,
-}: {
-  active: boolean;
-  icon: ReactNode;
-  label: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      className={`inline-flex h-9 items-center gap-2 rounded-full px-3 text-[0.76em] font-semibold ${
-        active ? "bg-[#eef0ff] text-[#262563]" : "bg-[#f4f5f8] text-[#6d7488]"
-      }`}
-      onClick={onClick}
-      type="button"
-    >
-      {icon}
-      {label}
-    </button>
-  );
-}
-
-function InfiniteScrollTrigger({
-  enabled,
-  onVisible,
-}: {
-  enabled: boolean;
-  onVisible: () => void;
-}) {
-  const triggerRef = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    const trigger = triggerRef.current;
-    if (!enabled || !trigger) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) onVisible();
-      },
-      { rootMargin: "160px" },
-    );
-    observer.observe(trigger);
-    return () => observer.disconnect();
-  }, [enabled, onVisible]);
-  return <div aria-hidden className="h-px" ref={triggerRef} />;
-}
-
-function FeatureCard({
-  icon,
-  iconClassName,
-  title,
-  text,
-}: {
-  icon: ReactNode;
-  iconClassName: string;
-  title: string;
-  text: string;
-}) {
-  return (
-    <article className="rounded-lg border border-[#dfe5f0] bg-white p-4">
-      <div className="flex items-start gap-3">
-        <span
-          className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md ${iconClassName}`}
-        >
-          {icon}
-        </span>
-        <div>
-          <h3 className="text-[0.86em] font-semibold text-[#2f3547]">
-            {title}
-          </h3>
-          <p className="mt-1 text-[0.66em] leading-relaxed text-[#7a8299]">
-            {text}
-          </p>
-        </div>
-      </div>
-    </article>
-  );
-}
-
-function ResourceMoreMenu({
-  onArchive,
-  onEdit,
-  resource,
-}: {
-  onArchive: () => void;
-  onEdit: () => void;
-  resource: ResourceRow;
-}) {
-  const [open, setOpen] = useState(false);
-  const [position, setPosition] = useState({ right: 16, top: 0 });
-  const buttonRef = useRef<HTMLButtonElement | null>(null);
-  const menuRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const close = (event: PointerEvent) => {
-      const target = event.target as Node;
-      if (
-        !buttonRef.current?.contains(target) &&
-        !menuRef.current?.contains(target)
-      )
-        setOpen(false);
-    };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("pointerdown", close);
-    document.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.removeEventListener("pointerdown", close);
-      document.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [open]);
-
-  const toggle = () => {
-    if (!open && buttonRef.current) {
-      const rect = buttonRef.current.getBoundingClientRect();
-      const estimatedHeight =
-        resource.type === "Links" && resource.linkUrl ? 132 : 92;
-      setPosition({
-        right: Math.max(8, window.innerWidth - rect.right),
-        top:
-          rect.bottom + estimatedHeight > window.innerHeight
-            ? Math.max(8, rect.top - estimatedHeight)
-            : rect.bottom + 5,
-      });
-    }
-    setOpen((current) => !current);
-  };
-
-  return (
-    <>
-      <button
-        aria-expanded={open}
-        aria-label={`More options for ${resource.title}`}
-        className="ml-auto flex h-8 w-8 shrink-0 items-center justify-center rounded-full hover:bg-[#eef0f6]"
-        onClick={toggle}
-        ref={buttonRef}
-        type="button"
-      >
-        <EllipsisVertical className="h-3.5 w-3.5 text-[#6f768c]" />
-      </button>
-      {open
-        ? createPortal(
-            <div
-              className="fixed z-[90] min-w-40 overflow-hidden rounded-lg border border-[#dfe4ee] bg-white p-1.5 shadow-[0_12px_30px_rgba(31,40,74,0.16)]"
-              ref={menuRef}
-              style={{ right: position.right, top: position.top }}
-            >
-              <button
-                className="flex h-10 w-full items-center rounded-md px-3 text-left text-sm font-semibold text-[#3f4759] hover:bg-[#f5f7fb]"
-                onClick={() => {
-                  setOpen(false);
-                  onEdit();
-                }}
-                type="button"
-              >
-                Edit
-              </button>
-              {resource.type === "Links" && resource.linkUrl ? (
-                <a
-                  className="flex h-10 items-center rounded-md px-3 text-sm font-semibold text-[#3f4759] hover:bg-[#f5f7fb]"
-                  href={resource.linkUrl}
-                  onClick={() => setOpen(false)}
-                  rel="noreferrer"
-                  target="_blank"
-                >
-                  Open link
-                </a>
-              ) : null}
-              <button
-                className="flex h-10 w-full items-center rounded-md px-3 text-left text-sm font-semibold text-brand-danger hover:bg-[#fff4f4]"
-                onClick={() => {
-                  setOpen(false);
-                  onArchive();
-                }}
-                type="button"
-              >
-                Archive
-              </button>
-            </div>,
-            document.body,
-          )
-        : null}
     </>
   );
 }
@@ -994,7 +713,7 @@ function ResourceActionsSheet({
           >
             Archive resource?
           </h2>
-          <p className="mt-2 text-center text-sm leading-relaxed text-[#6f7891]">
+          <p className="mt-2 text-center text-sm leading-relaxed text-ui-body">
             “{resource.title}” will move from Manage resources to the Archive
             tab.
           </p>
@@ -1008,7 +727,7 @@ function ResourceActionsSheet({
           ) : null}
           <div className="mt-5 grid grid-cols-2 gap-2">
             <button
-              className="h-10 rounded-full bg-[#f0f1f4] text-sm font-semibold text-[#2f3547]"
+              className="h-10 rounded-full bg-[#f0f1f4] text-sm font-semibold text-ui-title"
               disabled={submitting}
               onClick={onClose}
               type="button"
@@ -1040,7 +759,7 @@ function ResourceActionsSheet({
           <h2 className="text-lg font-semibold text-[#1f2537]">
             Edit resource
           </h2>
-          <p className="mt-1 text-xs text-[#6f7891]">
+          <p className="mt-1 text-xs text-ui-body">
             The file or link cannot be replaced when editing.
           </p>
         </div>
@@ -1048,7 +767,7 @@ function ResourceActionsSheet({
           <div className="space-y-4">
             <Field label="Title">
               <input
-                className="h-10 w-full rounded-md border border-[#d7deeb] px-3 text-sm outline-none focus:border-[#6b68e8]"
+                className="h-10 w-full rounded-md border border-[#d7deeb] px-3 text-sm outline-none focus:border-brand-accent"
                 disabled={submitting}
                 onChange={(event) =>
                   setForm((current) => ({
@@ -1130,7 +849,7 @@ function ResourceActionsSheet({
         </div>
         <div className="flex gap-2 border-t border-[#eceff5] px-4 py-3 xl:px-0">
           <button
-            className="h-10 flex-1 rounded-full bg-[#f0f1f4] text-sm font-semibold text-[#2f3547]"
+            className="h-10 flex-1 rounded-full bg-[#f0f1f4] text-sm font-semibold text-ui-title"
             disabled={submitting}
             onClick={onClose}
             type="button"
@@ -1361,7 +1080,7 @@ function CreateResourceSheet({
           <h2 className="text-[1.2rem] font-semibold text-[#1f2537]">
             Add Resources
           </h2>
-          <p className="mt-1 text-[0.82rem] text-[#6f7891]">
+          <p className="mt-1 text-[0.82rem] text-ui-body">
             Upload or link materials for your students
           </p>
         </div>
@@ -1371,7 +1090,7 @@ function CreateResourceSheet({
             <Field label="Title">
               <input
                 aria-invalid={touched.title && !titleValid}
-                className={`h-10 w-full rounded-md border px-3 text-[0.82rem] text-[#1f2537] outline-none focus:border-[#6b68e8] ${touched.title && !titleValid ? "border-brand-danger" : "border-[#d7deeb]"}`}
+                className={`h-10 w-full rounded-md border px-3 text-[0.82rem] text-[#1f2537] outline-none focus:border-brand-accent ${touched.title && !titleValid ? "border-brand-danger" : "border-[#d7deeb]"}`}
                 disabled={isSubmitting}
                 onBlur={() =>
                   setTouched((current) => ({ ...current, title: true }))
@@ -1450,7 +1169,7 @@ function CreateResourceSheet({
             ) : null}
             <Field label="Description">
               <textarea
-                className="h-28 w-full resize-none rounded-md border border-[#d7deeb] px-3 py-2 text-[0.82rem] outline-none placeholder:text-[#8f97aa] focus:border-[#6b68e8]"
+                className="h-28 w-full resize-none rounded-md border border-[#d7deeb] px-3 py-2 text-[0.82rem] outline-none placeholder:text-[#8f97aa] focus:border-brand-accent"
                 disabled={isSubmitting}
                 onChange={(event) =>
                   updateField("description", event.target.value)
@@ -1491,7 +1210,7 @@ function CreateResourceSheet({
               <Field label="Resource Link">
                 <input
                   aria-invalid={touched.linkUrl && !linkValid}
-                  className={`h-10 w-full rounded-md border px-3 text-[0.82rem] text-[#1f2537] outline-none focus:border-[#6b68e8] ${touched.linkUrl && !linkValid ? "border-brand-danger" : "border-[#d7deeb]"}`}
+                  className={`h-10 w-full rounded-md border px-3 text-[0.82rem] text-[#1f2537] outline-none focus:border-brand-accent ${touched.linkUrl && !linkValid ? "border-brand-danger" : "border-[#d7deeb]"}`}
                   disabled={isSubmitting}
                   onBlur={() =>
                     setTouched((current) => ({ ...current, linkUrl: true }))
@@ -1533,7 +1252,7 @@ function CreateResourceSheet({
                       : "Choose a video or document from your device"}
                   </span>
                 </span>
-                <p className="mt-1 text-[0.62rem] font-normal text-[#6f7891]">
+                <p className="mt-1 text-[0.62rem] font-normal text-ui-body">
                   MP4, MOV, WEBM, PDF, DOC, DOCX, PPT, or PPTX
                 </p>
                 {touched.file && !fileValid ? (
@@ -1561,7 +1280,7 @@ function CreateResourceSheet({
         <div className="border-t border-[#eceff5] px-4 py-3 xl:px-0">
           <div className="flex flex-col-reverse gap-2 md:flex-row md:items-center md:justify-end">
             <button
-              className="h-10 min-w-[10rem] rounded-full bg-[#f0f1f4] px-6 text-[0.78em] font-semibold text-[#2f3547] disabled:opacity-60"
+              className="h-10 min-w-[10rem] rounded-full bg-[#f0f1f4] px-6 text-[0.78em] font-semibold text-ui-title disabled:opacity-60"
               disabled={isSubmitting}
               onClick={handleClose}
               type="button"
@@ -1648,7 +1367,7 @@ function SuccessModal({
         >
           {isDraft ? "Draft saved" : "Resource published"}
         </h2>
-        <p className="mx-auto mt-2 max-w-[12rem] text-[0.74rem] leading-relaxed text-[#6f7891]">
+        <p className="mx-auto mt-2 max-w-[12rem] text-[0.74rem] leading-relaxed text-ui-body">
           {isDraft
             ? "You can return to finish and publish it later."
             : "Your resource is now available to students."}

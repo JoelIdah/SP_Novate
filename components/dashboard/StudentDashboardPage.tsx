@@ -2,7 +2,11 @@
 
 import { useEffect, useState } from "react";
 
+import { useSessionUser } from "../auth/authSession";
 import { StudentDashboardNavbar } from "./StudentDashboardNavbar";
+import { StudentDashboardTour } from "./StudentDashboardTour";
+import { isStudentTourPending } from "./studentTourStorage";
+import { ChatConnection } from "../chat/ChatConnection";
 import { DashboardShell } from "../layout/DashboardShell";
 import {
   StudentDashboardActionsSection,
@@ -12,15 +16,25 @@ import {
   StudentDashboardResourcesSection,
 } from "./StudentDashboardSections";
 import { getStudentDashboardStats, type StudentDashboardStats } from "./studentDashboard";
-import { getBookings, type BookingListItem } from "../bookings/bookings";
+import { getBookings, resolveBookingListStatuses, type BookingListItem } from "../bookings/bookings";
 
 export default function StudentDashboardPage() {
+  const sessionUser = useSessionUser();
+  const [showTour, setShowTour] = useState(false);
   const [stats, setStats] = useState<StudentDashboardStats | null>(null);
   const [statsError, setStatsError] = useState("");
+  const [statsLoading, setStatsLoading] = useState(true);
+  const [statsRefreshKey, setStatsRefreshKey] = useState(0);
   const [bookings, setBookings] = useState<BookingListItem[]>([]);
   const [bookingsError, setBookingsError] = useState("");
   const [bookingsLoading, setBookingsLoading] = useState(true);
   const [bookingsRefreshKey, setBookingsRefreshKey] = useState(0);
+
+  useEffect(() => {
+    if (!sessionUser?.publicId || !isStudentTourPending(sessionUser.publicId)) return;
+    const timer = window.setTimeout(() => setShowTour(true), 1000);
+    return () => window.clearTimeout(timer);
+  }, [sessionUser?.publicId]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -32,15 +46,18 @@ export default function StudentDashboardPage() {
       .catch((error: unknown) => {
         if (error instanceof DOMException && error.name === "AbortError") return;
         setStatsError(error instanceof Error ? error.message : "The dashboard could not be loaded.");
-      });
+      })
+      .finally(() => { if (!controller.signal.aborted) setStatsLoading(false); });
     return () => controller.abort();
-  }, []);
+  }, [statsRefreshKey]);
 
   useEffect(() => {
     const controller = new AbortController();
     getBookings({ page: 1, pageSize: 3 }, controller.signal)
-      .then((result) => {
-        setBookings(result.data);
+      .then(async (result) => {
+        const resolvedBookings = await resolveBookingListStatuses(result.data, controller.signal);
+        if (controller.signal.aborted) return;
+        setBookings(resolvedBookings);
         setBookingsError("");
       })
       .catch((error: unknown) => {
@@ -57,7 +74,7 @@ export default function StudentDashboardPage() {
   return (
     <DashboardShell homeFit navbar={<StudentDashboardNavbar active="Home" />}>
       <div
-        className="dashboard-stack !gap-6 py-3 2xl:!gap-7"
+        className="dashboard-stack dashboard-motion !gap-6 py-3 2xl:!gap-7"
         data-dashboard-content
       >
               <section>
@@ -65,7 +82,7 @@ export default function StudentDashboardPage() {
               </section>
 
               <section>
-                <StudentDashboardLearningOverviewSection error={statsError} stats={stats} />
+                <StudentDashboardLearningOverviewSection error={statsError} loading={statsLoading} onRetry={() => { setStatsLoading(true); setStatsError(""); setStatsRefreshKey((current) => current + 1); }} stats={stats} />
               </section>
 
               <section>
@@ -83,7 +100,9 @@ export default function StudentDashboardPage() {
                     />
                   </div>
                   <div className="h-full min-h-0">
-                    <StudentDashboardMessagesSection />
+                    <ChatConnection>
+                      <StudentDashboardMessagesSection />
+                    </ChatConnection>
                   </div>
                 </div>
 
@@ -93,6 +112,7 @@ export default function StudentDashboardPage() {
                 <StudentDashboardResourcesSection />
               </section>
       </div>
+      {showTour && sessionUser?.publicId ? <StudentDashboardTour onClose={() => setShowTour(false)} publicId={sessionUser.publicId} /> : null}
     </DashboardShell>
   );
 }

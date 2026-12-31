@@ -36,6 +36,14 @@ export type TutorReviewDocument = {
   purpose: string;
 };
 
+export type TutorReviewIssue = {
+  id: number;
+  section: string;
+  reason: string;
+  resolved: boolean;
+  created_at: string;
+};
+
 export type TutorCompensationInput =
   | { country: "uk"; return_url: string; refresh_url: string }
   | { country: "nigeria"; bank_name: string; bank_code: string; account_name: string; account_number: string };
@@ -94,6 +102,10 @@ export type TutorOnboardingReview = {
     phone_number: string;
     qualifications: string[];
     other_names?: string;
+  };
+  rejection?: null | {
+    rejected_at: string;
+    issues: TutorReviewIssue[];
   };
   tutor_status: TutorStatus;
 };
@@ -217,10 +229,27 @@ export async function getTutorOnboardingReview(signal?: AbortSignal) {
     ? identification.documents
     : [];
   const topLevelDocuments = Array.isArray(data.documents) ? data.documents : [];
+  const rawRejection = isRecord(data.rejection) ? data.rejection : null;
+  const rejectionIssues = rawRejection && Array.isArray(rawRejection.issues)
+    ? rawRejection.issues.filter((issue): issue is TutorReviewIssue =>
+        isRecord(issue) &&
+        typeof issue.id === "number" &&
+        typeof issue.section === "string" &&
+        typeof issue.reason === "string" &&
+        typeof issue.resolved === "boolean" &&
+        typeof issue.created_at === "string",
+      )
+    : [];
   return {
     ...data,
     documents: topLevelDocuments.length ? topLevelDocuments : nestedDocuments,
     missing_steps: Array.isArray(data.missing_steps) ? data.missing_steps : [],
+    rejection: rawRejection
+      ? {
+          rejected_at: typeof rawRejection.rejected_at === "string" ? rawRejection.rejected_at : "",
+          issues: rejectionIssues,
+        }
+      : null,
   } as TutorOnboardingReview;
 }
 

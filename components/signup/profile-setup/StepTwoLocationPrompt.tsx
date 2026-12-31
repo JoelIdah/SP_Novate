@@ -28,7 +28,7 @@ export function StepTwoLocationPrompt({
 
       <div className="mx-auto mt-6 flex w-full max-w-[18rem] flex-col gap-3">
         <button
-          className="inline-flex h-11 items-center justify-center rounded-full bg-[#231d71] px-8 text-sm font-semibold text-white hover:bg-[#1c175f] disabled:cursor-wait disabled:opacity-70"
+          className="inline-flex h-11 items-center justify-center rounded-full bg-[#231d71] px-8 text-sm font-semibold text-white hover:bg-brand-primary-hover disabled:cursor-wait disabled:opacity-70"
           disabled={requestingLocation}
           onClick={onAllowLocation}
           type="button"
@@ -36,7 +36,7 @@ export function StepTwoLocationPrompt({
           {requestingLocation ? "Finding your location..." : tutor ? "Allow location access" : "Use my current location"}
         </button>
         <button
-          className="h-11 rounded-full border border-[#d8dde8] bg-white px-6 text-sm font-semibold text-[#3d38c2] hover:bg-[#f8f9fb]"
+          className="h-11 rounded-full border border-brand-line bg-white px-6 text-sm font-semibold text-[#3d38c2] hover:bg-[#f8f9fb]"
           onClick={onEnterAddress}
           type="button"
         >

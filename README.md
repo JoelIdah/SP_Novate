@@ -1,5 +1,17 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Environment configuration
+
+Set `NEXT_PUBLIC_APP_ENV` to `local`, `staging`, or `production`. Product links are defined in `config/productLinks.ts`; backend URLs are defined in `config/backendUrls.ts`:
+
+| Environment | Backend API |
+| --- | --- |
+| local | `https://staging.api.spnovate.com` |
+| staging | `https://staging.api.spnovate.com` |
+| production | `https://api.spnovate.com` |
+
+Set `NEXT_PUBLIC_APP_ENV` for each deployment before building. Local development uses the staging API. The Google and Facebook public IDs are in `config/socialAuth.ts`; Resend sender, recipient, and newsletter segment are in `config/resend.ts`. Keep callback origins and API keys in `.env.local` for local work and in the hosting platform's environment settings for deployments. See `.env.example` for the four environment variable names.
+
 ## Getting Started
 
 First, run the development server:

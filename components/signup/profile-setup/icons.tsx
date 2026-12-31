@@ -15,7 +15,7 @@ export function LocationTargetIcon() {
 
 export function SuccessBadgeIcon() {
   return (
-    <svg aria-hidden className="h-16 w-16" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+    <svg aria-hidden className="h-24 w-24" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
       <circle cx="40" cy="40" fill="#eef2f8" r="38" />
       <path
         d="M40 14L46 18L53 17L56 23L63 26L62 33L66 40L62 47L63 54L56 57L53 63L46 62L40 66L34 62L27 63L24 57L17 54L18 47L14 40L18 33L17 26L24 23L27 17L34 18L40 14Z"
@@ -23,7 +23,7 @@ export function SuccessBadgeIcon() {
         stroke="#2d3a66"
         strokeWidth="2"
       />
-      <path d="M31 41L37 47L49 34" fill="none" stroke="#ffffff" strokeLinecap="round" strokeLinejoin="round" strokeWidth="4" />
+      <path className="setup-success-check" d="M31 41L37 47L49 34" fill="none" stroke="#ffffff" strokeLinecap="round" strokeLinejoin="round" strokeWidth="4" />
     </svg>
   );
 }

@@ -4,9 +4,11 @@ import { useEffect, useRef, useState } from "react";
 
 import {
   setAuthSession,
+  useSessionUser,
   waitForAuthenticationRedirect,
 } from "../auth/authSession";
 import { fetchAuthenticatedProfile } from "../auth/profile";
+import { markStudentTourPending } from "../dashboard/studentTourStorage";
 import { OnboardingNavbar } from "./OnboardingNavbar";
 import {
   markProfileDetailsSubmitted,
@@ -100,6 +102,8 @@ export function ProfileSetupStep({
   const initialStep = toSetupStep(initialStepId);
   const [activeStep, setActiveStep] = useState<SetupStep>(initialStep);
   const profileDetailsSubmitted = useProfileDetailsSubmitted();
+  const sessionUser = useSessionUser();
+  const profilePublicIdRef = useRef("");
   const [setupComplete, setSetupComplete] = useState(initialMode === "success");
   const [profileForm, setProfileForm] = useState<ProfileFormState>(() => {
     return {
@@ -325,6 +329,7 @@ export function ProfileSetupStep({
         throw new Error(message);
       }
       const profile = await fetchAuthenticatedProfile();
+      profilePublicIdRef.current = profile.public_id;
       setAuthSession(profile);
       markProfileDetailsSubmitted();
       setActiveStep("location");
@@ -344,6 +349,7 @@ export function ProfileSetupStep({
   const handleSkipLocation = () => {
     stopLocationRequest();
     stopPlaceSearchRequest();
+    markStudentTourPending(profilePublicIdRef.current || sessionUser?.publicId || "");
     setSetupComplete(true);
   };
 
@@ -372,6 +378,7 @@ export function ProfileSetupStep({
         payload = { placeId: selectedPlaceId, source: "search" };
       }
       await submitLocationUpdate(payload);
+      markStudentTourPending(profilePublicIdRef.current || sessionUser?.publicId || "");
       setSetupComplete(true);
     } catch (error) {
       setLocationError(
@@ -505,7 +512,7 @@ export function ProfileSetupStep({
               validationVisible={profileValidationVisible}
             />
           ) : (
-            <div className="w-full text-center">
+            <div className="student-location-motion w-full text-center">
               {locationView === "prompt" ? (
                 <StepTwoLocationPrompt
                   locationError={locationError}
@@ -538,7 +545,7 @@ export function ProfileSetupStep({
         <footer className="shrink-0 border-t border-[#e5e8f2] bg-white px-4 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:px-[var(--dashboard-gutter)]">
           <div className="mx-auto flex w-full max-w-[var(--dashboard-max-width)] flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-center gap-2 text-xs text-[#30384f]">
-              <span className="shrink-0 rounded-full border border-[#6d63ee] bg-white px-2 py-1 font-semibold text-[#5b4ded]">
+              <span className="shrink-0 rounded-full border border-brand-accent bg-white px-2 py-1 font-semibold text-brand-primary">
                 Step {activeStepIndex + 1}/2
               </span>
               <span aria-hidden className="text-[#7c8498]">

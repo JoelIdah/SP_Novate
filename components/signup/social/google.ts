@@ -1,5 +1,7 @@
 "use client";
 
+import { SOCIAL_AUTH_CONFIG } from "@/config/socialAuth";
+
 type GoogleCredentialResponse = {
   credential?: string;
 };
@@ -20,6 +22,11 @@ let googlePromptInFlight = false;
 let googleButtonHost: HTMLDivElement | null = null;
 let googleInFlightTimeout: number | null = null;
 let latestHandlers: { onToken: (token: string) => void; onError: (message: string) => void } | null = null;
+
+export function isGoogleSdkReady() {
+  if (typeof window === "undefined") return false;
+  return Boolean((window as Window & { google?: GoogleGlobal }).google?.accounts?.id);
+}
 
 function clearInFlightState() {
   googlePromptInFlight = false;
@@ -47,7 +54,7 @@ function getOrCreateGoogleButtonHost() {
 
 export function startGoogleAuth(options: { onToken: (token: string) => void; onError: (message: string) => void }) {
   latestHandlers = options;
-  const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+  const googleClientId = SOCIAL_AUTH_CONFIG.googleClientId;
 
   if (!googleClientId) {
     options.onError("Google sign-in is temporarily unavailable.");
@@ -58,7 +65,7 @@ export function startGoogleAuth(options: { onToken: (token: string) => void; onE
   const googleAccountsId = google?.accounts?.id;
 
   if (!googleAccountsId) {
-    options.onError("Google SDK is not loaded yet. Please try again.");
+    options.onError("Google sign-in is still loading. Please try again shortly.");
     return;
   }
 
@@ -72,7 +79,7 @@ export function startGoogleAuth(options: { onToken: (token: string) => void; onE
 
         const token = response.credential ?? "";
         if (!token) {
-          handlers.onError("Google sign-in was cancelled or did not return a credential. Please try again.");
+          handlers.onError("Google sign-in wasn’t completed. Please try again.");
           return;
         }
         handlers.onToken(token);

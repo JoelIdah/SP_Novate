@@ -5,13 +5,15 @@ export type TutorStatus =
   | "approved"
   | "rejected";
 
+export type BackendAccountRole = "user" | "student" | "tutor";
+
 export type AuthenticatedProfile = {
   public_id: string;
   first_name: string;
   last_name: string;
   email: string;
   profile_photo: string;
-  role: "student" | "tutor";
+  role: BackendAccountRole;
   tutor_status?: TutorStatus;
   phone_number?: string;
   bio?: string;
@@ -51,7 +53,7 @@ export function isAuthenticatedProfile(value: unknown): value is AuthenticatedPr
     typeof profile.last_name === "string" &&
     typeof profile.email === "string" &&
     typeof profile.profile_photo === "string" &&
-    (profile.role === "student" || profile.role === "tutor") &&
+    (profile.role === "user" || profile.role === "student" || profile.role === "tutor") &&
     (profile.tutor_status === undefined ||
       (typeof profile.tutor_status === "string" &&
         tutorStatuses.has(profile.tutor_status as TutorStatus)))

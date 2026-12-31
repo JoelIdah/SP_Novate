@@ -4,10 +4,10 @@ import { StudentDashboardNavbar } from "../dashboard/StudentDashboardNavbar";
 import { ChatConnection } from "./ChatConnection";
 import ChatWorkspace from "./ChatWorkspace";
 
-export default function ChatPage({ initialRecipientPublicId }: { initialRecipientPublicId?: string }) {
+export default function ChatPage({ initialConversationPublicId, initialRecipientName, initialRecipientPublicId }: { initialConversationPublicId?: string; initialRecipientName?: string; initialRecipientPublicId?: string }) {
   return (
     <ChatConnection>
-      <ChatWorkspace initialRecipientPublicId={initialRecipientPublicId} navbar={<StudentDashboardNavbar active="Chat" />} />
+      <ChatWorkspace initialConversationPublicId={initialConversationPublicId} initialRecipientName={initialRecipientName} initialRecipientPublicId={initialRecipientPublicId} navbar={<StudentDashboardNavbar active="Chat" />} />
     </ChatConnection>
   );
 }

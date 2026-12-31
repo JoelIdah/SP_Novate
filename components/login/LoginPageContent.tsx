@@ -24,7 +24,11 @@ import { startGoogleAuth } from "../signup/social/google";
 import { signInWithProvider } from "../signup/social/signInWithProvider";
 import type { SocialProvider } from "../signup/social/types";
 import { AuthShell } from "../signup/AuthShell";
-import { saveProfileSetupUser } from "../signup/profileSetupSession";
+import {
+  clearProfileSetupSession,
+  profileSetupUserFromBackend,
+  saveProfileSetupUser,
+} from "../signup/profileSetupSession";
 import { setAuthSession } from "../auth/authSession";
 import {
   fetchAuthenticatedProfile,
@@ -32,6 +36,7 @@ import {
   type AuthenticatedProfile,
 } from "../auth/profile";
 import { getSsoReturnPath } from "../auth/ssoReturn";
+import { getPostLoginPath } from "../auth/postLoginPath";
 
 type LoginResponse = {
   message?: string;
@@ -55,9 +60,17 @@ export function LoginPageContent() {
   const [emailError, setEmailError] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [formError, setFormError] = useState("");
-  const signupHref = searchParams.toString()
-    ? `/signup?${searchParams.toString()}`
-    : "/signup";
+  const signupParams = new URLSearchParams(searchParams.toString());
+  signupParams.delete("view");
+  signupParams.delete("stage");
+  signupParams.delete("step");
+  signupParams.delete("mode");
+  signupParams.delete("notice");
+  signupParams.delete("email");
+  signupParams.delete("firstName");
+  signupParams.delete("lastName");
+  const signupQuery = signupParams.toString();
+  const signupHref = signupQuery ? `/signup?${signupQuery}` : "/signup";
   const notice = searchParams.get("notice");
   const statusNotice =
     notice === "account_exists"
@@ -73,6 +86,7 @@ export function LoginPageContent() {
     window.location.assign(path);
     return true;
   };
+  const postLoginPath = () => getPostLoginPath(searchParams.get("next"), window.location.origin);
   const buildProfileSetupHref = (): string => {
     const params = new URLSearchParams(searchParams.toString());
     params.delete("view");
@@ -87,19 +101,15 @@ export function LoginPageContent() {
     return query ? `/profile-setup?${query}` : "/profile-setup";
   };
 
-  const storeProfileSetupSession = (user: AuthenticatedProfile) => {
-    saveProfileSetupUser({
-      email: user.email,
-      firstName: user.first_name,
-      lastName: user.last_name,
-    });
+  const storeProfileSetupSession = (user: unknown) => {
+    saveProfileSetupUser(profileSetupUserFromBackend(user));
   };
 
   const handleSocialAuth = async (provider: SocialProvider, token: string) => {
     const cleanToken = token.trim();
     if (!cleanToken) {
       setSocialError(
-        `Missing ${provider} token. Authenticate with the ${provider} SDK first.`,
+        `We couldn’t start ${provider === "google" ? "Google" : "Facebook"} sign-in. Please try again.`,
       );
       return;
     }
@@ -117,19 +127,20 @@ export function LoginPageContent() {
 
       if (returnToSpMeet()) return;
 
-      const profile = isAuthenticatedProfile(result.user)
-        ? result.user
-        : await fetchAuthenticatedProfile();
-
       if (result.profileSetupRequired) {
-        storeProfileSetupSession(profile);
+        storeProfileSetupSession(result.user);
         router.push(buildProfileSetupHref());
         return;
       }
 
+      const profile = isAuthenticatedProfile(result.user)
+        ? result.user
+        : await fetchAuthenticatedProfile();
+
+      clearProfileSetupSession();
       setAuthSession(profile);
 
-      router.push("/students/dashboard");
+      router.push(postLoginPath());
     } catch (error) {
       setSocialError(
         error instanceof Error
@@ -224,6 +235,12 @@ export function LoginPageContent() {
 
       if (returnToSpMeet()) return;
 
+      if (profileSetupRequired) {
+        storeProfileSetupSession(data?.data?.user);
+        router.push(buildProfileSetupHref());
+        return;
+      }
+
       let profile: AuthenticatedProfile;
       try {
         profile = isAuthenticatedProfile(data?.data?.user)
@@ -238,15 +255,10 @@ export function LoginPageContent() {
         return;
       }
 
-      if (profileSetupRequired) {
-        storeProfileSetupSession(profile);
-        router.push(buildProfileSetupHref());
-        return;
-      }
-
+      clearProfileSetupSession();
       setAuthSession(profile);
 
-      router.push("/students/dashboard");
+      router.push(postLoginPath());
     } finally {
       setIsSubmitting(false);
     }

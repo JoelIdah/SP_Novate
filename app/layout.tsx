@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import "./auth.css";
 import { LegacyAuthStorageCleanup } from "@/components/auth/LegacyAuthStorageCleanup";
+import { NotificationProvider } from "@/components/ui/Notifications";
 
 const openSauce = localFont({
   display: "swap",
@@ -41,9 +42,18 @@ const openSauce = localFont({
   variable: "--font-open-sauce",
 });
 
+const openSauceSans = localFont({
+  display: "swap",
+  src: [
+    { path: "../public/landing/fonts/oss-600.woff2", weight: "600" },
+    { path: "../public/landing/fonts/oss-700.woff2", weight: "700" },
+  ],
+  variable: "--font-open-sauce-sans",
+});
+
 export const metadata: Metadata = {
-  title: "SP Novate",
-  description: "SP Novate sign-up experience",
+  title: "SPnovate",
+  description: "SPnovate sign-up experience",
 };
 
 export default function RootLayout({
@@ -52,10 +62,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${openSauce.variable} h-full antialiased`}>
+    <html lang="en" className={`${openSauce.variable} ${openSauceSans.variable} h-full antialiased`}>
       <body className="min-h-full bg-brand-surface text-brand-ink">
-        <LegacyAuthStorageCleanup />
-        {children}
+        <NotificationProvider>
+          <LegacyAuthStorageCleanup />
+          {children}
+        </NotificationProvider>
       </body>
     </html>
   );

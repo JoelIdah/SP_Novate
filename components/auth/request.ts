@@ -12,6 +12,7 @@ export class RequestError extends Error {
     readonly status: number,
     readonly code?: number,
     readonly detail?: string,
+    readonly data?: unknown,
   ) {
     super(message);
     this.name = "RequestError";
@@ -45,6 +46,7 @@ export async function requestJson(
       isRecord(payload) && typeof payload.error === "string"
         ? payload.error
         : undefined,
+      isRecord(payload) ? payload.data : undefined,
     );
   }
 

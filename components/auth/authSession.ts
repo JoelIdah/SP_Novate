@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import type { TutorStatus } from "./profile";
+import type { BackendAccountRole, TutorStatus } from "./profile";
 
 export type SessionUser = {
   email: string;
@@ -9,9 +9,11 @@ export type SessionUser = {
   lastName: string;
   profilePhoto: string;
   publicId: string;
-  role: "student" | "tutor" | "";
+  role: BackendAccountRole | "";
   tutorStatus: TutorStatus | "";
 };
+
+
 
 type SessionUserInput = {
   email?: string;
@@ -19,7 +21,7 @@ type SessionUserInput = {
   last_name?: string;
   profile_photo?: string;
   public_id?: string;
-  role?: "student" | "tutor";
+  role?: BackendAccountRole;
   tutor_status?: TutorStatus;
 };
 
@@ -30,6 +32,12 @@ const SESSION_EVENT = "sp-auth-session";
 const emptyUser: SessionUser | null = null;
 let cachedRaw: string | null = null;
 let cachedUser: SessionUser | null = emptyUser;
+let signOutInProgress = false;
+
+function setSignOutInProgress(value: boolean) {
+  signOutInProgress = value;
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(SESSION_EVENT));
+}
 
 export function clearLegacyAuthTokens() {
   if (typeof window === "undefined") return;
@@ -73,13 +81,20 @@ export function clearAuthSession() {
 }
 
 export async function signOut() {
-  const response = await fetch("/api/auth/logout", { method: "POST" });
-  if (!response.ok) throw new Error("Could not log out.");
-  clearAuthSession();
-  window.location.replace("/login");
+  setSignOutInProgress(true);
+  try {
+    const response = await fetch("/api/auth/logout", { method: "POST" });
+    if (!response.ok) throw new Error("Could not log out.");
+    clearAuthSession();
+    window.location.replace("/login");
+  } catch (error) {
+    setSignOutInProgress(false);
+    throw error;
+  }
 }
 
 export function redirectToLoginForAuthentication() {
+  if (signOutInProgress) return;
   clearAuthSession();
   void fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
   if (typeof window === "undefined" || window.location.pathname === "/login") return;
@@ -125,5 +140,13 @@ export function useSessionUser() {
     subscribeAuthSession,
     readSessionUser,
     () => emptyUser,
+  );
+}
+
+export function useSignOutInProgress() {
+  return useSyncExternalStore(
+    subscribeAuthSession,
+    () => signOutInProgress,
+    () => false,
   );
 }

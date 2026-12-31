@@ -4,9 +4,11 @@ import { isRecord, requestJson } from "../auth/request";
 
 export type TutorSubject = {
   availability: Array<{ day: string }>;
+  currency?: string;
   department: string;
   level: string;
   period: number;
+  public_id?: string;
   rate_hourly: number;
   session_type: string;
   subject: string;
@@ -35,6 +37,10 @@ export type TutorRating = {
 };
 
 export type TutorResource = {
+  department?: string;
+  description?: string;
+  link_url?: string;
+  subject?: string;
   title: string;
   type: "docs" | "link" | "video";
 };
@@ -58,7 +64,11 @@ function isTutorSubject(value: unknown): value is TutorSubject {
     typeof value.subject === "string" &&
     typeof value.level === "string" &&
     typeof value.period === "number" &&
+    Number.isInteger(value.period) &&
+    value.period > 0 &&
+    (value.public_id === undefined || typeof value.public_id === "string") &&
     typeof value.rate_hourly === "number" &&
+    (value.currency === undefined || typeof value.currency === "string") &&
     typeof value.session_type === "string" &&
     Array.isArray(value.availability) &&
     value.availability.every((entry) => isRecord(entry) && typeof entry.day === "string");
@@ -101,18 +111,31 @@ function parseRatings(payload: unknown): TutorRating[] {
 
 function isResource(value: unknown): value is TutorResource {
   return isRecord(value) && typeof value.title === "string" &&
+    (value.department === undefined || typeof value.department === "string") &&
+    (value.description === undefined || typeof value.description === "string") &&
+    (value.link_url === undefined || typeof value.link_url === "string") &&
+    (value.subject === undefined || typeof value.subject === "string") &&
     (value.type === "docs" || value.type === "link" || value.type === "video");
 }
 
 function parseResources(payload: unknown): TutorResources {
   const data = readSuccessData(payload, "We couldn’t load tutor resources. Please try again.");
-  if (!isRecord(data) ||
-    !Array.isArray(data.docs) || !data.docs.every(isResource) ||
-    !Array.isArray(data.link) || !data.link.every(isResource) ||
-    !Array.isArray(data.video) || !data.video.every(isResource)) {
+  if (!isRecord(data)) {
     throw new Error("We couldn’t load tutor resources. Please try again.");
   }
-  return data as TutorResources;
+  const normalizeGroup = (value: unknown) => {
+    if (value === null) return [];
+    if (!Array.isArray(value) || !value.every(isResource)) {
+      throw new Error("We couldn’t load tutor resources. Please try again.");
+    }
+    return value;
+  };
+
+  return {
+    docs: normalizeGroup(data.docs),
+    link: normalizeGroup(data.link),
+    video: normalizeGroup(data.video),
+  };
 }
 
 export async function getTutorProfile(tutorId: string, signal?: AbortSignal) {

@@ -21,7 +21,7 @@ export function AuthCardHeader({
       <div className="auth-logo">
         <div className="overflow-hidden rounded-[0.7em] shadow-[0_9px_20px_rgba(53,49,177,0.25)]">
           <Image
-            alt="SP Novate"
+            alt="SPnovate"
             className="h-[2.7em] w-[2.7em]"
             height={80}
             priority

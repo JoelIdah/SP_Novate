@@ -1,35 +1,323 @@
 @import "tailwindcss";
 
+.dashboard-tour-spotlight {
+  position: fixed;
+  z-index: 101;
+  pointer-events: none;
+  border: 2px solid rgb(255 255 255 / 0.95);
+  border-radius: 18px;
+  box-shadow: 0 0 0 9999px rgb(14 18 40 / 0.58), 0 0 0 5px rgb(255 255 255 / 0.16);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes tutor-welcome-reveal {
+    from { opacity: 0; translate: 0 18px; }
+    to { opacity: 1; translate: 0 0; }
+  }
+
+  @keyframes tutor-welcome-icon-in {
+    from { opacity: 0; transform: scale(0.65) rotate(-25deg); }
+    to { opacity: 1; transform: scale(1) rotate(0); }
+  }
+
+  @keyframes tutor-form-enter {
+    from { opacity: 0; translate: 0 12px; }
+    to { opacity: 1; translate: 0 0; }
+  }
+
+  @keyframes tutor-step-enter {
+    from { opacity: 0; translate: -10px 0; }
+    to { opacity: 1; translate: 0 0; }
+  }
+
+  @keyframes tutor-submitted-badge-enter {
+    from { opacity: 0; transform: scale(0.76) rotate(-10deg); }
+    to { opacity: 1; transform: scale(1) rotate(0); }
+  }
+
+  .tutor-submitted-badge {
+    animation: tutor-submitted-badge-enter 650ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .tutor-submitted-motion {
+    animation: tutor-form-enter 550ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .tutor-submitted-motion > :not(.tutor-submitted-badge) {
+    animation: tutor-form-enter 570ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .tutor-submitted-motion > :nth-child(2) { animation-delay: 130ms; }
+  .tutor-submitted-motion > :nth-child(3) { animation-delay: 220ms; }
+  .tutor-submitted-motion > :nth-child(4) { animation-delay: 310ms; }
+  .tutor-submitted-motion > :nth-child(5) { animation-delay: 420ms; }
+  .tutor-submitted-motion > :nth-child(6) { animation-delay: 520ms; }
+
+  .tutor-form-panel {
+    animation: tutor-form-enter 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .tutor-personal-fields > label {
+    animation: tutor-form-enter 440ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: 100ms;
+  }
+
+  .tutor-personal-fields > label:nth-child(2) { animation-delay: 135ms; }
+  .tutor-personal-fields > label:nth-child(3) { animation-delay: 170ms; }
+  .tutor-personal-fields > label:nth-child(4) { animation-delay: 205ms; }
+  .tutor-personal-fields > label:nth-child(5) { animation-delay: 240ms; }
+  .tutor-personal-fields > label:nth-child(6) { animation-delay: 275ms; }
+  .tutor-personal-fields > label:nth-child(7) { animation-delay: 310ms; }
+  .tutor-personal-fields > label:nth-child(8) { animation-delay: 345ms; }
+  .tutor-personal-fields > label:nth-child(9) { animation-delay: 380ms; }
+
+  .tutor-step-list button {
+    animation: tutor-step-enter 500ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .tutor-step-list button:nth-child(2) { animation-delay: 60ms; }
+  .tutor-step-list button:nth-child(3) { animation-delay: 120ms; }
+  .tutor-step-list button:nth-child(4) { animation-delay: 180ms; }
+
+  .tutor-setup-footer {
+    animation: tutor-form-enter 440ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: 90ms;
+  }
+
+  .student-checklist-motion > h1,
+  .student-checklist-motion > p,
+  .student-checklist-motion > .mt-7,
+  .student-profile-motion > .text-center,
+  .student-profile-motion > form,
+  .student-location-motion,
+  .tutor-review-motion > header,
+  .booking-detail-page > article,
+  .booking-detail-page > .grid {
+    animation: tutor-form-enter 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .student-checklist-motion > p { animation-delay: 75ms; }
+  .student-checklist-motion > .mt-7 { animation-delay: 130ms; }
+  .student-checklist-motion > .mt-7:last-child { animation-delay: 350ms; }
+
+  .student-checklist-motion > .mt-7 > div {
+    animation: tutor-form-enter 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .student-checklist-motion > .mt-7 > div:nth-child(2) { animation-delay: 90ms; }
+  .student-checklist-motion > .mt-7 > div:nth-child(3) { animation-delay: 180ms; }
+  .student-checklist-motion > .mt-7 > div:nth-child(4) { animation-delay: 270ms; }
+
+  .student-profile-motion > form { animation-delay: 100ms; }
+
+  .tutor-review-motion > .mt-4.grid > * {
+    animation: tutor-form-enter 500ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .tutor-review-motion > .mt-4.grid > :nth-child(2) { animation-delay: 70ms; }
+  .tutor-review-motion > .mt-4.grid > :nth-child(3) { animation-delay: 140ms; }
+  .tutor-review-motion > .mt-4.grid > :nth-child(4) { animation-delay: 210ms; }
+
+  .booking-detail-page > .grid { animation-delay: 100ms; }
+
+  .auth-card {
+    animation: tutor-form-enter 500ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .auth-step-motion {
+    animation: tutor-form-enter 330ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  @keyframes pending-progress-draw {
+    from { transform: scaleY(0); }
+    to { transform: scaleY(1); }
+  }
+
+  .pending-status-intro,
+  .pending-status-card,
+  .pending-next-card {
+    animation: tutor-form-enter 650ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .pending-status-card { animation-delay: 100ms; }
+  .pending-next-card { animation-delay: 200ms; }
+
+  .pending-progress-fill {
+    transform-origin: top;
+    animation: pending-progress-draw 850ms 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  @media (min-width: 640px) {
+    @keyframes pending-progress-draw {
+      from { transform: scaleX(0); }
+      to { transform: scaleX(1); }
+    }
+
+    .pending-progress-fill { transform-origin: left; }
+  }
+
+  .pending-progress-steps > li {
+    animation: tutor-form-enter 460ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .pending-progress-steps > li:nth-child(1) { animation-delay: 270ms; }
+  .pending-progress-steps > li:nth-child(2) { animation-delay: 370ms; }
+  .pending-progress-steps > li:nth-child(3) { animation-delay: 470ms; }
+
+  .tutor-welcome-title,
+  .tutor-welcome-subtitle,
+  .tutor-welcome-step,
+  .tutor-welcome-button,
+  .tutor-welcome-back {
+    animation: tutor-welcome-reveal 720ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .tutor-welcome-subtitle { animation-delay: 90ms; }
+  .tutor-welcome-step:nth-child(1) { animation-delay: 180ms; }
+  .tutor-welcome-step:nth-child(2) { animation-delay: 260ms; }
+  .tutor-welcome-step:nth-child(3) { animation-delay: 340ms; }
+  .tutor-welcome-step:nth-child(4) { animation-delay: 420ms; }
+  .tutor-welcome-button { animation-delay: 510ms; }
+  .tutor-welcome-back { animation-delay: 590ms; }
+
+  .tutor-welcome-icon {
+    animation: tutor-welcome-icon-in 500ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .tutor-welcome-step:nth-child(1) .tutor-welcome-icon { animation-delay: 300ms; }
+  .tutor-welcome-step:nth-child(2) .tutor-welcome-icon { animation-delay: 380ms; }
+  .tutor-welcome-step:nth-child(3) .tutor-welcome-icon { animation-delay: 460ms; }
+  .tutor-welcome-step:nth-child(4) .tutor-welcome-icon { animation-delay: 540ms; }
+
+  @media (hover: hover) {
+    .tutor-welcome-step {
+      transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1), border-color 260ms ease, box-shadow 260ms ease;
+    }
+
+    .tutor-welcome-step:hover {
+      transform: translateX(4px);
+      border-color: #b5c8eb;
+      box-shadow: 0 8px 22px rgb(63 57 189 / 9%);
+    }
+
+    .tutor-welcome-step:hover .tutor-welcome-icon {
+      scale: 1.12;
+    }
+
+    .tutor-welcome-icon {
+      transition: scale 260ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .tutor-welcome-button {
+      transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 240ms ease, background-color 240ms ease;
+    }
+
+    .tutor-welcome-button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 26px rgb(63 57 189 / 21%);
+    }
+  }
+
+  @keyframes dashboard-tour-card-enter {
+    from { opacity: 0; translate: 0 12px; scale: 0.97; }
+    to { opacity: 1; translate: 0 0; scale: 1; }
+  }
+
+  @keyframes dashboard-tour-copy-enter {
+    from { opacity: 0; translate: 0 7px; }
+    to { opacity: 1; translate: 0 0; }
+  }
+
+  .dashboard-tour-spotlight {
+    transition: left 620ms cubic-bezier(0.22, 1, 0.36, 1), top 620ms cubic-bezier(0.22, 1, 0.36, 1), width 620ms cubic-bezier(0.22, 1, 0.36, 1), height 620ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .dashboard-tour-card {
+    animation: dashboard-tour-card-enter 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    transition: left 620ms cubic-bezier(0.22, 1, 0.36, 1), top 620ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .dashboard-tour-copy {
+    animation: dashboard-tour-copy-enter 350ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes setup-success-enter {
+    from { opacity: 0; transform: translateY(18px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes setup-success-badge-enter {
+    from { opacity: 0; transform: translateY(18px) scale(0.72); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  @keyframes setup-success-ring {
+    from { opacity: 0.6; transform: scale(0.72); }
+    to { opacity: 0; transform: scale(1.55); }
+  }
+
+  @keyframes setup-success-check-draw {
+    from { stroke-dashoffset: 28; }
+    to { stroke-dashoffset: 0; }
+  }
+
+  .setup-success-badge {
+    animation: setup-success-badge-enter 650ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .setup-success-badge::before {
+    content: "";
+    position: absolute;
+    inset: 8px;
+    z-index: -1;
+    border: 2px solid #c9e9f4;
+    border-radius: 50%;
+    animation: setup-success-ring 750ms 180ms ease-out both;
+  }
+
+  .setup-success-check {
+    stroke-dasharray: 28;
+    animation: setup-success-check-draw 500ms 380ms ease-out both;
+  }
+
+  .setup-success-title,
+  .setup-success-description,
+  .setup-success-action {
+    animation: setup-success-enter 650ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .setup-success-title { animation-delay: 430ms; }
+  .setup-success-description { animation-delay: 540ms; }
+  .setup-success-action { animation-delay: 650ms; }
+}
+
 :root {
-  /* Responsive layout foundations. Keep content usable on small phones and
-     prevent it from becoming excessively wide on large desktop displays. */
   --app-max-width:        112rem;
   --app-gutter:           1rem;
   --dashboard-max-width:  var(--app-max-width);
   --dashboard-gutter:     var(--app-gutter);
   --topbar-h:             3.5rem;
 
-  /* Semantic color roles. Components should consume these roles instead of
-     introducing new one-off hex values. */
-  --brand-surface:        #eef0f8;
+  --brand-surface:        #f3f2ff;
   --brand-card:           #ffffff;
-  --brand-ink:            #1a1e2a;
-  --brand-muted:          #6f7891;
-  --brand-line:           #e3e7ef;
-  --brand-primary:        #232066;
-  --brand-primary-hover:  #1c175f;
-  --brand-primary-soft:   #eef0ff;
-  --brand-accent:         #4b49d8;
+  --brand-ink:            #1b1a3a;
+  --brand-muted:          #55546e;
+  --brand-line:           #e3e1f1;
+  --brand-primary:        #3c38ab;
+  --brand-primary-hover:  #2d2990;
+  --brand-primary-soft:   #efeefb;
+  --brand-accent:         #3c38ab;
   --brand-danger:         #d04b4b;
   --brand-success:        #168b58;
 
-  /* Shape, elevation, and motion primitives. */
   --ui-radius-sm:         0.5rem;
   --ui-radius-md:         0.75rem;
   --ui-card-radius:       0.9rem;
   --ui-pill-radius:       999px;
   --ui-border-color:      var(--brand-line);
-  --ui-title-color:       #2f3547;
+  --ui-title-color:       var(--brand-ink);
   --ui-body-color:        var(--brand-muted);
   --ui-shadow-card:       0 8px 24px rgb(31 40 74 / 0.06);
   --ui-shadow-overlay:    0 20px 48px rgb(15 21 48 / 0.18);
@@ -39,12 +327,14 @@
 
 @theme inline {
   --font-sans:                var(--font-open-sauce);
+  --font-heading:             var(--font-open-sauce-sans);
   --color-brand-surface:      var(--brand-surface);
   --color-brand-card:         var(--brand-card);
   --color-brand-ink:          var(--brand-ink);
   --color-brand-muted:        var(--brand-muted);
   --color-brand-line:         var(--brand-line);
   --color-brand-primary:      var(--brand-primary);
+  --color-brand-primary-hover: var(--brand-primary-hover);
   --color-brand-primary-soft: var(--brand-primary-soft);
   --color-brand-accent:       var(--brand-accent);
   --color-brand-danger:       var(--brand-danger);
@@ -109,7 +399,10 @@ body {
   line-height: 1.5;
 }
 
-/* Global subtle scrollbar styling */
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-open-sauce-sans), var(--font-open-sauce), sans-serif;
+}
+
 * {
   scrollbar-width: thin;
   scrollbar-color: #c7cfdd transparent;
@@ -137,7 +430,7 @@ button {
 
 button:focus-visible,
 a:focus-visible {
-  outline: 2px solid #6b68e8;
+  outline: 2px solid var(--brand-accent);
   outline-offset: -2px;
 }
 
@@ -146,7 +439,7 @@ select:focus-visible,
 textarea:focus-visible {
   outline: none;
   outline-offset: 0;
-  border-color: #6b68e8;
+  border-color: var(--brand-accent);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -220,6 +513,202 @@ textarea:focus-visible {
 
 .dashboard-stack > section {
   min-width: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes dashboard-section-enter {
+    from { opacity: 0; transform: translateY(22px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes dashboard-card-enter {
+    from { opacity: 0; translate: 0 16px; scale: 0.98; }
+    to { opacity: 1; translate: 0 0; scale: 1; }
+  }
+
+  @keyframes dashboard-row-enter {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes dashboard-text-enter {
+    from { opacity: 0; translate: 0 8px; }
+    to { opacity: 1; translate: 0 0; }
+  }
+
+  @keyframes dashboard-metric-enter {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes booking-explore-enter {
+    from { opacity: 0.75; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes booking-manage-enter {
+    from { opacity: 0.75; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes resource-manage-enter {
+    from { opacity: 0.75; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes resource-archive-enter {
+    from { opacity: 0.75; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes chat-message-enter {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes tutor-result-enter {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes tutor-profile-enter {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .dashboard-motion > section {
+    animation: dashboard-section-enter 650ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .dashboard-motion > section:nth-child(2) { animation-delay: 90ms; }
+  .dashboard-motion > section:nth-child(3) { animation-delay: 180ms; }
+  .dashboard-motion > section:nth-child(4) { animation-delay: 270ms; }
+
+  .dashboard-motion > section:nth-child(1) .grid > a,
+  .dashboard-motion > section:nth-child(2) .grid > article,
+  .dashboard-motion > section:nth-child(4) article {
+    animation: dashboard-card-enter 600ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .dashboard-motion > section:nth-child(1) .grid > a:nth-child(1) { animation-delay: 100ms; }
+  .dashboard-motion > section:nth-child(1) .grid > a:nth-child(2) { animation-delay: 180ms; }
+  .dashboard-motion > section:nth-child(1) .grid > a:nth-child(3) { animation-delay: 260ms; }
+  .dashboard-motion > section:nth-child(2) .grid > article:nth-child(1) { animation-delay: 170ms; }
+  .dashboard-motion > section:nth-child(2) .grid > article:nth-child(2) { animation-delay: 240ms; }
+  .dashboard-motion > section:nth-child(2) .grid > article:nth-child(3) { animation-delay: 310ms; }
+  .dashboard-motion > section:nth-child(2) .grid > article:nth-child(4) { animation-delay: 380ms; }
+  .dashboard-motion > section:nth-child(4) .grid > article:nth-child(1) { animation-delay: 360ms; }
+  .dashboard-motion > section:nth-child(4) .grid > article:nth-child(2) { animation-delay: 440ms; }
+  .dashboard-motion > section:nth-child(4) .grid > article:nth-child(3) { animation-delay: 520ms; }
+
+  .dashboard-motion > section h2 {
+    animation: dashboard-text-enter 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .dashboard-motion > section:nth-child(1) h2 { animation-delay: 100ms; }
+  .dashboard-motion > section:nth-child(2) h2 { animation-delay: 190ms; }
+  .dashboard-motion > section:nth-child(3) h2 { animation-delay: 280ms; }
+  .dashboard-motion > section:nth-child(4) h2 { animation-delay: 370ms; }
+
+  .dashboard-motion > section:nth-child(1) .grid > a:nth-child(1) { --dashboard-card-text-delay: 260ms; }
+  .dashboard-motion > section:nth-child(1) .grid > a:nth-child(2) { --dashboard-card-text-delay: 340ms; }
+  .dashboard-motion > section:nth-child(1) .grid > a:nth-child(3) { --dashboard-card-text-delay: 420ms; }
+  .dashboard-motion > section:nth-child(4) .grid > article:nth-child(1) { --dashboard-card-text-delay: 440ms; }
+  .dashboard-motion > section:nth-child(4) .grid > article:nth-child(2) { --dashboard-card-text-delay: 520ms; }
+  .dashboard-motion > section:nth-child(4) .grid > article:nth-child(3) { --dashboard-card-text-delay: 600ms; }
+
+  .dashboard-motion > section:nth-child(1) .grid > a p,
+  .dashboard-motion > section:nth-child(4) article p {
+    animation: dashboard-text-enter 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: var(--dashboard-card-text-delay);
+  }
+
+  .dashboard-motion > section:nth-child(1) .grid > a p + p,
+  .dashboard-motion > section:nth-child(4) article p + p {
+    animation-delay: calc(var(--dashboard-card-text-delay) + 90ms);
+  }
+
+  .dashboard-motion > section:nth-child(3) .divide-y > a {
+    animation: dashboard-row-enter 420ms cubic-bezier(0.2, 0.75, 0.2, 1) both;
+  }
+
+  .dashboard-motion > section:nth-child(3) .divide-y > a:nth-child(2) { animation-delay: 70ms; }
+  .dashboard-motion > section:nth-child(3) .divide-y > a:nth-child(3) { animation-delay: 140ms; }
+
+  .dashboard-metric-value {
+    animation: dashboard-metric-enter 300ms ease-out both;
+  }
+
+  .booking-view-motion[data-booking-view="explore"] {
+    animation: booking-explore-enter 260ms ease-out both;
+  }
+
+  .booking-view-motion[data-booking-view="manage"] {
+    animation: booking-manage-enter 260ms ease-out both;
+  }
+
+  .resource-view-motion[data-resource-view="manage"] {
+    animation: resource-manage-enter 260ms ease-out both;
+  }
+
+  .resource-view-motion[data-resource-view="archive"] {
+    animation: resource-archive-enter 260ms ease-out both;
+  }
+
+  .chat-message-enter {
+    animation: chat-message-enter 220ms ease-out both;
+  }
+
+  .tutor-result-enter {
+    animation: tutor-result-enter 280ms ease-out both;
+  }
+
+  .tutor-profile-reveal {
+    animation: tutor-profile-enter 340ms cubic-bezier(0.2, 0.75, 0.2, 1) both;
+  }
+
+  .transaction-motion .transaction-metrics > article,
+  .settings-motion section,
+  .tutor-bookings-motion > .flex:first-child {
+    animation: dashboard-card-enter 600ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .transaction-motion .transaction-metrics > article:nth-child(2),
+  .settings-motion section:nth-child(2) { animation-delay: 70ms; }
+  .transaction-motion .transaction-metrics > article:nth-child(3),
+  .settings-motion section:nth-child(3) { animation-delay: 140ms; }
+  .transaction-motion .transaction-metrics > article:nth-child(4) { animation-delay: 210ms; }
+
+  .transaction-motion > .mt-5,
+  .transaction-motion > .mt-3,
+  .tutor-bookings-motion > .mt-5,
+  .tutor-bookings-motion > .mt-3 {
+    animation: dashboard-section-enter 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: 120ms;
+  }
+
+  .settings-motion > .border-b {
+    animation: dashboard-text-enter 450ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .chat-workspace-motion > aside,
+  .chat-workspace-motion > section {
+    animation: dashboard-card-enter 580ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .chat-workspace-motion > section { animation-delay: 90ms; }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .dashboard-motion > section:nth-child(2) article {
+    transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+  }
+
+  .dashboard-motion > section:nth-child(2) article:hover {
+    transform: translateY(-2px);
+    border-color: #cacdf0;
+    box-shadow: 0 10px 24px rgb(45 39 127 / 10%);
+  }
 }
 
 .dashboard-home-fit .dashboard-main {

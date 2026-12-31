@@ -1,4 +1,5 @@
 import type { NextResponse } from "next/server";
+import { resolveBackendUrl } from "@/config/backendUrls";
 
 export const AUTH_TOKEN_COOKIE = "spnovate_auth_token";
 export const PROFILE_SETUP_REQUIRED_COOKIE = "spnovate_profile_setup_required";
@@ -88,7 +89,7 @@ export function clearAuthCookie(response: NextResponse) {
 }
 
 export function getBackendUrl(): string {
-  return (process.env.API_BASE_URL?.trim() ?? "").replace(/\/$/, "");
+  return resolveBackendUrl();
 }
 
 export function isSameOriginMutation(request: Request): boolean {

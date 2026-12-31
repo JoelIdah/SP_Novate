@@ -1,3 +1,5 @@
+import { SOCIAL_AUTH_CONFIG } from "@/config/socialAuth";
+
 type FacebookAuthResponse = {
   status?: string;
   authResponse?: {
@@ -17,10 +19,15 @@ type FacebookWindow = Window & {
 const FACEBOOK_SDK_VERSION = "v19.0";
 let facebookInitialized = false;
 
+export function isFacebookSdkReady() {
+  if (typeof window === "undefined") return false;
+  return Boolean((window as FacebookWindow).FB);
+}
+
 export function initializeFacebookSdk() {
   if (facebookInitialized) return;
 
-  const appId = process.env.NEXT_PUBLIC_FACEBOOK_APP_ID;
+  const appId = SOCIAL_AUTH_CONFIG.facebookAppId;
   if (!appId) return;
 
   const fb = (window as FacebookWindow).FB;
@@ -37,7 +44,7 @@ export function initializeFacebookSdk() {
 }
 
 export function startFacebookAuth(options: { onToken: (token: string) => void; onError: (message: string) => void }) {
-  const appId = process.env.NEXT_PUBLIC_FACEBOOK_APP_ID;
+  const appId = SOCIAL_AUTH_CONFIG.facebookAppId;
   if (!appId) {
     options.onError("Facebook sign-in is temporarily unavailable.");
     return;
@@ -45,7 +52,7 @@ export function startFacebookAuth(options: { onToken: (token: string) => void; o
 
   const fb = (window as FacebookWindow).FB;
   if (!fb) {
-    options.onError("Facebook SDK is not loaded yet. Please try again.");
+    options.onError("Facebook sign-in is still loading. Please try again shortly.");
     return;
   }
 
@@ -57,7 +64,7 @@ export function startFacebookAuth(options: { onToken: (token: string) => void; o
     (response) => {
       const token = response?.authResponse?.accessToken ?? "";
       if (!token) {
-        options.onError("Facebook did not return an access token. Please try again.");
+        options.onError("Facebook sign-in wasn’t completed. Please try again.");
         return;
       }
       options.onToken(token);

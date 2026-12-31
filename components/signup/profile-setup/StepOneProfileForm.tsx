@@ -7,7 +7,7 @@ import { isEmailValid, isPhoneNumberValid, type ProfileFormState } from "../util
 import { SelectMenu } from "../../ui/SelectMenu";
 
 const fieldClassName =
-  "profile-setup-field mt-1.5 h-11 w-full rounded-lg border border-[#d8dde8] bg-white px-4 text-sm font-semibold text-[#4f5980] outline-none";
+  "profile-setup-field mt-1.5 h-11 w-full rounded-lg border border-brand-line bg-white px-4 text-sm font-semibold text-[#4f5980] outline-none";
 
 const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
 
@@ -42,7 +42,7 @@ export function StepOneProfileForm({ emailLocked = false, fieldErrors = {}, gene
   const lastNameMissing = validationVisible && !profileForm.lastName.trim();
 
   return (
-    <section className="mx-auto w-full max-w-[35rem] py-4">
+    <section className="student-profile-motion mx-auto w-full max-w-[35rem] py-4">
       <div className="text-center">
         <h1 className="text-2xl font-bold tracking-[-0.02em] text-[#1d2331] sm:text-3xl">Welcome, {greetingName}!</h1>
         <p className="mt-2 text-sm font-medium text-[#7d869c]">Tell us a little about yourself to complete your profile.</p>
@@ -80,7 +80,7 @@ export function StepOneProfileForm({ emailLocked = false, fieldErrors = {}, gene
 
         <label className="mt-3 block">
           <FieldLabel required>Phone number</FieldLabel>
-          <div className={`profile-setup-phone-shell mt-1.5 flex h-11 w-full rounded-lg border bg-white focus-within:border-[#6d63ee] ${phoneInvalid || fieldErrors.phoneNumber ? "border-brand-danger" : "border-[#d8dde8]"}`}>
+          <div className={`profile-setup-phone-shell mt-1.5 flex h-11 w-full rounded-lg border bg-white focus-within:border-brand-accent ${phoneInvalid || fieldErrors.phoneNumber ? "border-brand-danger" : "border-brand-line"}`}>
             <SelectMenu
               ariaLabel="Phone country code"
               buttonClassName="!h-[2.65rem] !rounded-r-none !border-0 !bg-[#f7f8fc] !px-2.5 !text-xs !shadow-none focus:!ring-0"
@@ -112,7 +112,7 @@ export function StepOneProfileForm({ emailLocked = false, fieldErrors = {}, gene
 
         <label className="mt-3 block">
           <FieldLabel>Bio</FieldLabel>
-          <textarea className="profile-setup-field mt-1.5 h-24 w-full resize-none rounded-lg border border-[#d8dde8] bg-white px-4 py-3 text-sm font-semibold text-[#4f5980] outline-none" onChange={(e) => onProfileFieldChange("bio", e.target.value)} placeholder="Tell tutors what you would like to learn..." value={profileForm.bio} />
+          <textarea className="profile-setup-field mt-1.5 h-24 w-full resize-none rounded-lg border border-brand-line bg-white px-4 py-3 text-sm font-semibold text-[#4f5980] outline-none" onChange={(e) => onProfileFieldChange("bio", e.target.value)} placeholder="Tell tutors what you would like to learn..." value={profileForm.bio} />
         </label>
 
       </form>

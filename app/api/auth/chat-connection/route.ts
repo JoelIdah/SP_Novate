@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 function toWebSocketUrl(apiBaseUrl: string): string {
   const url = new URL(apiBaseUrl);
   url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
-  url.pathname = `${url.pathname.replace(/\/$/, "")}/ws/chat/global`;
+  url.pathname = `${url.pathname.replace(/\/$/, "")}/ws/global/chat`;
   url.search = "";
   url.hash = "";
   return url.toString();

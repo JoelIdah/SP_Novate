@@ -28,14 +28,14 @@ export function DashboardActionCard({ icon, title, description, toneClassName, h
   return href ? <Link className={className} data-tour-target={tourTarget} href={href}>{content}</Link> : <article className={className} data-tour-target={tourTarget}>{content}</article>;
 }
 
-type DashboardResourceCardProps = { title: string; description: string; icon?: ReactNode } & (
+type DashboardResourceCardProps = { title: string; description: string; icon?: ReactNode; tourTarget?: string } & (
   | { videoHref: string; thumbnailSrc: string }
   | { videoHref?: undefined; thumbnailSrc?: undefined }
 );
 
-export function DashboardResourceCard({ title, description, videoHref, thumbnailSrc, icon }: DashboardResourceCardProps) {
+export function DashboardResourceCard({ title, description, videoHref, thumbnailSrc, icon, tourTarget }: DashboardResourceCardProps) {
   return (
-    <article className={`flex min-h-[17rem] flex-col overflow-hidden rounded-2xl border shadow-[0_8px_24px_rgba(31,40,74,0.05)] ${videoHref ? "border-[#d8d9f0] bg-[#f7f7ff]" : "border-[#e4e7ee] bg-[#fafbfc]"}`}>
+    <article className={`flex min-h-[17rem] flex-col overflow-hidden rounded-2xl border shadow-[0_8px_24px_rgba(31,40,74,0.05)] ${videoHref ? "border-[#d8d9f0] bg-[#f7f7ff]" : "border-[#e4e7ee] bg-[#fafbfc]"}`} data-tour-target={tourTarget}>
       {videoHref ? (
         <a aria-label={`Watch ${title}`} className="group relative block h-32 shrink-0 overflow-hidden bg-[#171b47] focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-white" href={videoHref} rel="noopener noreferrer" target="_blank">
           <Image alt={`${title} thumbnail`} className="object-cover transition-transform duration-300 group-hover:scale-[1.04]" fill sizes="(min-width: 1024px) 33vw, 100vw" src={thumbnailSrc} unoptimized />

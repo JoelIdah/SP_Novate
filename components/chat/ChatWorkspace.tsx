@@ -6,6 +6,7 @@ import { FormEvent, useEffect, useMemo, useRef, useState, type ReactNode } from 
 import { useSessionUser } from "../auth/authSession";
 import { Avatar } from "../ui/Avatar";
 import { useChatConnection, type ChatMessage, type ChatSidebarItem } from "./ChatConnection";
+import { chatDateLabel } from "./chatDate";
 
 type ChatWorkspaceProps = {
   navbar: ReactNode;
@@ -129,11 +130,12 @@ export default function ChatWorkspace({ navbar, initialConversationPublicId, ini
                 <div className="scrollbar-hover min-h-0 flex-1 overflow-y-auto">
                   {filteredSidebar.map((item) => {
                     const active = activeConversationId === item.conversation_public_id;
+                    const lastMessageDate = chatDateLabel(item);
                     return <button className={`relative flex w-full items-center gap-2.5 border-b border-[#eef0f4] px-3 py-3 text-left transition ${active ? "bg-[#f4f3ff]" : "bg-white hover:bg-[#fafaff]"}`} key={item.conversation_public_id} onClick={() => selectConversation(item)} type="button">
                       {active ? <span className="absolute bottom-1.5 left-0 top-1.5 w-1 rounded-r-full bg-[#4b49d8]" /> : null}
                       <ContactAvatar name={item.name} photo={item.profile_photo} size="h-9 w-9" />
                       <div className="min-w-0 flex-1"><p className="truncate text-[0.78rem] font-semibold text-[#222838]">{item.name}</p><p className="mt-0.5 truncate text-[0.66rem] text-[#7a8297]">{item.last_message}</p></div>
-                      <div className="flex shrink-0 flex-col items-end gap-1"><span className="text-[0.58rem] font-semibold text-ui-title">{item.last_message_time}</span>{item.unread_count > 0 ? <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#3635ba] px-1 text-[0.52rem] font-bold text-white">{item.unread_count}</span> : <span className="h-4 min-w-4" />}</div>
+                      <div className="flex shrink-0 flex-col items-end gap-1"><span className="text-[0.58rem] font-semibold text-ui-title" title={lastMessageDate.detail}>{lastMessageDate.label}</span>{item.unread_count > 0 ? <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#3635ba] px-1 text-[0.52rem] font-bold text-white">{item.unread_count}</span> : <span className="h-4 min-w-4" />}</div>
                     </button>;
                   })}
                   {filteredSidebar.length === 0 ? <div className="px-4 py-10 text-center"><p className="text-sm font-semibold text-[#596176]">{connectionStatus === "connected" ? "No conversations yet" : "Connecting to chat…"}</p><p className="mt-1 text-xs text-[#8b93a7]">Your conversations will appear here.</p></div> : null}

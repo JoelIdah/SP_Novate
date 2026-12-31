@@ -201,7 +201,7 @@ export default function TutorBookingDetailsPage() {
     <main className="min-h-dvh bg-white text-ui-title">
       <header className="border-b border-[#e6e9f2] bg-white"><div className="mx-auto flex min-h-14 w-full max-w-[var(--app-max-width)] items-center justify-between gap-3 px-[var(--app-gutter)] py-2"><div><Link className="inline-flex items-center gap-2 text-xs font-medium text-ui-body" href="/tutor/bookings"><span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#efeffa]"><ChevronLeft className="h-3.5 w-3.5 text-[#6d6bd6]" /></span>Bookings</Link><h1 className="mt-1 text-base font-semibold text-[#1f2550]">Booking request</h1></div><Link className="inline-flex min-h-10 items-center gap-1 rounded-full border border-[#e2e6ef] bg-[#f7f8fb] px-3 py-1.5 text-xs font-semibold text-[#4f566c] hover:bg-[#f0f2f7]" href="/tutor/chat"><CircleHelp className="h-3.5 w-3.5" />Need help</Link></div></header>
 
-      <section className="mx-auto w-full max-w-[var(--app-max-width)] space-y-5 px-[var(--app-gutter)] py-4 sm:py-6">
+      <section className="booking-detail-page mx-auto w-full max-w-[var(--app-max-width)] space-y-5 px-[var(--app-gutter)] py-4 sm:py-6">
         {loading ? <TutorDetailsSkeleton /> : null}
         {!details && error ? <ErrorState message={error || "We couldn’t show this booking request right now."} onRetry={() => { setLoading(true); setError(""); setRefreshKey((current) => current + 1); }} retrying={loading} title="Booking details couldn’t load" variant="page" /> : null}
         {details && error ? <p className="rounded-lg border border-[#f0d2ce] bg-[#fff7f5] px-3 py-2 text-sm text-brand-danger" role="alert">{error}</p> : null}

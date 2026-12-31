@@ -9,6 +9,7 @@ import type { StudentDashboardStats } from "./studentDashboard";
 import type { BookingListItem, BookingStatus } from "../bookings/bookings";
 import { bookingStatusLabel } from "../bookings/bookingPresentation";
 import { useChatConnection } from "../chat/ChatConnection";
+import { chatDateLabel } from "../chat/chatDate";
 import { Avatar } from "../ui/Avatar";
 import { ErrorState } from "../ui/ErrorState";
 
@@ -129,7 +130,7 @@ export function StudentDashboardMessagesSection() {
           return <Link className="flex items-center gap-3 px-4 py-3 transition hover:bg-[#fafaff]" href={{ pathname: "/students/chat", query: { conversation: conversation.conversation_public_id } }} key={conversation.conversation_public_id}>
             <Avatar alt={conversation.name} className="h-10 w-10 shrink-0 overflow-hidden rounded-full bg-[#17635d] text-xs text-white" initials={initials} src={conversation.profile_photo || undefined} />
             <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-[#3d455b]">{conversation.name}</p><p className="mt-0.5 truncate text-xs text-[#7a8297]">{conversation.last_message}</p></div>
-            <div className="flex shrink-0 flex-col items-end gap-1"><span className="text-[0.65rem] text-[#8a92a6]">{conversation.last_message_time}</span>{conversation.unread_count > 0 ? <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-primary px-1 text-[0.6rem] font-bold text-white">{conversation.unread_count}</span> : null}</div>
+            <div className="flex shrink-0 flex-col items-end gap-1"><span className="text-[0.65rem] text-[#8a92a6]" title={chatDateLabel(conversation).detail}>{chatDateLabel(conversation).label}</span>{conversation.unread_count > 0 ? <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-primary px-1 text-[0.6rem] font-bold text-white">{conversation.unread_count}</span> : null}</div>
           </Link>;
         })}</div> : null}
       </div>
@@ -142,7 +143,7 @@ export function StudentDashboardResourcesSection() {
     <div>
       <h2 className="mb-3 text-base font-semibold text-[#3f4860]">Resource &amp; Support</h2>
       <div className="grid gap-4 md:grid-cols-3">
-        <DashboardResourceCard description="Get to know SPnovate in this introduction." thumbnailSrc="https://i.ytimg.com/vi/EOKQKl-5aj4/maxresdefault.jpg" title="Watch our demo video" videoHref="https://www.youtube.com/watch?v=EOKQKl-5aj4" />
+        <DashboardResourceCard description="Get to know SPnovate in this introduction." thumbnailSrc="https://i.ytimg.com/vi/EOKQKl-5aj4/maxresdefault.jpg" title="Watch our demo video" tourTarget="student-resources" videoHref="https://www.youtube.com/watch?v=EOKQKl-5aj4" />
         <DashboardResourceCard description="A guide to learning with SPnovate tutors is on the way." icon={<BookOpenCheck className="h-12 w-12" />} title="Learn about our tutors" />
         <DashboardResourceCard description="An explanation of the finder's fee is on the way." icon={<ReceiptText className="h-12 w-12" />} title="What is a finder's fee?" />
       </div>

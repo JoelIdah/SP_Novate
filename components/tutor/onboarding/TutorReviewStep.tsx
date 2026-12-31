@@ -100,7 +100,7 @@ export function TutorReviewStep({ editable, onEdit, outdatedSections, review }: 
   const rejected = review.tutor_status === "rejected";
 
   return (
-    <section className="mx-auto w-full max-w-[75rem] pb-7">
+    <section className="tutor-review-motion mx-auto w-full max-w-[75rem] pb-7">
       <header className="relative overflow-hidden rounded-[1.25rem] bg-brand-primary px-5 py-4 text-white shadow-[0_8px_24px_rgba(35,32,102,0.1)] sm:px-6 sm:py-5">
         <div aria-hidden="true" className="absolute -right-12 -top-24 h-48 w-48 rounded-full border-[2rem] border-white/[0.045]" />
         <div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">

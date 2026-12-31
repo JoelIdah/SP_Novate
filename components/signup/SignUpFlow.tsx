@@ -188,6 +188,7 @@ export function SignUpFlow({ forceProfileSetup = false }: { forceProfileSetup?: 
     <AuthShell>
       <AuthCard className="rounded-[2em]" tone="gradient">
         {urlState.view !== "otp" ? <AuthCardHeader /> : null}
+        <div className="auth-step-motion" key={urlState.view}>
         {urlState.view === "account" ? (
           <AccountStep
             onContinue={(payload) => {
@@ -215,6 +216,7 @@ export function SignUpFlow({ forceProfileSetup = false }: { forceProfileSetup?: 
             }}
           />
         )}
+        </div>
       </AuthCard>
     </AuthShell>
   );

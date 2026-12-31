@@ -512,7 +512,7 @@ export function ProfileSetupStep({
               validationVisible={profileValidationVisible}
             />
           ) : (
-            <div className="w-full text-center">
+            <div className="student-location-motion w-full text-center">
               {locationView === "prompt" ? (
                 <StepTwoLocationPrompt
                   locationError={locationError}

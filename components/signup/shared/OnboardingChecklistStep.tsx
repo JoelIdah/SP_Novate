@@ -24,7 +24,7 @@ export function OnboardingChecklistStep({
       <OnboardingNavbar email={profile?.email ?? ""} name={firstName ?? ""} />
 
       <section className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-4 py-8 sm:px-6">
-        <div className="w-full max-w-[33.75rem] text-center">
+        <div className="student-checklist-motion w-full max-w-[33.75rem] text-center">
           <h1 className="text-2xl font-bold tracking-[-0.02em] text-[#1f2430] sm:text-3xl">
             {firstName ? `Welcome, ${firstName}!` : "Welcome!"}
           </h1>

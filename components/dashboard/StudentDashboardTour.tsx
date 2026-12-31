@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { completeStudentTour } from "./studentTourStorage";
 
-const steps = [
+const studentSteps = [
   {
     target: "actions",
     title: "Find your first tutor",
@@ -21,11 +21,17 @@ const steps = [
     title: "Stay in touch",
     description: "Messages from tutors show up here, so conversations are easy to find.",
   },
+  {
+    target: "student-resources",
+    title: "Explore resources",
+    description: "Start with the SPnovate introduction. More learning guides will appear here as they’re added.",
+  },
 ] as const;
 
+export type DashboardWalkthroughStep = { target: string; title: string; description: string };
 type Spotlight = { left: number; top: number; width: number; height: number; cardLeft: number; cardTop: number };
 
-export function StudentDashboardTour({ publicId, onClose }: { publicId: string; onClose: () => void }) {
+export function DashboardWalkthrough({ steps, onComplete, label = "Dashboard walkthrough" }: { steps: readonly DashboardWalkthroughStep[]; onComplete: () => void; label?: string }) {
   const [step, setStep] = useState(0);
   const [visibleStep, setVisibleStep] = useState(0);
   const [spotlight, setSpotlight] = useState<Spotlight | null>(null);
@@ -77,15 +83,14 @@ export function StudentDashboardTour({ publicId, onClose }: { publicId: string; 
       window.removeEventListener("resize", update);
       window.removeEventListener("scroll", onScroll, true);
     };
-  }, [step]);
+  }, [step, steps]);
 
   useEffect(() => {
     nextButtonRef.current?.focus({ preventScroll: true });
   }, [visibleStep]);
 
   const close = () => {
-    completeStudentTour(publicId);
-    onClose();
+    onComplete();
   };
 
   useEffect(() => {
@@ -101,7 +106,7 @@ export function StudentDashboardTour({ publicId, onClose }: { publicId: string; 
   const current = steps[visibleStep];
   const moving = visibleStep !== step;
   return (
-    <div className="dashboard-tour" role="dialog" aria-label="Dashboard walkthrough" aria-describedby="dashboard-tour-description">
+    <div className="dashboard-tour" role="dialog" aria-label={label} aria-describedby="dashboard-tour-description">
       <div aria-hidden="true" className="dashboard-tour-spotlight" style={{ left: spotlight.left, top: spotlight.top, width: spotlight.width, height: spotlight.height }} />
       <div className="dashboard-tour-card fixed z-[102] max-h-[calc(100dvh-2rem)] w-[min(21rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-[#deddf5] bg-white p-5 shadow-[0_22px_65px_rgba(18,20,51,0.25)]" style={{ left: spotlight.cardLeft, top: spotlight.cardTop }}>
         <div className="flex items-center justify-between gap-3">
@@ -122,4 +127,8 @@ export function StudentDashboardTour({ publicId, onClose }: { publicId: string; 
       </div>
     </div>
   );
+}
+
+export function StudentDashboardTour({ publicId, onClose }: { publicId: string; onClose: () => void }) {
+  return <DashboardWalkthrough onComplete={() => { completeStudentTour(publicId); onClose(); }} steps={studentSteps} />;
 }

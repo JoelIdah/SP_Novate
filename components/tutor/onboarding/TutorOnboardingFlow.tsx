@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ArrowLeft,
   BadgeCheck,
   Clock3,
   CircleDollarSign,
@@ -18,6 +19,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { setAuthSession, useSessionUser } from "../../auth/authSession";
 import { fetchAuthenticatedProfile } from "../../auth/profile";
+import { markTutorTourPending } from "../../dashboard/tutorTourStorage";
 import { OnboardingNavbar } from "../../signup/OnboardingNavbar";
 import { StepTwoAddressConfirm } from "../../signup/profile-setup/StepTwoAddressConfirm";
 import { StepTwoLocationPrompt } from "../../signup/profile-setup/StepTwoLocationPrompt";
@@ -25,6 +27,7 @@ import { Notice } from "../../ui/Notice";
 import { ErrorState } from "../../ui/ErrorState";
 import { SelectMenu } from "../../ui/SelectMenu";
 import { TutorDocumentLink, TutorLocalDocumentLink } from "./TutorDocumentLink";
+import { TutorApplicationSubmitted } from "./TutorApplicationSubmitted";
 import { TutorReviewStep } from "./TutorReviewStep";
 import { useTutorLocationSetup } from "./useTutorLocationSetup";
 import {
@@ -910,6 +913,7 @@ export default function TutorOnboardingFlow() {
     setSubmissionMessage("");
     try {
       const message = await submitTutorOnboardingConsent();
+      markTutorTourPending(sessionUser?.publicId || "");
       setSubmissionMessage(message);
       setApplicationSubmitted(true);
       setReviewConfirmed(false);
@@ -919,6 +923,7 @@ export default function TutorOnboardingFlow() {
       ]);
       if (reviewResult.status === "fulfilled") setReviewData(reviewResult.value);
       if (profileResult.status === "fulfilled") {
+        markTutorTourPending(profileResult.value.public_id);
         const reviewStatus = reviewResult.status === "fulfilled"
           ? reviewResult.value.tutor_status
           : "";
@@ -1077,7 +1082,7 @@ export default function TutorOnboardingFlow() {
       />
       <section className="scrollbar-hover flex min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 lg:px-[var(--dashboard-gutter)] lg:py-3">
         {stage === "overview" ? (
-          <div className="mx-auto flex w-full max-w-[34rem] flex-col items-center justify-center text-center">
+          <div className="tutor-welcome mx-auto flex w-full max-w-[34rem] flex-col items-center justify-center text-center">
             {reviewLoading ? (
               <p className="text-sm font-medium text-[#8a93a7]" role="status">Loading your application…</p>
             ) : reviewError ? (
@@ -1094,22 +1099,22 @@ export default function TutorOnboardingFlow() {
               />
             ) : (
               <>
-            <h1 className="text-2xl font-bold text-[#1d2331] sm:text-3xl">
+            <h1 className="tutor-welcome-title text-2xl font-bold text-[#1d2331] sm:text-3xl">
               Welcome {displayName}!
             </h1>
-            <p className="mt-2 text-sm font-medium text-[#8a93a7]">
+            <p className="tutor-welcome-subtitle mt-2 text-sm font-medium text-[#8a93a7]">
               Complete your tutor verification to start receiving bookings and
               payments.
             </p>
-            <div className="mt-6 w-full max-w-[23rem] space-y-2.5 text-left">
+            <div className="tutor-welcome-steps mt-6 w-full max-w-[23rem] space-y-2.5 text-left">
               {stages.map((item) => {
                 const Icon = item.icon;
                 return (
                   <div
-                    className="flex min-h-12 items-center gap-3 rounded-xl border border-[#d9e4ef] bg-[#edf6fd] px-4 text-xs font-semibold text-[#35405a]"
+                    className="tutor-welcome-step flex min-h-12 items-center gap-3 rounded-xl border border-[#d9e4ef] bg-[#edf6fd] px-4 text-xs font-semibold text-[#35405a]"
                     key={item.id}
                   >
-                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#4039bd] text-white">
+                    <span className="tutor-welcome-icon inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#4039bd] text-white">
                       <Icon size={13} />
                     </span>
                     {item.label}
@@ -1118,38 +1123,27 @@ export default function TutorOnboardingFlow() {
               })}
             </div>
             <button
-              className="mt-7 h-11 rounded-full bg-brand-primary px-6 text-sm font-semibold text-white"
+              className="tutor-welcome-button mt-7 h-11 rounded-full bg-brand-primary px-6 text-sm font-semibold text-white"
               onClick={startSetup}
               type="button"
             >
               {hasSavedApplication ? "Resume application" : "Let's get started"}
             </button>
+            <button
+              className="tutor-welcome-back mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-[#696f86] transition-colors hover:bg-[#f4f5fb] hover:text-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+              onClick={() => router.push("/students/dashboard")}
+              type="button"
+            >
+              <ArrowLeft aria-hidden="true" size={15} />
+              Back to dashboard
+            </button>
               </>
             )}
           </div>
         ) : stage === "review" ? (
-          <div className="mx-auto w-full max-w-[75rem]">
+          <div className={`mx-auto w-full max-w-[75rem] ${applicationPending ? "flex min-h-full items-center justify-center" : ""}`}>
             {applicationPending ? (
-              <div className="mx-auto flex max-w-[32rem] flex-col items-center px-4 py-12 text-center sm:py-16" role="status">
-                <span className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-[#eaf8f0] text-[#218553] shadow-[0_10px_30px_rgba(33,133,83,0.12)]">
-                  <BadgeCheck aria-hidden="true" size={32} strokeWidth={1.8} />
-                </span>
-                <span className="mt-5 rounded-full bg-[#eaf8f0] px-3 py-1 text-xs font-bold uppercase tracking-[0.12em] text-[#218553]">
-                  Application submitted
-                </span>
-                <h1 className="mt-3 text-2xl font-bold tracking-[-0.02em] text-[#252c3c] sm:text-3xl">
-                  Congratulations, {displayName}!
-                </h1>
-                <p className="mt-2 max-w-[28rem] text-sm leading-6 text-[#737d94]">
-                  Your tutor application has been submitted successfully and is now awaiting review.
-                </p>
-                <div className="mt-6 w-full rounded-xl border border-[#dfe3ec] bg-[#f8f9fc] px-4 py-3.5 text-left">
-                  <p className="text-sm font-semibold text-[#35405a]">What happens next?</p>
-                  <p className="mt-1 text-xs leading-5 text-[#737d94]">
-                    Your application is awaiting admin review. You can continue using SPnovate as a student while you wait. We will update your tutor application status when a decision has been made.
-                  </p>
-                </div>
-              </div>
+              <TutorApplicationSubmitted name={displayName} />
             ) : stripeStatusChecking ? (
               <div className="mx-auto flex max-w-[31rem] flex-col items-center px-4 py-16 text-center" role="status">
                 <span className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-[#eeedff] text-brand-primary">
@@ -1193,14 +1187,14 @@ export default function TutorOnboardingFlow() {
               completed={completed}
               onSelect={setStage}
             />
-            <section className="min-w-0 w-full max-w-[42rem]">
+            <section className="tutor-form-panel min-w-0 w-full max-w-[42rem]" key={stage}>
               {stage === "personal" ? (
                 <>
                   <h1 className="text-xl font-bold text-[#252c3c]">
                     Personal information
                   </h1>
                   {personalSaveError ? <Notice className="mt-3 text-sm" role="alert">{personalSaveError}</Notice> : null}
-                  <div className="mt-4 grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-2">
+                  <div className="tutor-personal-fields mt-4 grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-2">
                     <label>
                       <FieldLabel>First name</FieldLabel>
                       <input
@@ -1829,8 +1823,8 @@ export default function TutorOnboardingFlow() {
         )}
       </section>
 
-      {stage !== "overview" ? (
-        <footer className="shrink-0 border-t border-[#e5e8f2] bg-white px-4 py-2 sm:px-[var(--dashboard-gutter)]">
+      {stage !== "overview" && !applicationPending ? (
+        <footer className="tutor-setup-footer shrink-0 border-t border-[#e5e8f2] bg-white px-4 py-2 sm:px-[var(--dashboard-gutter)]">
           <div className="mx-auto flex w-full max-w-[var(--dashboard-max-width)] flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
             <span className="w-fit shrink-0 rounded-full border border-brand-accent px-2.5 py-1 text-xs font-semibold text-brand-primary">
               {showingStripeReturnStatus

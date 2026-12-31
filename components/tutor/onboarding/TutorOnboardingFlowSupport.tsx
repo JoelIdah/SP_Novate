@@ -168,7 +168,7 @@ export function TutorSetupStepList({
 }) {
   const activeIndex = stages.findIndex((step) => step.id === active);
   return (
-    <aside className="hidden w-[18rem] shrink-0 lg:block">
+    <aside className="tutor-step-list hidden w-[18rem] shrink-0 lg:block">
       <div className="space-y-2">
         {stages.map((step, index) => {
           const Icon = step.icon;
@@ -177,7 +177,7 @@ export function TutorSetupStepList({
           const selectable = done || current || index < activeIndex;
           return (
             <button
-              className={`flex min-h-12 w-full items-center justify-between rounded-xl border px-3.5 text-left ${current ? "border-[#cfd3fa] bg-[#f1f3ff]" : "border-[#e0e5ee] bg-[#f7f9fc]"} ${selectable ? "cursor-pointer" : "cursor-default"}`}
+              className={`flex min-h-12 w-full items-center justify-between rounded-xl border px-3.5 text-left transition-[background-color,border-color,box-shadow] duration-300 ${current ? "border-[#cfd3fa] bg-[#f1f3ff] shadow-[0_5px_16px_rgba(64,57,189,0.06)]" : "border-[#e0e5ee] bg-[#f7f9fc]"} ${selectable ? "cursor-pointer" : "cursor-default"}`}
               disabled={!selectable}
               key={step.id}
               onClick={() => onSelect(step.id)}

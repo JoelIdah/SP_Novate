@@ -42,7 +42,7 @@ export function StepOneProfileForm({ emailLocked = false, fieldErrors = {}, gene
   const lastNameMissing = validationVisible && !profileForm.lastName.trim();
 
   return (
-    <section className="mx-auto w-full max-w-[35rem] py-4">
+    <section className="student-profile-motion mx-auto w-full max-w-[35rem] py-4">
       <div className="text-center">
         <h1 className="text-2xl font-bold tracking-[-0.02em] text-[#1d2331] sm:text-3xl">Welcome, {greetingName}!</h1>
         <p className="mt-2 text-sm font-medium text-[#7d869c]">Tell us a little about yourself to complete your profile.</p>

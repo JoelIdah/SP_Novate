@@ -20,6 +20,8 @@ export type ChatSidebarItem = {
   last_message: string;
   last_message_is_read: boolean;
   last_message_time: string;
+  last_message_at?: string;
+  last_message_date?: string;
   name: string;
   profile_photo: string;
   unread_count: number;
@@ -35,6 +37,7 @@ export type ChatMessage = {
   sender_public_id: string;
   status: "sent" | "delivered" | "read";
   time: string;
+  created_at?: string;
 };
 
 export type ChatConversation = {
@@ -272,6 +275,8 @@ function ChatConnectionRoot({ children }: { children: ReactNode }) {
             ...current[index],
             last_message: message.content,
             last_message_time: message.time,
+            last_message_at: message.created_at,
+            last_message_date: undefined,
           };
           return [updated, ...current.filter((_, itemIndex) => itemIndex !== index)];
         });

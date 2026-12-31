@@ -27,7 +27,7 @@ export function StudentDashboardActionsSection() {
     <div>
       <DashboardSectionHeader title="Quick actions" />
       <div className="grid gap-4 lg:grid-cols-3">
-        <DashboardActionCard description="Find a tutor and schedule your session." href="/students/bookings" icon={<span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#c9e6fb] text-[#1679bd]"><BookOpenCheck className="h-5 w-5" /></span>} title="Book a session" toneClassName="border-[#9dcef2] bg-[#e9f6ff]" />
+        <DashboardActionCard description="Find a tutor and schedule your session." href="/students/bookings" icon={<span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#c9e6fb] text-[#1679bd]"><BookOpenCheck className="h-5 w-5" /></span>} title="Book a session" toneClassName="border-[#9dcef2] bg-[#e9f6ff]" tourTarget="actions" />
         <DashboardActionCard description="Go to your conversations with tutors." href="/students/chat" icon={<span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#c7ece9] text-[#16867f]"><MessageCircleMore className="h-5 w-5" /></span>} title="Start a conversation" toneClassName="border-[#93d8d4] bg-[#e9f9f8]" />
         <DashboardActionCard description="Review your account activity." href="/students/transactions" icon={<span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#f4dfaa] text-[#9a7413]"><ReceiptText className="h-5 w-5" /></span>} title="Check transactions" toneClassName="border-[#dfc478] bg-[#fff7df]" />
       </div>
@@ -81,7 +81,7 @@ export function StudentDashboardBookingsSection({
         <h2 className="text-base font-semibold text-[#3f4860]">Managed Bookings</h2>
         <Link className="inline-flex max-w-[48vw] items-center gap-1 truncate text-right text-xs font-semibold text-[#5d5ab8] hover:text-[#4540b8] sm:max-w-none" href="/students/bookings?view=manage">Go to managed bookings<ArrowRight className="h-3.5 w-3.5 shrink-0" /></Link>
       </div>
-      <div className="flex min-h-40 flex-col overflow-hidden rounded-xl border border-[#e4e8f1] bg-white">
+      <div className="flex min-h-40 flex-col overflow-hidden rounded-xl border border-[#e4e8f1] bg-white" data-tour-target="bookings">
         {loading ? <DashboardEmptyState>Loading your bookings…</DashboardEmptyState> : null}
         {!loading && error ? <ErrorState className="m-3" message="We couldn’t show your recent bookings right now." onRetry={onRetry} retrying={loading} title="Bookings couldn’t load" /> : null}
         {!loading && !error && bookings.length === 0 ? <DashboardEmptyState actionHref="/students/bookings" actionLabel="Find a tutor" icon={<CalendarPlus className="h-5 w-5" />}>You do not have any bookings yet.</DashboardEmptyState> : null}
@@ -120,7 +120,7 @@ export function StudentDashboardMessagesSection() {
         <h2 className="text-base font-semibold text-[#3f4860]">Messages</h2>
         {recentConversations.length ? <Link className="inline-flex items-center gap-1 text-xs font-semibold text-[#5d5ab8] hover:text-[#4540b8]" href="/students/chat">View all<ArrowRight className="h-3.5 w-3.5" /></Link> : null}
       </div>
-      <div className="flex min-h-40 flex-col overflow-hidden rounded-xl border border-[#e4e8f1] bg-white">
+      <div className="flex min-h-40 flex-col overflow-hidden rounded-xl border border-[#e4e8f1] bg-white" data-tour-target="messages">
         {connectionStatus !== "connected" && recentConversations.length === 0 && !error ? <DashboardEmptyState>Loading recent conversations…</DashboardEmptyState> : null}
         {error && recentConversations.length === 0 ? <DashboardEmptyState actionHref="/students/chat" actionLabel="Open chat">Recent conversations could not be loaded.</DashboardEmptyState> : null}
         {connectionStatus === "connected" && !error && recentConversations.length === 0 ? <DashboardEmptyState actionHref="/students/chat" actionLabel="Open chat" icon={<MessageCircleMore className="h-5 w-5" />}>You do not have any conversations yet.</DashboardEmptyState> : null}
@@ -141,10 +141,10 @@ export function StudentDashboardResourcesSection() {
   return (
     <div>
       <h2 className="mb-3 text-base font-semibold text-[#3f4860]">Resource &amp; Support</h2>
-      <div className="grid gap-4 lg:grid-cols-3">
-        <DashboardResourceCard description="Watch this intro video to learn how SPnovate works." markerClassName="bg-[#f3c53d]" title="Watch our demo video" toneClassName="border-[#c5dbed] bg-[#e5f2ff]" />
-        <DashboardResourceCard description="Watch this intro video to learn more about our tutors." markerClassName="bg-[#caa33a]" title="Learn about our tutors" toneClassName="border-[#e6decf] bg-[#f7f2e8]" />
-        <DashboardResourceCard description="Watch this intro video to learn about our finder's fee." markerClassName="bg-[#9aa3b6]" title="What is a finder's fee" toneClassName="border-[#dfe4ed] bg-[#eef2f7]" />
+      <div className="grid gap-4 md:grid-cols-3">
+        <DashboardResourceCard description="Get to know SPnovate in this introduction." thumbnailSrc="https://i.ytimg.com/vi/EOKQKl-5aj4/maxresdefault.jpg" title="Watch our demo video" videoHref="https://www.youtube.com/watch?v=EOKQKl-5aj4" />
+        <DashboardResourceCard description="A guide to learning with SPnovate tutors is on the way." icon={<BookOpenCheck className="h-12 w-12" />} title="Learn about our tutors" />
+        <DashboardResourceCard description="An explanation of the finder's fee is on the way." icon={<ReceiptText className="h-12 w-12" />} title="What is a finder's fee?" />
       </div>
     </div>
   );

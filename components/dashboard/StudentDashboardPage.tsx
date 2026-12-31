@@ -2,7 +2,10 @@
 
 import { useEffect, useState } from "react";
 
+import { useSessionUser } from "../auth/authSession";
 import { StudentDashboardNavbar } from "./StudentDashboardNavbar";
+import { StudentDashboardTour } from "./StudentDashboardTour";
+import { isStudentTourPending } from "./studentTourStorage";
 import { ChatConnection } from "../chat/ChatConnection";
 import { DashboardShell } from "../layout/DashboardShell";
 import {
@@ -16,6 +19,8 @@ import { getStudentDashboardStats, type StudentDashboardStats } from "./studentD
 import { getBookings, resolveBookingListStatuses, type BookingListItem } from "../bookings/bookings";
 
 export default function StudentDashboardPage() {
+  const sessionUser = useSessionUser();
+  const [showTour, setShowTour] = useState(false);
   const [stats, setStats] = useState<StudentDashboardStats | null>(null);
   const [statsError, setStatsError] = useState("");
   const [statsLoading, setStatsLoading] = useState(true);
@@ -24,6 +29,12 @@ export default function StudentDashboardPage() {
   const [bookingsError, setBookingsError] = useState("");
   const [bookingsLoading, setBookingsLoading] = useState(true);
   const [bookingsRefreshKey, setBookingsRefreshKey] = useState(0);
+
+  useEffect(() => {
+    if (!sessionUser?.publicId || !isStudentTourPending(sessionUser.publicId)) return;
+    const timer = window.setTimeout(() => setShowTour(true), 1000);
+    return () => window.clearTimeout(timer);
+  }, [sessionUser?.publicId]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -101,6 +112,7 @@ export default function StudentDashboardPage() {
                 <StudentDashboardResourcesSection />
               </section>
       </div>
+      {showTour && sessionUser?.publicId ? <StudentDashboardTour onClose={() => setShowTour(false)} publicId={sessionUser.publicId} /> : null}
     </DashboardShell>
   );
 }

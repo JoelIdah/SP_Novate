@@ -117,7 +117,7 @@ export default function TutorBookingsPage() {
 
   return (
     <DashboardShell navbar={<TutorNavbar active="Bookings" />}>
-      <section className="w-full py-4 md:py-5">
+      <section className="tutor-bookings-motion w-full py-4 md:py-5">
         <div className="flex flex-wrap items-end justify-between gap-2"><div><h1 className="text-xl font-semibold tracking-[-0.01em] text-ui-title sm:text-2xl">Booking requests</h1><p className="mt-1 text-xs text-[#8790a5]">Your requests refresh when you return to this page.</p></div>{lastUpdated ? <p className="text-[0.68rem] text-[#9299aa]">Updated {lastUpdated.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</p> : null}</div>
         <TableFilters className="mt-5 sm:mt-6" date={date} filters={[{ label: "Status", value: status || "All", options: statusOptions, onChange: changeStatus }]} onDateChange={(value) => { setLoading(true); setError(""); setDate(value); setPage(1); }} />
         {error ? <ErrorState className="mt-3" message="We couldn’t show your booking requests right now." onRetry={() => { setLoading(true); setError(""); setPage(1); setRefreshKey((current) => current + 1); }} retrying={loading} title="Booking requests couldn’t load" /> : null}

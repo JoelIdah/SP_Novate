@@ -1,5 +1,90 @@
 @import "tailwindcss";
 
+.dashboard-tour-spotlight {
+  position: fixed;
+  z-index: 101;
+  pointer-events: none;
+  border: 2px solid rgb(255 255 255 / 0.95);
+  border-radius: 18px;
+  box-shadow: 0 0 0 9999px rgb(14 18 40 / 0.58), 0 0 0 5px rgb(255 255 255 / 0.16);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes dashboard-tour-card-enter {
+    from { opacity: 0; translate: 0 12px; scale: 0.97; }
+    to { opacity: 1; translate: 0 0; scale: 1; }
+  }
+
+  @keyframes dashboard-tour-copy-enter {
+    from { opacity: 0; translate: 0 7px; }
+    to { opacity: 1; translate: 0 0; }
+  }
+
+  .dashboard-tour-spotlight {
+    transition: left 620ms cubic-bezier(0.22, 1, 0.36, 1), top 620ms cubic-bezier(0.22, 1, 0.36, 1), width 620ms cubic-bezier(0.22, 1, 0.36, 1), height 620ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .dashboard-tour-card {
+    animation: dashboard-tour-card-enter 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    transition: left 620ms cubic-bezier(0.22, 1, 0.36, 1), top 620ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .dashboard-tour-copy {
+    animation: dashboard-tour-copy-enter 350ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes setup-success-enter {
+    from { opacity: 0; transform: translateY(18px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes setup-success-badge-enter {
+    from { opacity: 0; transform: translateY(18px) scale(0.72); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  @keyframes setup-success-ring {
+    from { opacity: 0.6; transform: scale(0.72); }
+    to { opacity: 0; transform: scale(1.55); }
+  }
+
+  @keyframes setup-success-check-draw {
+    from { stroke-dashoffset: 28; }
+    to { stroke-dashoffset: 0; }
+  }
+
+  .setup-success-badge {
+    animation: setup-success-badge-enter 650ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .setup-success-badge::before {
+    content: "";
+    position: absolute;
+    inset: 8px;
+    z-index: -1;
+    border: 2px solid #c9e9f4;
+    border-radius: 50%;
+    animation: setup-success-ring 750ms 180ms ease-out both;
+  }
+
+  .setup-success-check {
+    stroke-dasharray: 28;
+    animation: setup-success-check-draw 500ms 380ms ease-out both;
+  }
+
+  .setup-success-title,
+  .setup-success-description,
+  .setup-success-action {
+    animation: setup-success-enter 650ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .setup-success-title { animation-delay: 430ms; }
+  .setup-success-description { animation-delay: 540ms; }
+  .setup-success-action { animation-delay: 650ms; }
+}
+
 :root {
   --app-max-width:        112rem;
   --app-gutter:           1rem;
@@ -224,8 +309,23 @@ textarea:focus-visible {
 
 @media (prefers-reduced-motion: no-preference) {
   @keyframes dashboard-section-enter {
-    from { opacity: 0; transform: translateY(12px); }
+    from { opacity: 0; transform: translateY(22px); }
     to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes dashboard-card-enter {
+    from { opacity: 0; translate: 0 16px; scale: 0.98; }
+    to { opacity: 1; translate: 0 0; scale: 1; }
+  }
+
+  @keyframes dashboard-row-enter {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes dashboard-text-enter {
+    from { opacity: 0; translate: 0 8px; }
+    to { opacity: 1; translate: 0 0; }
   }
 
   @keyframes dashboard-metric-enter {
@@ -269,12 +369,63 @@ textarea:focus-visible {
   }
 
   .dashboard-motion > section {
-    animation: dashboard-section-enter 420ms cubic-bezier(0.2, 0.75, 0.2, 1) both;
+    animation: dashboard-section-enter 650ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 
-  .dashboard-motion > section:nth-child(2) { animation-delay: 55ms; }
-  .dashboard-motion > section:nth-child(3) { animation-delay: 110ms; }
-  .dashboard-motion > section:nth-child(4) { animation-delay: 165ms; }
+  .dashboard-motion > section:nth-child(2) { animation-delay: 90ms; }
+  .dashboard-motion > section:nth-child(3) { animation-delay: 180ms; }
+  .dashboard-motion > section:nth-child(4) { animation-delay: 270ms; }
+
+  .dashboard-motion > section:nth-child(1) .grid > a,
+  .dashboard-motion > section:nth-child(2) .grid > article,
+  .dashboard-motion > section:nth-child(4) article {
+    animation: dashboard-card-enter 600ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .dashboard-motion > section:nth-child(1) .grid > a:nth-child(1) { animation-delay: 100ms; }
+  .dashboard-motion > section:nth-child(1) .grid > a:nth-child(2) { animation-delay: 180ms; }
+  .dashboard-motion > section:nth-child(1) .grid > a:nth-child(3) { animation-delay: 260ms; }
+  .dashboard-motion > section:nth-child(2) .grid > article:nth-child(1) { animation-delay: 170ms; }
+  .dashboard-motion > section:nth-child(2) .grid > article:nth-child(2) { animation-delay: 240ms; }
+  .dashboard-motion > section:nth-child(2) .grid > article:nth-child(3) { animation-delay: 310ms; }
+  .dashboard-motion > section:nth-child(2) .grid > article:nth-child(4) { animation-delay: 380ms; }
+  .dashboard-motion > section:nth-child(4) .grid > article:nth-child(1) { animation-delay: 360ms; }
+  .dashboard-motion > section:nth-child(4) .grid > article:nth-child(2) { animation-delay: 440ms; }
+  .dashboard-motion > section:nth-child(4) .grid > article:nth-child(3) { animation-delay: 520ms; }
+
+  .dashboard-motion > section h2 {
+    animation: dashboard-text-enter 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .dashboard-motion > section:nth-child(1) h2 { animation-delay: 100ms; }
+  .dashboard-motion > section:nth-child(2) h2 { animation-delay: 190ms; }
+  .dashboard-motion > section:nth-child(3) h2 { animation-delay: 280ms; }
+  .dashboard-motion > section:nth-child(4) h2 { animation-delay: 370ms; }
+
+  .dashboard-motion > section:nth-child(1) .grid > a:nth-child(1) { --dashboard-card-text-delay: 260ms; }
+  .dashboard-motion > section:nth-child(1) .grid > a:nth-child(2) { --dashboard-card-text-delay: 340ms; }
+  .dashboard-motion > section:nth-child(1) .grid > a:nth-child(3) { --dashboard-card-text-delay: 420ms; }
+  .dashboard-motion > section:nth-child(4) .grid > article:nth-child(1) { --dashboard-card-text-delay: 440ms; }
+  .dashboard-motion > section:nth-child(4) .grid > article:nth-child(2) { --dashboard-card-text-delay: 520ms; }
+  .dashboard-motion > section:nth-child(4) .grid > article:nth-child(3) { --dashboard-card-text-delay: 600ms; }
+
+  .dashboard-motion > section:nth-child(1) .grid > a p,
+  .dashboard-motion > section:nth-child(4) article p {
+    animation: dashboard-text-enter 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: var(--dashboard-card-text-delay);
+  }
+
+  .dashboard-motion > section:nth-child(1) .grid > a p + p,
+  .dashboard-motion > section:nth-child(4) article p + p {
+    animation-delay: calc(var(--dashboard-card-text-delay) + 90ms);
+  }
+
+  .dashboard-motion > section:nth-child(3) .divide-y > a {
+    animation: dashboard-row-enter 420ms cubic-bezier(0.2, 0.75, 0.2, 1) both;
+  }
+
+  .dashboard-motion > section:nth-child(3) .divide-y > a:nth-child(2) { animation-delay: 70ms; }
+  .dashboard-motion > section:nth-child(3) .divide-y > a:nth-child(3) { animation-delay: 140ms; }
 
   .dashboard-metric-value {
     animation: dashboard-metric-enter 300ms ease-out both;
@@ -307,6 +458,37 @@ textarea:focus-visible {
   .tutor-profile-reveal {
     animation: tutor-profile-enter 340ms cubic-bezier(0.2, 0.75, 0.2, 1) both;
   }
+
+  .transaction-motion .transaction-metrics > article,
+  .settings-motion section,
+  .tutor-bookings-motion > .flex:first-child {
+    animation: dashboard-card-enter 600ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .transaction-motion .transaction-metrics > article:nth-child(2),
+  .settings-motion section:nth-child(2) { animation-delay: 70ms; }
+  .transaction-motion .transaction-metrics > article:nth-child(3),
+  .settings-motion section:nth-child(3) { animation-delay: 140ms; }
+  .transaction-motion .transaction-metrics > article:nth-child(4) { animation-delay: 210ms; }
+
+  .transaction-motion > .mt-5,
+  .transaction-motion > .mt-3,
+  .tutor-bookings-motion > .mt-5,
+  .tutor-bookings-motion > .mt-3 {
+    animation: dashboard-section-enter 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: 120ms;
+  }
+
+  .settings-motion > .border-b {
+    animation: dashboard-text-enter 450ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .chat-workspace-motion > aside,
+  .chat-workspace-motion > section {
+    animation: dashboard-card-enter 580ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .chat-workspace-motion > section { animation-delay: 90ms; }
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {

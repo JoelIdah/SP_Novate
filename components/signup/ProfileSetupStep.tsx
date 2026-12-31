@@ -4,9 +4,11 @@ import { useEffect, useRef, useState } from "react";
 
 import {
   setAuthSession,
+  useSessionUser,
   waitForAuthenticationRedirect,
 } from "../auth/authSession";
 import { fetchAuthenticatedProfile } from "../auth/profile";
+import { markStudentTourPending } from "../dashboard/studentTourStorage";
 import { OnboardingNavbar } from "./OnboardingNavbar";
 import {
   markProfileDetailsSubmitted,
@@ -100,6 +102,8 @@ export function ProfileSetupStep({
   const initialStep = toSetupStep(initialStepId);
   const [activeStep, setActiveStep] = useState<SetupStep>(initialStep);
   const profileDetailsSubmitted = useProfileDetailsSubmitted();
+  const sessionUser = useSessionUser();
+  const profilePublicIdRef = useRef("");
   const [setupComplete, setSetupComplete] = useState(initialMode === "success");
   const [profileForm, setProfileForm] = useState<ProfileFormState>(() => {
     return {
@@ -325,6 +329,7 @@ export function ProfileSetupStep({
         throw new Error(message);
       }
       const profile = await fetchAuthenticatedProfile();
+      profilePublicIdRef.current = profile.public_id;
       setAuthSession(profile);
       markProfileDetailsSubmitted();
       setActiveStep("location");
@@ -344,6 +349,7 @@ export function ProfileSetupStep({
   const handleSkipLocation = () => {
     stopLocationRequest();
     stopPlaceSearchRequest();
+    markStudentTourPending(profilePublicIdRef.current || sessionUser?.publicId || "");
     setSetupComplete(true);
   };
 
@@ -372,6 +378,7 @@ export function ProfileSetupStep({
         payload = { placeId: selectedPlaceId, source: "search" };
       }
       await submitLocationUpdate(payload);
+      markStudentTourPending(profilePublicIdRef.current || sessionUser?.publicId || "");
       setSetupComplete(true);
     } catch (error) {
       setLocationError(

@@ -11,6 +11,7 @@ import { DashboardShell } from "../layout/DashboardShell";
 import { DataTableShell } from "../ui/DataTableShell";
 import { ErrorState } from "../ui/ErrorState";
 import { MetricCard } from "../ui/MetricCard";
+import { AnimatedNumber } from "../ui/AnimatedNumber";
 import { InfiniteScrollTrigger } from "../ui/InfiniteScrollTrigger";
 import ResponsiveSheet from "../ui/ResponsiveSheet";
 import { StatusIndicator, type StatusTone } from "../ui/StatusIndicator";
@@ -147,17 +148,17 @@ export default function TransactionsPage({ role }: { role: TransactionRole }) {
   };
 
   const metrics = [
-    { label: "Total volume", value: number(stats?.total_volume), icon: <Wallet className="h-4 w-4 text-[#dca95a]" /> },
-    { label: "Successful transactions", value: number(stats?.total_successful_transactions), icon: <CheckCircle2 className="h-4 w-4 text-[#289c7f]" /> },
-    { label: "Session fees", value: number(stats?.total_session_fee), icon: <BanknoteArrowDown className="h-4 w-4 text-[#9553da]" /> },
-    { label: role === "tutor" ? "Service fees" : "Finder's fees", value: number(role === "tutor" ? stats?.total_service_fee : stats?.total_finders_fee), icon: <Landmark className="h-4 w-4 text-[#157ac8]" /> },
+    { label: "Total volume", value: <AnimatedNumber value={stats?.total_volume} />, icon: <Wallet className="h-4 w-4 text-[#dca95a]" /> },
+    { label: "Successful transactions", value: <AnimatedNumber value={stats?.total_successful_transactions} />, icon: <CheckCircle2 className="h-4 w-4 text-[#289c7f]" /> },
+    { label: "Session fees", value: <AnimatedNumber value={stats?.total_session_fee} />, icon: <BanknoteArrowDown className="h-4 w-4 text-[#9553da]" /> },
+    { label: role === "tutor" ? "Service fees" : "Finder's fees", value: <AnimatedNumber value={role === "tutor" ? stats?.total_service_fee : stats?.total_finders_fee} />, icon: <Landmark className="h-4 w-4 text-[#157ac8]" /> },
   ];
 
   return (
     <>
       <DashboardShell navbar={role === "tutor" ? <TutorNavbar active="Transactions" /> : <StudentDashboardNavbar active="Transactions" />}>
-        <section className="w-full py-4 md:py-5">
-          <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+        <section className="transaction-motion w-full py-4 md:py-5">
+          <div className="transaction-metrics grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
             {metrics.map((metric) => <MetricCard {...metric} key={metric.label} />)}
           </div>
 

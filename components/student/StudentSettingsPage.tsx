@@ -2,11 +2,13 @@
 
 import { isValidPhoneNumber } from "libphonenumber-js";
 import { MapPin, Pencil, X } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
 import { fetchAuthenticatedProfile, type AuthenticatedProfile } from "../auth/profile";
 import { setAuthSession } from "../auth/authSession";
 import { StudentDashboardNavbar } from "../dashboard/StudentDashboardNavbar";
+import { replayStudentTour } from "../dashboard/studentTourStorage";
 import { DashboardShell } from "../layout/DashboardShell";
 import { StepTwoAddressConfirm } from "../signup/profile-setup/StepTwoAddressConfirm";
 import { StepTwoLocationPrompt } from "../signup/profile-setup/StepTwoLocationPrompt";
@@ -49,6 +51,7 @@ function draftFrom(profile: AuthenticatedProfile): Draft {
 }
 
 export default function StudentSettingsPage() {
+  const router = useRouter();
   const { notify } = useNotifications();
   const [profile, setProfile] = useState<AuthenticatedProfile | null>(null);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
@@ -179,7 +182,7 @@ export default function StudentSettingsPage() {
 
   return (
     <DashboardShell contentClassName="!max-w-none !px-0" mainClassName="!p-0" navbar={<StudentDashboardNavbar active="Settings" />}>
-      <div className="w-full">
+      <div className="settings-motion w-full">
         <div className="border-b border-[#e7eaf1] bg-[#f4f6fa] px-[var(--dashboard-gutter)] py-4">
           <div className="mx-auto w-full max-w-[68rem]">
             <h1 className="text-xl font-bold text-ui-title">Account settings</h1>
@@ -206,6 +209,10 @@ export default function StudentSettingsPage() {
                 </Card>
                 <Card action={<button className="min-h-9 rounded-full bg-brand-primary px-3.5 text-xs font-semibold text-white" onClick={() => { setError(""); setLocationOpen(true); }} type="button">Update location</button>} title="Location">
                   {profile.location ? <div className="flex items-start gap-3"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand-accent" /><div><p className="text-sm font-semibold text-ui-title">{profile.location.address}</p><p className="mt-1 text-xs text-ui-body">{profile.location.latitude}, {profile.location.longitude}</p></div></div> : <p className="text-sm text-ui-body">No saved location.</p>}
+                </Card>
+                <Card title="Dashboard guide">
+                  <p className="text-sm text-ui-body">See where to book sessions, track bookings, and find messages.</p>
+                  <button className="mt-3 min-h-9 rounded-full border border-brand-primary px-4 text-xs font-semibold text-brand-primary hover:bg-brand-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary" onClick={() => { replayStudentTour(profile.public_id); router.push("/students/dashboard"); }} type="button">Replay walkthrough</button>
                 </Card>
               </div>
               {editing ? (

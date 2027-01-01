@@ -20,7 +20,7 @@
 .landing .hero{position:relative;margin:clamp(8px,1.2vw,20px);height:clamp(640px,min(61.8vw,100dvh - 2*clamp(8px,1.2vw,20px)),1069px);border-radius:32px;background:linear-gradient(var(--dark),var(--night));color:#fff;isolation:isolate}
 .landing .hero :focus-visible{outline-color:#fff}
 .landing .clip{position:absolute;inset:0;overflow:hidden;border-radius:inherit;z-index:-1}
-.landing .leaf{position:absolute;left:50%;top:-50%;width:max(106%,1100px);translate:-50% 0;pointer-events:none;transform-origin:50% 61%;scale:1.2}
+.landing .leaf{position:absolute;left:50%;top:-50%;width:max(106%,1100px);max-width:none;translate:-50% 0;pointer-events:none;transform-origin:50% 61%;scale:1.2}
 /* the hero's leaf never stops: it turns and breathes around its centre, and ends where it began */
 .landing .hero .leaf{animation:sway 20s ease-in-out infinite;will-change:rotate,scale}
 @keyframes sway{0%,100%{rotate:-6deg;scale:1.2}30%{rotate:3deg;scale:1.34}60%{rotate:7deg;scale:1.22}80%{rotate:0deg;scale:1.3}}
@@ -111,12 +111,13 @@
 .landing .hold:hover{background:#fff}.landing .hold svg{width:17px}
 
 /* arriving */
-.landing .anim h1 span, .landing .anim .words p, .landing .anim .go, .landing .anim .win{animation:up .9s var(--out) both}
-.landing .first .bar0{animation:lift .9s var(--out) both}
-.landing .anim h1 span:first-child{animation-delay:.12s}.landing .anim h1 span:last-child{animation-delay:.2s}
-.landing .anim .words p{animation-delay:.3s}.landing .anim .go{animation-delay:.38s}
-.landing .anim .win{animation:rise 1.3s .35s var(--out) both}
-.landing .anim .stat b{animation:fade .5s calc(1s + var(--i)*.12s) both}.landing .anim .row5, .landing .anim .msg{animation:up .6s calc(1.2s + var(--i)*.1s) var(--out) both}
+.landing .hero h1 span, .landing .hero .words p, .landing .hero .go, .landing .hero .win{animation:hero-enter .65s var(--out) both}
+.landing .first .bar0{animation:lift .6s var(--out) both}
+.landing .hero h1 span:last-child{animation-delay:.04s}
+.landing .hero .words p{animation-delay:.08s}.landing .hero .go{animation-delay:.12s}
+.landing .hero .win{animation:hero-enter .75s .12s var(--out) both}
+.landing .hero .stat b{animation:fade .35s calc(.45s + var(--i)*.06s) both}.landing .hero .row5, .landing .hero .msg{animation:up .4s calc(.5s + var(--i)*.06s) var(--out) both}
+@keyframes hero-enter{from{transform:translateY(22px)}}
 @keyframes lift{from{transform:translateY(-110px)}}
 @keyframes up{from{opacity:0;transform:translateY(26px)}}
 @keyframes rise{from{opacity:0;transform:translateY(190px)}}
@@ -339,6 +340,7 @@
 @media(max-width:640px){.landing .dbr{display:none}.landing .fcols{grid-template-columns:1fr 1fr}.landing .fcols a{padding:9px 0;font-size:15px}.landing .flast{flex-direction:column-reverse;align-items:flex-start}}
 
 /* two fonts: titles in Open Sauce Sans, everything else in Open Sauce Two */
+@media(max-width:640px){.landing .foot2{padding:52px 18px 20px}.landing .fmain{gap:32px;padding-bottom:36px}.landing .fcols{gap:24px 16px}.landing .fcols h2{margin-bottom:6px}.landing .fcols a{padding:5px 0;font-size:14px;line-height:1.4}.landing .flast ul{gap:20px}}
 .landing h1, .landing h2, .landing h3, .landing h4, .landing .vt, .landing .qa button, .landing .cost b{font-family:var(--title)}
 .landing .pc h3 em, .landing .modal h3{font-family:var(--text)}
 

@@ -72,7 +72,7 @@ const GREEN='#00a75d',VIOLET='#a855f7',BLUE='#0077d9';
 const reset=()=>{stat('booked',8);stat('done',2);stat('live',4);stat('wait',2);row(2,'Ongoing',VIOLET);row(4,'Awaiting approval',BLUE)};
 const wait=async(ms,me)=>{let t=0,last=performance.now();while(t<ms){await new Promise(r=>setTimeout(r,Math.min(40,ms)));const now=performance.now();if(!held&&seen&&!document.hidden)t+=Math.min(now-last,120);last=now;if(me!==run)throw 0}};
 const play=async()=>{const me=++run;try{
-  hero.classList.remove('anim');void hero.offsetWidth;hero.classList.add('anim');reset();await wait(3600,me);hero.classList.remove('anim');
+  reset();await wait(3600,me);
   for(;;){
     stat('booked',9,1);stat('wait',3);await wait(2600,me);calmdown();await wait(500,me);
     stat('live',5,1);stat('wait',2);row(4,'Ongoing',VIOLET);await wait(2600,me);calmdown();ping(2,'Wednesday at 10 AM is perfect.',2);await wait(1400,me);

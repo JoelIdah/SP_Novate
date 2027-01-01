@@ -72,11 +72,6 @@ export function LandingFooter() {
                     Payments
                   </a>
                 </li>
-                <li>
-                  <a data-strip="6" href="#all-features">
-                    Resources
-                  </a>
-                </li>
               </ul>
             </div>
             <div style={{"--n": "1"} as CSSProperties}>
@@ -87,11 +82,6 @@ export function LandingFooter() {
                 <li>
                   <a href="/signup">
                     Become a tutor
-                  </a>
-                </li>
-                <li>
-                  <a data-strip="1" href="#all-features">
-                    Get verified
                   </a>
                 </li>
                 <li>
@@ -124,11 +114,6 @@ export function LandingFooter() {
                 <li>
                   <a href="#faq">
                     FAQ
-                  </a>
-                </li>
-                <li>
-                  <a href="#contact">
-                    Contact
                   </a>
                 </li>
               </ul>
